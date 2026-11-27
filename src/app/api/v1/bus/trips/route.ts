@@ -2,6 +2,8 @@ import type { NextRequest } from "next/server";
 import { api, badRequest, json, queryInt } from "@/server/http";
 import { searchTrips } from "@/server/services/bus";
 
+export const dynamic = "force-dynamic";
+
 export const GET = api(async (request: NextRequest) => {
   const params = request.nextUrl.searchParams;
   const from = params.get("from")?.trim();

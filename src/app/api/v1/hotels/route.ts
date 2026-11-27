@@ -2,6 +2,8 @@ import type { NextRequest } from "next/server";
 import { api, json, queryInt } from "@/server/http";
 import { searchHotels } from "@/server/services/hotels";
 
+export const dynamic = "force-dynamic";
+
 export const GET = api(async (request: NextRequest) => {
   const params = request.nextUrl.searchParams;
   return json(
