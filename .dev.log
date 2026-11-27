@@ -1,0 +1,21 @@
+$ next dev
+▲ Next.js 16.4.6 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://192.168.137.1:3000
+✓ Ready in 1003ms
+✓ Running next.config.ts took 81ms
+- Cache Components enabled
+- Partial Prefetching enabled
+
+○ Compiling / ...
+⚠ metadataBase property in metadata export is not set for resolving social open graph or twitter images, using "http://localhost:3000". See https://nextjs.org/docs/app/api-reference/functions/generate-metadata#metadatabase
+ GET / 200 in 971ms (next.js: 332ms, application-code: 639ms)
+ GET / 200 in 742ms (next.js: 11ms, application-code: 731ms)
+✓ Compiled in 1991ms
+✓ Compiled in 428ms
+✓ Compiled in 394ms
+ GET / 200 in 164ms (next.js: 12ms, application-code: 152ms)
+✓ Compiled in 828ms
+✓ Compiled in 392ms
+✓ Compiled in 312ms
+[ELIFECYCLE] Command failed with exit code 1073807364.

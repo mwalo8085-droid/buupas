@@ -1,0 +1,94 @@
+import type { FooterColumn } from "@/types";
+import { FacebookIcon, InstagramIcon, XIcon } from "@/components/icons";
+
+const COLUMNS: FooterColumn[] = [
+  {
+    title: "The Company",
+    links: [
+      { label: "About the Company", href: "https://buupass.com/about-us.html" },
+      { label: "Contact us", href: "https://buupass.com/contact-us.html" },
+      { label: "Terms & Conditions", href: "/BuuPass_Website_Terms_of_Use.pdf" },
+      { label: "Privacy Policy", href: "/BuuPass_Website_Privacy_Policy.pdf" },
+      { label: "Blog", href: "https://blog.buupass.com/" },
+    ],
+  },
+  {
+    title: "Top Routes",
+    links: [
+      { label: "Nairobi - Kitale", href: "/Nairobi-to-Kitale" },
+      { label: "Nairobi - Malaba", href: "/Nairobi-to-Malaba" },
+      { label: "Nairobi - Bungoma", href: "/Nairobi-to-Bungoma" },
+    ],
+  },
+  {
+    title: "Our Products",
+    links: [
+      { label: "BMS", href: "https://blog.buupass.com/2024/11/27/revolutionizing-bus-operations-with-the-buupass-bus-management-system/" },
+      { label: "Parcel", href: "https://blog.buupass.com/2024/11/28/the-buupass-parcel-management-system-pms/" },
+    ],
+  },
+  {
+    title: "Bus Operators",
+    links: [
+      { label: "Easy Coach online booking", href: "/operator/easy-coach" },
+      { label: "Mash Poa online booking", href: "/operator/mash-poa" },
+      { label: "Mozaico bus online booking", href: "/operator/mozaico" },
+    ],
+  },
+];
+
+export default function Footer() {
+  return (
+    <footer className="border-t border-[#f0f0f0] bg-white pb-10 pt-5">
+      <div className="mx-auto w-full max-w-[1200px] px-4">
+        <div className="flex flex-col gap-8 lg:flex-row lg:gap-0">
+          <div className="w-full lg:w-[200px]">
+            <a href="/" className="inline-block">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/brand/buupass-lg.webp"
+                alt="buupass.com"
+                width={150}
+                height={34}
+                className="h-[34px] w-[150px]"
+              />
+            </a>
+            <div className="mt-5 flex items-center gap-4 text-[#a81950]">
+              <a href="https://www.instagram.com/buupass/?hl=en" aria-label="BuuPass on Instagram">
+                <InstagramIcon className="h-6 w-6" />
+              </a>
+              <a href="https://twitter.com/buupass?lang=en" aria-label="BuuPass on X (formerly Twitter)">
+                <XIcon className="h-6 w-6" />
+              </a>
+              <a href="https://www.facebook.com/BuuPass/" aria-label="BuuPass on Facebook">
+                <FacebookIcon className="h-6 w-6" />
+              </a>
+            </div>
+          </div>
+
+          <div className="grid w-full grid-cols-2 gap-8 sm:grid-cols-4 lg:w-[1000px] lg:gap-0">
+            {COLUMNS.map((col) => (
+              <div key={col.title}>
+                <h5 className="mb-[15px] text-[12px] font-bold uppercase leading-5 tracking-[0.33px] text-[#252a31]">
+                  {col.title}
+                </h5>
+                <ul className="text-[13px] font-medium leading-[28.8px] text-[#333]">
+                  {col.links.map((l) => (
+                    <li key={l.label}>
+                      <a
+                        href={l.href}
+                        className="transition-colors hover:text-brand"
+                      >
+                        {l.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}

@@ -1,0 +1,471 @@
+<header class="sitewide-header">
+<app-headerhome class="ng-tns-c1731780554-0">
+<div class="headerhome-nav">
+<nav id="main-nav" class="navbar bHTikb sticky-top navbar-default navbar-fixed-top buupass-box navbar-inverse navbar-theme navbar-theme-abs navbar-theme-transparent navbar-theme-border">
+<div class="nav-overlay">
+</div>
+<div class="navbar-inner nav">
+<div class="navbar-header">
+<button data-target="#navbar-main" data-toggle="collapse" type="button" area-expanded="false" class="navbar-toggle collapsed">
+<span class="sr-only">Toggle navigation</span>
+<span class="icon-bar">
+</span>
+<span class="icon-bar">
+</span>
+<span class="icon-bar">
+</span>
+</button>
+<a href="index.html" class="navbar-brand-logo _mt-20">
+<img src="assets/img/company1/buupass-lg.webp" alt="buupass.com" width="130" title="Image Title" class="ng-tns-c1478048732-1">
+</a>
+</div>
+<div id="navbar-main" class="collapse navbar-collapse">
+<ul class="nav navbar-nav pd-nav ng-star-inserted">
+<li class="ng-tns-c1478048732-1 active">
+<a data-product="buses" role="button" class="headerAccount" href="https://buupass.com"> Buses </a>
+</li>
+<li class="ng-tns-c1478048732-1 ng-star-inserted">
+<a data-product="hotels" role="button" rel="noopener noreferrer" class="headerAccount" href="https://buupass.com/hotels/home"> Hotels </a>
+</li>
+<li class="ng-tns-c1478048732-1 ng-star-inserted">
+<a data-product="flights" role="button" rel="noopener noreferrer" class="headerAccount" href="https://buupass.com/flights/"> Flights </a>
+</li>
+<li class="ng-tns-c1478048732-1 ng-star-inserted">
+<a data-product="trains" role="button" rel="noopener noreferrer" target="_blank" class="headerAccount" href="https://metickets.krc.co.ke"> Trains </a>
+</li>
+<li routerlinkactive="active" class="ng-tns-c1478048732-1">
+<a routerlink="/tours" data-product="tours" role="button" class="headerAccount" href="/tours"> Tours </a>
+</li>
+</ul>
+<ul class="nav navbar-nav navbar-right">
+<li class="referral-menu-item ng-star-inserted">
+<a role="button" class="headerAccount referral-link" title="Referral &amp; Promotions" href="/referrals">
+<span aria-hidden="true" class="referral-icon">🎁</span>
+<span class="referral-text">Refer &amp; Earn</span>
+</a>
+</li>
+<li class="ng-tns-c1478048732-1">
+<a target="_blank" href="https://blog.buupass.com/" rel="noopener noreferrer" class="headerAccount">Blog</a>
+</li>
+<li class="ng-tns-c1478048732-1">
+<a href="contact-us.html" role="button" class="headerAccount"> Help </a>
+</li>
+<li class="ng-tns-c1478048732-1 ng-star-inserted">
+<a id="openModalStart" data-toggle="modal" data-target="#manageBooking" role="button" class="headerAccount"> Manage my account </a>
+</li>
+<button id="openModalButton" data-toggle="modal" data-target="#myModal" class="ng-tns-c1478048732-1 is-hidden">Open Modal</button>
+<button id="openSignupButton" data-toggle="modal" data-target="#myCreateModal" class="ng-tns-c1478048732-1 is-hidden">Open Modal</button>
+<button id="openSuccessButton" data-toggle="modal" data-target="#signupSuccess" class="ng-tns-c1478048732-1 is-hidden">Open Modal</button>
+<button id="openModalReset" data-toggle="modal" data-target="#resetPassModal" class="ng-tns-c1478048732-1 is-hidden">Open Modal</button>
+<button id="openOtpCodeButton" data-toggle="modal" data-target="#otpCodeModal" class="ng-tns-c1478048732-1 is-hidden">Open Modal</button>
+<button id="openUpdatePassword" data-toggle="modal" data-target="#passwordUpdateModal" class="ng-tns-c1478048732-1 is-hidden">Open Modal</button>
+<button id="openResetSuccessButton" data-toggle="modal" data-target="#resetSuccess" class="ng-tns-c1478048732-1 is-hidden">Open Modal</button>
+</ul>
+</div>
+</div>
+</nav>
+</div>
+<div id="manageBooking" role="dialog" class="modal fade auth-modal">
+<div role="document" class="modal-dialog auth-modal-dialog">
+<div class="modal-content auth-modal-content">
+<div class="auth-left-panel">
+<div class="auth-left-inner">
+<div class="auth-brand-lockup">
+<div class="auth-brand-badge">
+<img src="assets/img/company1/logo.png" alt="BuuPass" class="auth-logo">
+</div>
+<span class="auth-brand-note">Trusted travel booking</span>
+</div>
+<div class="auth-hero">
+<span class="auth-welcome-label">Welcome Back</span>
+<h2 class="auth-heading">Every journey<br class="ng-tns-c1478048732-1">
+<em class="auth-highlight">starts here.</em>
+</h2>
+<p class="auth-sub">Sign in to manage bookings, receive notification and unlock cashback when you refer friends.</p>
+</div>
+<div class="auth-stats">
+<div class="auth-stat">
+<span class="auth-stat-num">30M+</span>
+<span class="auth-stat-lbl">Travellers</span>
+</div>
+<div class="auth-stat-div">
+</div>
+<div class="auth-stat">
+<span class="auth-stat-num">350+</span>
+<span class="auth-stat-lbl">Routes</span>
+</div>
+<div class="auth-stat-div">
+</div>
+<div class="auth-stat">
+<span class="auth-stat-num">100+</span>
+<span class="auth-stat-lbl">Operators</span>
+</div>
+</div>
+</div>
+</div>
+<div class="auth-right-panel">
+<button id="closeStart" type="button" data-dismiss="modal" class="auth-close-btn">×</button>
+<div class="auth-right-inner">
+<div class="auth-step-badge">Step 01 / 02</div>
+<h3 class="auth-form-title">Sign in to buupass</h3>
+<p class="auth-form-sub">Continue with your mobile number or email — we'll send a one-time code.</p>
+<form novalidate="" id="ngFormStart" class="ng-tns-c1478048732-1 ng-untouched ng-pristine ng-invalid">
+<div class="auth-field-group">
+<label class="auth-field-label">Mobile Number or Email</label>
+<input type="text" id="inlineFormInputPhoneContinue" placeholder="e.g. 0712345678 or you@email.com" name="phone_or_email" formcontrolname="phone_or_email" class="auth-input ng-untouched ng-pristine ng-invalid">
+</div>
+<div class="auth-terms-group">
+<label class="auth-checkbox-label">
+<input type="checkbox" required="" class="auth-checkbox">
+<span class="auth-terms-text">By continuing, you agree to receive an OTP via SMS or Email from Buupass to login to your account</span>
+</label>
+</div>
+<button form="ngFormStart" class="auth-submit-btn" disabled="">
+<span class="ng-tns-c1478048732-1 ng-star-inserted">Send my code</span>
+<span class="auth-btn-arrow ng-star-inserted">→</span>
+</button>
+</form>
+<p class="auth-tc-link">
+<a href="/BuuPass_Website_Terms_of_Use.pdf" target="_blank" class="ng-tns-c1478048732-1">Terms &amp; conditions</a>
+</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div id="otpCodeModal" tabindex="-1" role="dialog" class="modal fade auth-modal">
+<div role="document" class="modal-dialog auth-modal-dialog">
+<div class="modal-content auth-modal-content">
+<div class="auth-left-panel">
+<div class="auth-left-inner">
+<div class="auth-brand-lockup">
+<div class="auth-brand-badge">
+<img src="assets/img/company1/buupass-transparent.png" alt="BuuPass" class="auth-logo">
+</div>
+<span class="auth-brand-note">Trusted travel booking</span>
+</div>
+<div class="auth-hero">
+<span class="auth-welcome-label">Almost there</span>
+<h2 class="auth-heading">Check your<br class="ng-tns-c1478048732-1">
+<em class="auth-highlight">messages.</em>
+</h2>
+<p class="auth-sub">We've sent a one-time code to your mobile number. It expires in 2 minutes.</p>
+</div>
+<div class="auth-stats">
+<div class="auth-stat">
+<span class="auth-stat-num">1.2M+</span>
+<span class="auth-stat-lbl">Travellers</span>
+</div>
+<div class="auth-stat-div">
+</div>
+<div class="auth-stat">
+<span class="auth-stat-num">340</span>
+<span class="auth-stat-lbl">Routes</span>
+</div>
+<div class="auth-stat-div">
+</div>
+<div class="auth-stat">
+<span class="auth-stat-num">86</span>
+<span class="auth-stat-lbl">Operators</span>
+</div>
+</div>
+</div>
+</div>
+<div class="auth-right-panel">
+<button id="closeCode" type="button" data-dismiss="modal" aria-label="Close" class="auth-close-btn">×</button>
+<div class="auth-right-inner">
+<div class="auth-step-badge">Step 02 / 02</div>
+<h3 class="auth-form-title">Enter your code</h3>
+<p class="auth-form-sub">OTP has been sent to your mobile.</p>
+<form novalidate="" id="codeForm" class="ng-tns-c1478048732-1 ng-untouched ng-pristine ng-invalid">
+<div class="auth-field-group">
+<label class="auth-field-label">One-Time Code</label>
+<input type="text" id="otp_code" placeholder="_ _ _ _" formcontrolname="otp_code" class="auth-input auth-otp-input ng-untouched ng-pristine ng-invalid">
+</div>
+<button form="codeForm" type="submit" class="auth-submit-btn">
+<span class="ng-tns-c1478048732-1 ng-star-inserted">Verify code<span class="auth-timer ng-star-inserted"> (120s)</span>
+</span>
+<span class="auth-btn-arrow ng-star-inserted">→</span>
+</button>
+<button type="button" class="auth-resend-btn" disabled="">
+<span class="ng-tns-c1478048732-1 ng-star-inserted">Resend OTP</span>
+</button>
+</form>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div id="resetPassModal" role="dialog" class="modal fade">
+<div class="modal-dialog">
+<div class="modal-content">
+<div class="modal-header">
+<button id="closeReset" type="button" data-dismiss="modal" class="close">×</button>
+<br class="ng-tns-c1478048732-1">
+<div class="modal-body">
+<h4 class="theme-payment-page-signin-title review-header _ml-15">Recover your account </h4>
+<div class="facebook-login__disclaimer _mb-20 _ml-15">
+<p class="paragraphRegular">We can help you reset your password. First, enter your email and follow the instructions.</p>
+</div>
+<form novalidate="" id="resetForm" class="ng-tns-c1478048732-1 ng-untouched ng-pristine ng-invalid">
+<div class="form-row _mb-20">
+<div class="col-sm-8 my-1">
+<label for="inlineFormInputEmailHome" class="sr-only">Email</label>
+<input type="text" id="inlineFormInputEmailHome" placeholder="e.g your@email.com" name="email" formcontrolname="email" class="form-control ng-untouched ng-pristine ng-invalid">
+</div>
+<div class="col-auto my-1">
+<button form="resetForm" class="theme-search-area-submit theme-search-area-submit-curved theme-search-area-submit-glow">
+<span class="ng-tns-c1478048732-1 ng-star-inserted">SUBMIT</span>
+</button>
+</div>
+</div>
+</form>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div id="passwordUpdateModal" role="dialog" class="modal fade">
+<div class="modal-dialog">
+<div class="modal-content">
+<div class="modal-header">
+<button id="closePasswordUpdate" type="button" data-dismiss="modal" class="close">×</button>
+<br class="ng-tns-c1478048732-1">
+<div class="modal-body">
+<h4 class="theme-payment-page-signin-title review-header _ml-15"> Reset your password </h4>
+<div class="facebook-login__disclaimer _mb-20 _ml-15">
+<p class="paragraphRegular">8-character minimum; case sensitive.</p>
+</div>
+<form novalidate="" id="passwordUpdateForm" class="ng-tns-c1478048732-1 ng-untouched ng-pristine ng-invalid">
+<div class="form-row _mb-20">
+<div class="col-sm-6 my-1">
+<label for="inlineFormInputPassword" class="sr-only">Password</label>
+<input type="password" id="inlineFormInputPassword" placeholder="Password" name="password" formcontrolname="password" class="form-control ng-untouched ng-pristine ng-invalid">
+</div>
+<div class="col-sm-6 my-1">
+<label for="inlineFormInputConfirmPassword" class="sr-only">Re-enter Password</label>
+<input type="password" id="inlineFormInputConfirmPassword" placeholder="Re-enter Password" name="confirmpassword" formcontrolname="confirmpassword" class="form-control ng-untouched ng-pristine ng-invalid">
+</div>
+</div>
+<div class="form-row _mb-20">
+<div class="col-sm-6 my-1 _mt-20">
+<button form="passwordUpdateForm" class="theme-search-area-submit theme-search-area-submit-curved theme-search-area-submit-glow">
+<span class="ng-tns-c1478048732-1 ng-star-inserted">SUBMIT</span>
+</button>
+</div>
+</div>
+</form>
+<div class="row">
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div id="signupSuccess" role="dialog" class="modal fade">
+<div class="modal-dialog">
+<div class="modal-content">
+<div class="modal-header">
+<button id="closeSuccess" type="button" data-dismiss="modal" class="close">×</button>
+<br class="ng-tns-c1478048732-1">
+<div class="modal-body">
+<h4 class="theme-payment-page-signin-title review-header _ml-10">Success</h4>
+<div class="facebook-login__disclaimer _mb-20 _ml-10">
+<p class="paragraphRegular">Thank you for registering with Buupass, kindly go to your email and click the confirmation link. Thank you .</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div id="resetSuccess" role="dialog" class="modal fade">
+<div class="modal-dialog">
+<div class="modal-content">
+<div class="modal-header">
+<button id="closeResetSuccess" type="button" data-dismiss="modal" class="close">×</button>
+<br class="ng-tns-c1478048732-1">
+<div class="modal-body">
+<h4 class="theme-payment-page-signin-title review-header _ml-10">Success</h4>
+<div class="facebook-login__disclaimer _mb-20 _ml-10">
+<p class="paragraphRegular">Your password has been updated successfully. Thank you .</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div id="myModal" role="dialog" class="modal fade auth-modal">
+<div class="modal-dialog">
+<div class="modal-content">
+<div class="modal-header">
+<i aria-hidden="true" class="fa fa-arrow-left back-btn">
+</i>
+<button id="closePassword" type="button" data-dismiss="modal" class="close">×</button>
+<br class="ng-tns-c1478048732-1">
+</div>
+<div class="modal-body">
+<form novalidate="" id="ngFormLogin" class="ng-tns-c1478048732-1 ng-untouched ng-pristine ng-invalid">
+<h4 class="theme-payment-page-signin-title review-header _ml-15">Welcome back</h4>
+<div class="facebook-login__disclaimer _ml-15">
+<p class="paragraphRegular">Please enter your password to continue.</p>
+</div>
+<div class="row">
+<div class="col-md-8 _ml-15">
+<div data-gutter="10" class="row">
+<div class="col-md-12 mfb-form__row">
+<div class="theme-search-area-section first theme-search-area-section-border-light theme-search-area-section-curved">
+<div class="theme-search-area-section-inner">
+<input name="password" id="password-field" formcontrolname="password" placeholder="" class="theme-header-section-input typeahead ng-untouched ng-pristine ng-invalid" type="password">
+<span class="fa fa-fw field-icon toggle-password fa-eye-slash">
+</span>
+</div>
+</div>
+</div>
+<div class="row mfb-form__row user-login-form__row__pass-reset">
+<div class="col-xs-12 user-login-form__pass-reset _ml-5">
+<a href="#" class="user-login-form__link">Can’t access your account?</a>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="row">
+<div class="col-md-2 col-md-offset-8">
+<button class="theme-search-area-submit theme-search-area-submit-curved theme-search-area-submit-glow">
+<span class="ng-tns-c1478048732-1 ng-star-inserted">SUBMIT</span>
+</button>
+</div>
+</div>
+</form>
+</div>
+</div>
+</div>
+</div>
+<div id="myCreateModal" role="dialog" class="modal fade auth-modal">
+<div class="modal-dialog">
+<div class="modal-content">
+<div class="modal-header">
+<button id="closeSignup" type="button" data-dismiss="modal" class="close">×</button>
+<br class="ng-tns-c1478048732-1">
+<h4 class="theme-payment-page-signin-title review-header _mb-10 text-center">Sign up</h4>
+<i aria-hidden="true" class="fa fa-arrow-left">
+</i>
+<div class="modal-body">
+<form novalidate="" id="ngFormSignup" class="makeFlex ng-untouched ng-pristine ng-invalid">
+<div class="trvlrs-dtl _ml-30">
+<div class="c-accordion-item expanded">
+<div class="accordion-body" style="display: block;">
+<div class="general-error">
+</div>
+<div class="trvlr-forms-cntnr u-ib">
+<div class="trvlr-form-cntnr">
+<div class="trvlr-form">
+<div class="ng-tns-c1478048732-1">
+<div class="form-hdr">
+<i class="text-light fa fa-bookmark">
+</i> Account Details</div>
+<div data-gutter="30" class="row">
+<div class="col-md-6">
+<div class="theme-search-area-section first theme-search-area-section-line">
+<label for="first_name" class="theme-search-area-section-label">Firstname</label>
+<div class="theme-search-area-section-inner">
+<input type="text" name="first_name" id="first_name" placeholder="" tabindex="0" formcontrolname="first_name" class="theme-search-area-section-input typeahead ng-untouched ng-pristine ng-invalid">
+</div>
+<div class="invalid-feedback ng-star-inserted">
+<div class="invalid-select">
+</div>
+</div>
+</div>
+</div>
+<div class="col-md-6">
+<div class="theme-search-area-section first theme-search-area-section-line">
+<label for="last_name" class="theme-search-area-section-label">Lastname</label>
+<div class="theme-search-area-section-inner">
+<input type="text" name="last_name" id="last_name" tabindex="0" formcontrolname="last_name" class="theme-search-area-section-input typeahead ng-untouched ng-pristine ng-invalid">
+</div>
+<div class="invalid-feedback ng-star-inserted">
+<div class="invalid-select">
+</div>
+</div>
+</div>
+</div>
+</div>
+<div data-gutter="30" class="row">
+<div class="col-md-6">
+<div class="theme-search-area-section first theme-search-area-section-line">
+<label for="phone_number" class="theme-search-area-section-label">Phone Number</label>
+<div class="theme-search-area-section-inner">
+<input type="text" name="phone_number" id="phone_number" placeholder="" tabindex="0" formcontrolname="phone_number" class="theme-search-area-section-input typeahead ng-untouched ng-pristine ng-invalid">
+</div>
+<div class="invalid-feedback ng-star-inserted">
+<div class="invalid-select">
+</div>
+</div>
+</div>
+</div>
+<div class="col-md-6">
+<div class="theme-search-area-section first theme-search-area-section-line">
+<label for="id_number" class="theme-search-area-section-label">ID/Passport</label>
+<div class="theme-search-area-section-inner">
+<input type="text" name="id_number" id="id_number" placeholder="" tabindex="0" formcontrolname="id_number" class="theme-search-area-section-input typeahead ng-untouched ng-pristine ng-invalid">
+</div>
+<div class="invalid-feedback ng-star-inserted">
+<div class="invalid-select">
+</div>
+</div>
+</div>
+</div>
+</div>
+<div data-gutter="30" class="row">
+<div class="col-md-12">
+<div class="theme-search-area-section first theme-search-area-section-line">
+<label for="email" class="theme-search-area-section-label">Email</label>
+<div class="theme-search-area-section-inner">
+<input type="text" placeholder="" name="email" id="email" tabindex="0" formcontrolname="email" class="theme-search-area-section-input typeahead ng-untouched ng-pristine ng-invalid">
+</div>
+<div class="invalid-feedback ng-star-inserted">
+<div class="invalid-select">
+</div>
+</div>
+</div>
+</div>
+</div>
+<div data-gutter="30" class="row">
+<div class="col-md-12">
+<div class="theme-search-area-section first theme-search-area-section-line">
+<label for="email" class="theme-search-area-section-label">Password</label>
+<div class="theme-search-area-section-inner">
+<input type="password" placeholder="" name="password" id="password" tabindex="0" formcontrolname="password" class="theme-search-area-section-input typeahead ng-untouched ng-pristine ng-invalid">
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="trvlr-list-cntnr u-ib">
+<div class="c-trvlr-list-wrpr">
+<div class="c-trvlr-list-cntnr u-cstm-scroll" style="max-height: 250px;">
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="row _mt-20">
+<div class="col-md-3 col-md-offset-7">
+<button type="submit" class="_ml-30 theme-search-area-submit btn-block theme-search-area-submit-curved theme-search-area-submit-glow">
+<span class="ng-tns-c1478048732-1 ng-star-inserted">SUBMIT</span>
+</button>
+</div>
+</div>
+</div>
+</form>
+<p class="text-center _mt-10">By creating an account you agree to our Terms of Use and Privacy Policy</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</app-headerhome>
+</header>
