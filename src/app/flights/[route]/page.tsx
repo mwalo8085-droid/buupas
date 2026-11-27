@@ -1,8 +1,6 @@
 import Link from "next/link";
 import FlightsHome from "@/components/FlightsHome";
 
-export const instant = false;
-
 interface FlightRoutePageProps {
   params: Promise<{ route: string }>;
 }

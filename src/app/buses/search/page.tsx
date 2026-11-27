@@ -7,8 +7,6 @@ import ScrollHeader from "@/components/ScrollHeader";
 import { searchTrips } from "@/server/services/bus";
 import { todayValue } from "@/lib/format";
 
-export const instant = false;
-
 interface SearchPageProps {
   searchParams: Promise<{
     from?: string;

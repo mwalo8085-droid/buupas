@@ -8,8 +8,6 @@ import { ApiError } from "@/server/http";
 import { searchTrips } from "@/server/services/bus";
 import { todayValue } from "@/lib/format";
 
-export const instant = false;
-
 interface RouteSearchProps {
   params: Promise<{ route: string }>;
   searchParams: Promise<{
