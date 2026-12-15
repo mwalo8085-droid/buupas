@@ -34,7 +34,30 @@ const OTP_MAX_PER_WINDOW = 5;
 const SESSION_TTL_MS =
   Math.max(1, Number(process.env.SESSION_TTL_DAYS ?? 30) || 30) * 24 * 60 * 60 * 1000;
 
+const isProduction = process.env.NODE_ENV === "production";
+
+/** Validates that required auth configuration is present in production. */
+function validateAuthConfig(): void {
+  if (!isProduction) return;
+
+  const otpSecret = process.env.OTP_SECRET;
+  if (!otpSecret || otpSecret === "buupass-development-otp-secret") {
+    throw new Error("OTP_SECRET must be set to a secure value in production.");
+  }
+
+  const adminEmail = process.env.ADMIN_EMAIL;
+  if (!adminEmail || adminEmail === "marcellomaria10733@gmail.com") {
+    throw new Error("ADMIN_EMAIL must be set to a non-default value in production.");
+  }
+
+  const adminPassword = process.env.ADMIN_PASSWORD;
+  if (!adminPassword || adminPassword === "ChangeMe123!") {
+    throw new Error("ADMIN_PASSWORD must be set to a non-default value in production.");
+  }
+}
+
 function otpSecret(): string {
+  validateAuthConfig();
   return process.env.OTP_SECRET ?? "buupass-development-otp-secret";
 }
 
@@ -305,6 +328,7 @@ export function requireAdmin(request: NextRequest): SessionContext {
 }
 
 export function loginAdmin(email: string, password: string) {
+  validateAuthConfig();
   const expectedEmail = (process.env.ADMIN_EMAIL ?? "marcellomaria10733@gmail.com").trim().toLowerCase();
   const expectedPassword = process.env.ADMIN_PASSWORD ?? "ChangeMe123!";
   const emailMatches = email.trim().toLowerCase() === expectedEmail;
