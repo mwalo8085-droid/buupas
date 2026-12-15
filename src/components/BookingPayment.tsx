@@ -269,85 +269,16 @@ export default function BookingPayment({ reference }: { reference: string }) {
                   <p className="text-[12px] font-semibold text-[#065f46]">
                     Amount: <b className="font-mono">{formatMoney(booking.totalCents, booking.currency)}</b>
                   </p>
-                  <p className="text-[11px] font-medium text-[#065f46]">
-                    Once you&apos;ve paid, we&apos;ll confirm your booking and your seats will be secured.
-                  </p>
                   <button
                     type="button"
                     onClick={() => {
                       const phone = String(whatsappNumber).replace(/[^+\d]/g, "");
-                      const seats = booking.bus?.seats
-                        ? booking.bus.seats.map((s) => s.seatNumber).join(", ")
-                        : "";
-
-                      let message = "";
-                      if (booking.productType === "bus" && booking.bus) {
-                        message =
-`*━━━━━━━━━━━━━━━━━━━━━*
-   *BUSCAR COACH*
-   _Comfort in Motion Across East Africa_
-*━━━━━━━━━━━━━━━━━━━━━*
-
-*OFFICIAL BOOKING REQUEST*
----------------------------------------------
-*Reference:* _${booking.reference}_
-*Route:* _${booking.bus.route.from} to ${booking.bus.route.to}_
-*Trip Type:* _One-Way_
-*Date of Travel:* _${booking.bus.travelDate}_
-*Scheduled Departure:* _${booking.bus.departureAt} – ${booking.bus.arrivalAt}_
-*Service Class:* _${booking.bus.busClass} ${booking.bus.operatorName}_
-
-*PASSENGER INFORMATION:*
-• *Name:* _${booking.contact.name}_
-• *Contact Phone:* _${booking.contact.phone}_
-
-*SEAT RESERVATION:*
-• *Selected Seat(s):* *${seats}*
-• *Total Payable Fare:* *${formatMoney(booking.totalCents, booking.currency)}_
-
-*ADDITIONAL SPECIFICATIONS:*
-• *Notes:* _${booking.notes ?? "None specified"}_
-
-*━━━━━━━━━━━━━━━━━━━━━*
-_Thank you for choosing Buscar Coach. This request has been pre-validated and formatted via the official online booking engine._`;
-                      } else if (booking.productType === "hotel" && booking.hotel) {
-                        message =
-`*━━━━━━━━━━━━━━━━━━━━━*
-   *BUSCAR COACH*
-   _Comfort in Motion Across East Africa_
-*━━━━━━━━━━━━━━━━━━━━━*
-
-*OFFICIAL BOOKING REQUEST*
----------------------------------------------
-*Reference:* _${booking.reference}_
-*Hotel:* _${booking.hotel.hotel.name} (${booking.hotel.hotel.city})_
-*Check-in:* _${booking.hotel.checkIn}_
-*Check-out:* _${booking.hotel.checkOut}_
-*Nights:* _${booking.hotel.nights}_
-*Rooms:* _${booking.hotel.rooms}_
-*Guests:* _${booking.hotel.adults} adult${booking.hotel.adults === 1 ? "" : "s"}, ${booking.hotel.children} child${booking.hotel.children === 1 ? "" : "ren"}_
-*Room Type:* _${booking.hotel.roomType.name}_
-
-*PASSENGER INFORMATION:*
-• *Name:* _${booking.contact.name}_
-• *Contact Phone:* _${booking.contact.phone}_
-
-*TOTAL PAYABLE FARE:* *${formatMoney(booking.totalCents, booking.currency)}_
-
-*ADDITIONAL SPECIFICATIONS:*
-• *Notes:* _${booking.notes ?? "None specified"}_
-
-*━━━━━━━━━━━━━━━━━━━━━*
-_Thank you for choosing Buscar Coach. This request has been pre-validated and formatted via the official online booking engine._`;
-                      } else {
-                        message = `Hello, I'd like to pay for my booking ${booking.reference}. Amount: ${formatMoney(booking.totalCents, booking.currency)}`;
-                      }
-
+                      const message = `Hello, I'd like to pay for my booking ${booking.reference}. Amount: ${formatMoney(booking.totalCents, booking.currency)}`;
                       window.location.href = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
                     }}
                     className="mt-3 w-full h-10 rounded-xl bg-[#2dd4bf] text-[12px] font-extrabold text-[#065f46] hover:bg-[#34d399] transition-colors"
                   >
-                    Open WhatsApp to pay
+                    Pay via WhatsApp
                   </button>
                 </div>
               ) : booking.status === "pending" ? (
