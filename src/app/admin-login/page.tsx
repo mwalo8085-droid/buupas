@@ -6,7 +6,7 @@ import { LockIcon } from "@/components/icons";
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("marcellomaria10733@gmail.com");
+  const [email, setEmail] = useState("user@gmail.com");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
