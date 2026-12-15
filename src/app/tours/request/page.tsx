@@ -51,6 +51,7 @@ export default function TourRequestPage() {
     const packageSlug = new URLSearchParams(window.location.search).get("package");
     if (packageSlug) {
       const readable = packageSlug.split("-").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setForm((current) => ({ ...current, interests: current.interests, notes: `Interested in: ${readable}` }));
     }
   }, []);
@@ -213,7 +214,7 @@ export default function TourRequestPage() {
                 ? <button type="button" className="tr-continue" onClick={nextStep}>Continue</button>
                 : <button type="submit" className="tr-continue">Send my request</button>}
             </div>
-            {submitted && <p className="tr-mail-note" role="status">Your email app should open with your request. If it does&apos;n't, email help@buupass.com directly.</p>}
+            {submitted && <p className="tr-mail-note" role="status">Your email app should open with your request. If it does not, email help@buupass.com directly.</p>}
           </div>
 
           <aside className="tr-summary">
