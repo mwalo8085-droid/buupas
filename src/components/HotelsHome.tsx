@@ -14,18 +14,17 @@ import {
 } from "@/components/icons";
 import { useAuth } from "@/components/auth-context";
 import HotelBookingDock from "@/components/HotelBookingDock";
-import HotelSearchResults from "@/components/HotelSearchResults";
-import { busApi, errorMessage, hotelApi } from "@/lib/api";
-import type { City, HotelSearchResult } from "@/types/api";
+import { busApi } from "@/lib/api";
+import type { City } from "@/types/api";
 import ProductNav from "@/components/ProductNav";
 import "./HotelsHome.module.css";
+import { useRouter } from "next/navigation";
 
 // The workspace Turbopack CSS rule emits this stylesheet globally, so class names stay literal.
+
+
 const styles = {
   featureSvg: "featureSvg",
-  promos: "promos",
-  mainPromo: "mainPromo",
-  smallPromos: "smallPromos",
   hotelPage: "hotelPage",
   hero: "hero",
   heroImage: "heroImage",
@@ -285,38 +284,17 @@ function FeatureIcon({ name }: { name: string }) {
   return <LockIcon className={styles.featureSvg} />;
 }
 
-function PromoBanners() {
-  return (
-    <section className={styles.promos} aria-label="Hotel offers">
-      <a className={styles.mainPromo} href="/hotels/home" aria-label="Explore BuuPass offers">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/hotels/promo-wide.webp"
-          alt="Discover more with BuuPass"
-          width={1905}
-          height={375}
-        />
-      </a>
-      <div className={styles.smallPromos}>
-        <a href="/hotels/home" aria-label="Explore BuuPass hotel offers">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/hotels/promo-1.webp" alt="BuuPass travel offer" width={320} height={250} />
-        </a>
-        <a href="/hotels/home" aria-label="Explore BuuPass travel deals">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/hotels/promo-2.webp" alt="BuuPass travel deal" width={320} height={250} />
-        </a>
-      </div>
-    </section>
-  );
-}
-
 export default function HotelsHome() {
   const { openAuth, user } = useAuth();
+  const router = useRouter();
   const [destination, setDestination] = useState("");
   const [destinationOpen, setDestinationOpen] = useState(false);
-  const [checkIn, setCheckIn] = useState("");
-  const [checkOut, setCheckOut] = useState("");
+  const today = new Date();
+  today.setHours(12, 0, 0, 0);
+  const tomorrow = new Date(today);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const [checkIn, setCheckIn] = useState(dateInputValue(today));
+  const [checkOut, setCheckOut] = useState(dateInputValue(tomorrow));
   const [guests, setGuests] = useState<GuestCounts>({
     adults: 1,
     children: 0,
@@ -327,7 +305,6 @@ export default function HotelsHome() {
   const [searchStatus, setSearchStatus] = useState("");
   const [searching, setSearching] = useState(false);
   const [citySuggestions, setCitySuggestions] = useState<City[]>([]);
-  const [results, setResults] = useState<HotelSearchResult | null>(null);
   const [datePickerOpen, setDatePickerOpen] = useState(false);
   const [calendarMonth, setCalendarMonth] = useState(() => {
     const today = new Date();
@@ -368,7 +345,6 @@ export default function HotelsHome() {
     setDestination(city);
     setDestinationOpen(false);
     setSearchStatus("");
-    setResults(null);
   };
 
   const openDatePicker = () => {
@@ -410,49 +386,41 @@ export default function HotelsHome() {
     setDatePickerOpen(false);
   };
 
-  const handleSearch = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!destination.trim()) {
-      setSearchStatus("Choose a destination to search.");
-      setDestinationOpen(true);
-      return;
-    }
-    if (!checkIn || !checkOut) {
-      setSearchStatus("Choose your check-in and check-out dates.");
-      return;
-    }
-    if (checkOut <= checkIn) {
-      setSearchStatus("Check-out must be after check-in.");
-      return;
-    }
+  const handleSearch = (event: FormEvent<HTMLFormElement>) => {
+  event.preventDefault();
 
-    setSearching(true);
-    setSearchStatus("");
-    setDestinationOpen(false);
-    setGuestOpen(false);
+  if (!destination.trim()) {
+    setSearchStatus("Choose a destination to search.");
+    setDestinationOpen(true);
+    return;
+  }
 
-    try {
-      const result = await hotelApi.search({
-        destination: destination.trim(),
-        checkIn,
-        checkOut,
-        rooms: guests.rooms,
-        adults: guests.adults,
-        children: guests.children,
-      });
-      setResults(result);
-      setSearchStatus(
-        result.hotels.length === 0
-          ? `No stays available in ${destination} for ${formatDate(checkIn)} – ${formatDate(checkOut)}.`
-          : `${result.hotels.length} stay${result.hotels.length === 1 ? "" : "s"} in ${destination} for ${formatDate(checkIn)} – ${formatDate(checkOut)}.`,
-      );
-    } catch (cause) {
-      setResults(null);
-      setSearchStatus(errorMessage(cause, "Hotel search failed. Please try again."));
-    } finally {
-      setSearching(false);
-    }
-  };
+  if (!checkIn || !checkOut) {
+    setSearchStatus("Choose your check-in and check-out dates.");
+    return;
+  }
+
+  if (checkOut <= checkIn) {
+    setSearchStatus("Check-out must be after check-in.");
+    return;
+  }
+
+  const params = new URLSearchParams({
+    destination: destination.trim(),
+    checkIn,
+    checkOut,
+    rooms: String(guests.rooms),
+    adults: String(guests.adults),
+    children: String(guests.children),
+  });
+
+  setSearching(true);
+  setSearchStatus("");
+  setDestinationOpen(false);
+  setGuestOpen(false);
+
+  router.push(`/hotels/search?${params.toString()}`);
+};
 
   const chooseCity = (city: string) => {
     selectDestination(city);
@@ -479,7 +447,6 @@ export default function HotelsHome() {
 
         <header className={styles.header}>
           <a href="/hotels/home" className={styles.logoLink} aria-label="BuuPass Hotels home">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/images/brand/buupass-lg.webp"
               alt="BuuPass"
@@ -564,11 +531,11 @@ export default function HotelsHome() {
                       onClick={openDatePicker}
                       aria-label="Choose check-in and check-out dates"
                     >
-                      {formatDateRange(checkIn, checkOut)}
+                      <span className="font-bold text-black">{formatDateRange(checkIn, checkOut)}</span>
                     </button>
                     <div className={styles.dateInputs}>
-                      <label><span>Check-in</span><input id="hotel-check-in" aria-label="Check-in date" type="text" readOnly value={checkIn ? formatDate(checkIn) : "Add date"} onClick={openDatePicker} /></label>
-                      <label><span>Check-out</span><input aria-label="Check-out date" type="text" readOnly value={checkOut ? formatDate(checkOut) : "Add date"} onClick={openDatePicker} /></label>
+                      <label><span className="text-xs font-medium text-gray-500">Check-in</span><input id="hotel-check-in" aria-label="Check-in date" type="text" readOnly value={checkIn ? formatDate(checkIn) : "Add date"} onClick={openDatePicker} className="font-bold text-black" /></label>
+                      <label><span className="text-xs font-medium text-gray-500">Check-out</span><input aria-label="Check-out date" type="text" readOnly value={checkOut ? formatDate(checkOut) : "Add date"} onClick={openDatePicker} className="font-bold text-black" /></label>
                     </div>
                     <span className={styles.dateNote}><CalendarIcon className={styles.noteIcon} />{checkIn && checkOut ? `${nightCount} night${nightCount === 1 ? "" : "s"}` : "Choose your dates"}</span>
                     {datePickerOpen && (
@@ -654,11 +621,9 @@ export default function HotelsHome() {
           </section>
         </HotelBookingDock>
 
-        {results && <HotelSearchResults result={results} />}
+
 
         <div className={styles.content}>
-          <PromoBanners />
-
           <section className={styles.features} aria-label="Why book with BuuPass">
             {FEATURES.map((feature) => (
               <article className={styles.featureCard} key={feature.title}>

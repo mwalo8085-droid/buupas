@@ -72,7 +72,7 @@ export default function BusBooking({ scheduleId, travelDate }: { scheduleId: str
         aria-label={`Seat ${seatNumber}${taken ? " (taken)" : ""}`}
         disabled={taken}
         onClick={() => toggleSeat(seatNumber)}
-        className={`grid h-10 place-items-center rounded-lg border text-[12px] font-bold transition ${
+        className={`grid h-10 place-items-center rounded-[7px_7px_5px_5px] border text-[12px] font-bold transition shadow-[inset_0_-4px_0_rgba(15,23,42,0.06)] ${
           taken
             ? "cursor-not-allowed border-[#e2e8f0] bg-[#e2e8f0] text-[#94a3b8] line-through"
             : selected.includes(seatNumber)
@@ -180,11 +180,30 @@ export default function BusBooking({ scheduleId, travelDate }: { scheduleId: str
           <>
             <section className="rounded-2xl border border-line bg-white p-5">
               <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <p className="text-[15px] font-extrabold text-ink-strong">{trip.operator.name}</p>
-                  <p className="mt-0.5 text-[12px] font-semibold text-muted-txt">
-                    {trip.busClass} · {formatDuration(trip.durationMin)} · {trip.seatsAvailable} seats available
-                  </p>
+                <div className="flex items-center gap-3">
+                  <span className="grid h-12 w-[72px] place-items-center overflow-hidden rounded-xl border border-line bg-white">
+                    {trip.operator.logoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={trip.operator.logoUrl}
+                        alt={trip.operator.name}
+                        className="h-auto w-[72px] object-contain"
+                        onError={(event) => {
+                          event.currentTarget.style.display = "none";
+                        }}
+                      />
+                    ) : (
+                      <span className="text-center text-[11px] font-extrabold text-brand">
+                        {trip.operator.name.slice(0, 1).toUpperCase()}
+                      </span>
+                    )}
+                  </span>
+                  <div>
+                    <p className="text-[15px] font-extrabold text-ink-strong">{trip.operator.name}</p>
+                    <p className="mt-0.5 text-[12px] font-semibold text-muted-txt">
+                      {trip.busClass} · {formatDuration(trip.durationMin)} · {trip.seatsAvailable} seats available
+                    </p>
+                  </div>
                 </div>
                 <div className="text-right">
                   <p className="text-[20px] font-extrabold text-ink-strong">
@@ -197,17 +216,22 @@ export default function BusBooking({ scheduleId, travelDate }: { scheduleId: str
 
             <form onSubmit={submit} className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
               <div className="space-y-5">
-                <section className="rounded-2xl border border-line bg-white p-5">
+                <section className="overflow-x-auto rounded-2xl border border-line bg-white p-5">
                   <div className="mb-4 flex items-center justify-between">
                     <h2 className="text-[15px] font-extrabold text-ink-strong">Seat map</h2>
                     <div className="flex items-center gap-3 text-[11px] font-semibold text-muted-txt">
-                      <span className="flex items-center gap-1"><i className="h-3 w-3 rounded border border-line bg-white" /> Available</span>
-                      <span className="flex items-center gap-1"><i className="h-3 w-3 rounded bg-brand" /> Selected</span>
-                      <span className="flex items-center gap-1"><i className="h-3 w-3 rounded bg-[#e2e8f0]" /> Taken</span>
+                      <span className="flex items-center gap-1"><i className="h-4 w-5 rounded-[5px_5px_3px_3px] border border-line bg-white shadow-[inset_0_-3px_0_#f1f5f9]" /> Available</span>
+                      <span className="flex items-center gap-1"><i className="h-4 w-5 rounded-[5px_5px_3px_3px] bg-brand shadow-[inset_0_-3px_0_rgba(15,23,42,0.14)]" /> Selected</span>
+                      <span className="flex items-center gap-1"><i className="h-4 w-5 rounded-[5px_5px_3px_3px] bg-[#e2e8f0] shadow-[inset_0_-3px_0_rgba(15,23,42,0.05)]" /> Taken</span>
                     </div>
                   </div>
 
                   <div className="mx-auto max-w-[320px] space-y-2">
+                    <div className="mb-3 flex justify-center" aria-hidden="true">
+                      <span className="grid h-8 w-8 place-items-center rounded-full border-2 border-[#94a3b8] text-[18px] leading-none text-[#64748b]">
+                        ◉
+                      </span>
+                    </div>
                     {Array.from({ length: Math.ceil(trip.totalSeats / 4) }, (_, row) => (
                       <div
                         key={row}

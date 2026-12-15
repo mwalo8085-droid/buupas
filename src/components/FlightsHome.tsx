@@ -1,16 +1,14 @@
-
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import {
-  CalendarIcon,
-  ChevronDownIcon,
-  PlaneIcon,
-  SwapIcon,
-} from "@/components/icons";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { PlaneIcon } from "@/components/icons";
 import Header from "@/components/Header";
 import ProductNav from "@/components/ProductNav";
+import HeroSearchBar from "@/components/flight/HeroSearchBar";
+import FlightSearchSearchBar from "@/components/flight/FlightSearchSearchBar";
+import styles from "./FlightsHome.module.css";
+import { useFlightSearch } from "@/components/flight/FlightSearchContext";
 
 const destinations = [
   { name: "Mombasa", code: "MBA", image: "/images/cities/mombasa.webp" },
@@ -46,78 +44,34 @@ const internationalRoutes = [
   ["Nairobi", "Johannesburg", "NBO", "JNB", "about 4 hours", "2,910 km"],
 ] as const;
 
-function localDateValue(date: Date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
 function routeSlug(city: string) {
   return city.toLowerCase().replace(/\s+/g, "-");
 }
 
 export default function FlightsHome() {
-  const [today, setToday] = useState("");
-  const [tripType, setTripType] = useState<"one-way" | "round-trip">("one-way");
-  const [from, setFrom] = useState("Nairobi (NBO)");
-  const [to, setTo] = useState("");
-  const [travellers, setTravellers] = useState(1);
-  const [className, setClassName] = useState("Economy");
-  const [notice, setNotice] = useState("");
-  const [departureDate, setDepartureDate] = useState("");
-  const [returnDate, setReturnDate] = useState("");
-  const [travellerMenuOpen, setTravellerMenuOpen] = useState(false);
+  const { setTo } = useFlightSearch();
   const [activeRouteTab, setActiveRouteTab] = useState<"domestic" | "international">("domestic");
+  const [isSticky, setIsSticky] = useState(false);
+  const sentinelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const currentDate = localDateValue(new Date());
-    setToday(currentDate);
-    setDepartureDate(currentDate);
+    const updateSticky = () => {
+      const sentinel = sentinelRef.current;
+      if (sentinel) setIsSticky(sentinel.getBoundingClientRect().top < 76);
+    };
+
+    updateSticky();
+    window.addEventListener("scroll", updateSticky, { passive: true });
+    window.addEventListener("resize", updateSticky);
+
+    return () => {
+      window.removeEventListener("scroll", updateSticky);
+      window.removeEventListener("resize", updateSticky);
+    };
   }, []);
 
-  const searchLabel = useMemo(
-    () => `${travellers} Traveller${travellers === 1 ? "" : "s"} · ${className}`,
-    [travellers, className]
-  );
-
-  function swapLocations() {
-    setFrom(to);
-    setTo(from);
-  }
-
-  function searchFlights(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    if (!from.trim() || !to.trim()) {
-      setNotice("Choose a departure and destination to search.");
-      return;
-    }
-
-    if (tripType === "round-trip" && (!returnDate || returnDate < departureDate)) {
-      setNotice("Choose a return date on or after your departure date.");
-      return;
-    }
-
-    const params = new URLSearchParams({
-      from: from.trim(),
-      to: to.trim(),
-      departure: departureDate,
-      tripType,
-      travellers: String(travellers),
-      cabin: className,
-    });
-
-    if (tripType === "round-trip") params.set("return", returnDate);
-    setNotice(`Flight search ready: ${from} to ${to} · ${departureDate}${tripType === "round-trip" ? ` to ${returnDate}` : ""}.`);
-    // Connect this query to the flight-results route/API when that endpoint is ready.
-    console.info("Flight search parameters:", params.toString());
-  }
-
   return (
-    
     <main className="min-h-screen bg-[#f8fafc] pb-16 text-[#0f172a] md:pb-0">
-      
       <Header />
 
       <div className="relative z-10 overflow-visible bg-[#080817] text-white">
@@ -129,314 +83,274 @@ export default function FlightsHome() {
             ✈
           </div>
         </div>
-        <div className="mx-auto max-w-[1180px] px-5 pb-24 pt-[112px] sm:pb-32 lg:px-8 lg:pb-28">
-          <p className="text-[12px] font-bold uppercase tracking-[0.24em] text-white/75">Why pay more to fly?</p>
+        <div className="mx-auto max-w-[1180px] px-5 pb-24 pt-[112px] sm:pb-32 lg:px-8 lg:pt-[84px] lg:pb-[82px]">
+          <p className="text-[12px] font-bold uppercase tracking-[0.24em] text-white/75">
+            Why pay more to fly?
+          </p>
           <h1 className="mt-4 max-w-[660px] text-[34px] font-black leading-[1.08] tracking-[-0.045em] sm:text-[42px] lg:text-[44px]">
             Book flights across Kenya and beyond at the best fares
           </h1>
         </div>
       </div>
 
-      <div className="relative z-30 mx-auto -mt-[70px] flex max-w-[1180px] justify-center px-4">
-        {/*
-        <nav aria-label="Travel categories" className="flex w-full max-w-[560px] items-center justify-around rounded-2xl bg-white px-3 py-4 shadow-[0_14px_30px_-16px_rgba(15,23,42,0.35)] sm:px-6">
-          {[
-            { label: "Buses", href: "/", icon: "▤" },
-            { label: "Hotels", href: "/hotels", icon: "▥" },
-            { label: "Flights", href: "/flights", icon: "✈" },
-            { label: "Trains", href: "/trains", icon: "▣" },
-            { label: "Tours", href: "/tours", icon: "⌁" },
-          ].map((item) => (
-            <Link key={item.label} href={item.href} aria-current={item.label === "Flights" ? "page" : undefined}
-              className={`group relative flex min-w-[54px] flex-col items-center gap-1.5 px-2 text-xs font-bold sm:min-w-[76px] ${item.label === "Flights" ? "text-[#ea0c6a]" : "text-[#334155] hover:text-[#ea0c6a]"}`}>
-              <span className="text-[25px] leading-7">{item.icon}</span>
-              <span>{item.label}</span>
-              {item.label === "Flights" && <span className="absolute -bottom-4 h-[4px] w-16 rounded-full bg-[#ea0c6a]" />}
-            </Link>
-          ))}
-        </nav> */}
+      <div className="relative z-30 mx-auto -mt-[70px] flex max-w-[1180px] justify-center px-4 lg:-mt-[31px]">
+        <ProductNav activeProduct="Flights" />
       </div>
 
-      <section
-        className="relative z-20 mx-auto -mt-10 max-w-[1180px] px-4 pb-10 sm:-mt-20 sm:pb-12 lg:px-8"
-        aria-label="Search flights"
-      >
-        <div className="relative rounded-[22px] border-0 bg-white px-4 pb-8 pt-[78px] shadow-[0_1px_2px_0_rgba(15,23,42,0.04),0_24px_48px_-24px_rgba(15,23,42,0.18)] sm:rounded-[16px] sm:px-6 sm:pb-12 sm:pt-16">
-          <ProductNav activeProduct="Flights" />
-            <div className="relative mb-3 flex min-h-[21px] items-center justify-center max-lg:justify-start">
-            <div className="absolute left-0 top-[-8px] inline-flex w-fit rounded-full bg-[#f1f5f9] p-[3px] max-lg:static">
-              <button type="button" onClick={() => setTripType("round-trip")} aria-pressed={tripType === "round-trip"}
-                className={`rounded-full px-5 py-2 text-[13px] font-semibold transition ${tripType === "round-trip" ? "bg-white text-[#ea0c6a] shadow-[0_1px_2px_rgba(15,23,42,0.12),0_4px_10px_-6px_rgba(15,23,42,0.2)]" : "text-[#64748b]"}`}>
-                ↔ Round trip
-              </button>
-              <button type="button" onClick={() => setTripType("one-way")} aria-pressed={tripType === "one-way"}
-                className={`rounded-full px-5 py-2 text-[13px] font-semibold transition ${tripType === "one-way" ? "bg-white text-[#ea0c6a] shadow-[0_1px_2px_rgba(15,23,42,0.12),0_4px_10px_-6px_rgba(15,23,42,0.2)]" : "text-[#64748b]"}`}>
-                → One way
-              </button>
-            </div>
-            <h2 className="hidden text-center text-[15px] font-bold leading-[21px] text-[#0f172a] lg:block lg:whitespace-nowrap">
-              Domestic and international flights at the best fares
-            </h2>
+      <HeroSearchBar />
+
+      {/* Sentinel at the bottom of the hero search section.
+          When it scrolls past the viewport top, the sticky bar appears. */}
+      <div ref={sentinelRef} className="h-[1px]" />
+
+      {/* Sticky search bar — appears when scrolling past the hero panel */}
+      {isSticky && (
+        <div
+          className="fixed top-[64px] left-0 right-0 z-[90] px-4 pb-10 lg:px-[120px]"
+        >
+          <div
+            className={`dock-surface relative rounded-2xl bg-white px-4 pb-12 pt-4 shadow-[0_1px_2px_0_rgba(15,23,42,0.04),0_24px_48px_-24px_rgba(15,23,42,0.18)] lg:px-6 lg:pb-12 lg:pt-16`}
+          >
+            <FlightSearchSearchBar variant="sticky" />
           </div>
+        </div>
+      )}
 
-          <form onSubmit={searchFlights} className="flex flex-col gap-3">
-            <div className="relative">
-            <div className="grid grid-cols-2 gap-2 overflow-hidden rounded-xl border border-[#dbe2ea] bg-white lg:grid-cols-[minmax(0,1.3fr)_auto_minmax(0,1.3fr)_minmax(0,0.92fr)_minmax(0,0.92fr)_minmax(0,1.1fr)] lg:items-stretch lg:gap-0">
-              <label className="group col-span-2 flex min-w-0 flex-col px-4 py-3 transition hover:bg-[#f8fafc] focus-within:bg-[#f8fafc] lg:col-span-1 lg:rounded-l-[11px] lg:px-[22px] lg:py-[14px]">
-                <span className="flex items-center gap-2 text-[14px] font-medium leading-5 text-[#475569]">From</span>
-                <input
-                  value={from}
-                  onChange={(event) => setFrom(event.target.value)}
-                  list="flight-airports"
-                  autoComplete="off"
-                  placeholder="City or airport"
-                  aria-label="Departure city or airport"
-                  className="h-[34px] w-full min-w-0 bg-transparent text-[18px] font-extrabold leading-[28px] tracking-[-0.01em] text-[#0f172a] outline-none placeholder:text-[#b7c3d3] sm:h-[38px] sm:text-[28px] sm:leading-[38px]"
-                />
-              </label>
-
-              <div className="pointer-events-none absolute hidden" />
-              <label className="group col-span-2 flex min-w-0 flex-col border-t border-[#e2e8f0] px-4 py-3 transition hover:bg-[#f8fafc] focus-within:bg-[#f8fafc] lg:col-span-1 lg:border-l lg:border-t-0 lg:px-[22px] lg:py-[14px]">
-                <span className="flex items-center gap-2 text-[14px] font-medium leading-5 text-[#475569]">To</span>
-                <input
-                  value={to}
-                  onChange={(event) => setTo(event.target.value)}
-                  list="flight-airports"
-                  autoComplete="off"
-                  placeholder="City or airport"
-                  aria-label="Arrival city or airport"
-                  className="h-[34px] w-full min-w-0 bg-transparent text-[18px] font-extrabold leading-[28px] tracking-[-0.01em] text-[#0f172a] outline-none placeholder:text-[#b7c3d3] sm:h-[38px] sm:text-[28px] sm:leading-[38px]"
-                />
-              </label>
-
-              <label className="flex min-w-0 flex-col border-t border-[#e2e8f0] px-4 py-3 transition hover:bg-[#f8fafc] focus-within:bg-[#f8fafc] lg:border-l lg:border-t-0 lg:px-[22px] lg:py-[14px]">
-                <span className="flex items-center gap-2 text-[14px] font-medium leading-5 text-[#475569]">
-                  <CalendarIcon className="h-3.5 w-3.5" /> Departure
-                </span>
-                <input
-                  type="date"
-                  min={today}
-                  value={departureDate}
-                  onChange={(event) => {
-                    setDepartureDate(event.target.value);
-                    if (returnDate && event.target.value > returnDate) setReturnDate("");
-                  }}
-                  aria-label="Departure date"
-                  className="h-[38px] w-full min-w-0 bg-transparent text-[16px] font-bold leading-6 text-[#0f172a] outline-none"
-                />
-              </label>
-
-              <div className="flex min-w-0 flex-col border-t border-[#e2e8f0] px-4 py-3 transition hover:bg-[#f8fafc] lg:border-l lg:border-t-0 lg:px-[22px] lg:py-[14px]">
-                <span className="flex items-center gap-2 text-[14px] font-medium leading-5 text-[#475569]">
-                  <CalendarIcon className="h-3.5 w-3.5" /> Return
-                </span>
-                {tripType === "round-trip" ? (
-                  <input
-                    type="date"
-                    min={departureDate || today}
-                    value={returnDate}
-                    onChange={(event) => setReturnDate(event.target.value)}
-                    aria-label="Return date"
-                    className="h-[38px] w-full min-w-0 bg-transparent text-[16px] font-bold leading-6 text-[#0f172a] outline-none"
-                  />
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setTripType("round-trip")}
-                    className="h-[38px] text-left text-[16px] font-extrabold text-[#ea0c6a] hover:underline"
-                  >
-                    + Add return
-                  </button>
-                )}
-              </div>
-
-              <div className="relative col-span-2 min-w-0 border-t border-[#e2e8f0] lg:col-span-1 lg:border-l lg:border-t-0">
-                <button
-                  type="button"
-                  onClick={() => setTravellerMenuOpen((open) => !open)}
-                  aria-expanded={travellerMenuOpen}
-                  aria-haspopup="dialog"
-                  className="flex min-h-full w-full items-center justify-between gap-2 px-[22px] py-[14px] text-left transition hover:bg-[#f8fafc]"
-                >
-                  <span className="min-w-0">
-                    <span className="block text-xs font-semibold text-[#64748b]">Travellers &amp; class</span>
-                    <span className="mt-1 block truncate text-sm font-extrabold text-[#0f172a]">{searchLabel}</span>
-                  </span>
-                  <ChevronDownIcon className={`h-4 w-4 shrink-0 text-[#64748b] transition ${travellerMenuOpen ? "rotate-180" : ""}`} />
-                </button>
-
-                {travellerMenuOpen && (
-                  <div className="absolute right-0 top-[calc(100%+8px)] z-30 w-[min(290px,calc(100vw-48px))] rounded-xl border border-[#e2e8f0] bg-white p-4 shadow-[0_18px_45px_-18px_rgba(15,23,42,0.35)]">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm font-extrabold text-[#0f172a]">Travellers</p>
-                        <p className="text-xs text-[#64748b]">Adults and children</p>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <button
-                          type="button"
-                          onClick={() => setTravellers((count) => Math.max(1, count - 1))}
-                          disabled={travellers <= 1}
-                          aria-label="Remove traveller"
-                          className="grid h-8 w-8 place-items-center rounded-full border border-[#dbe2ea] font-bold text-[#334155] disabled:opacity-40"
-                        >−</button>
-                        <span className="w-4 text-center text-sm font-extrabold">{travellers}</span>
-                        <button
-                          type="button"
-                          onClick={() => setTravellers((count) => Math.min(9, count + 1))}
-                          disabled={travellers >= 9}
-                          aria-label="Add traveller"
-                          className="grid h-8 w-8 place-items-center rounded-full border border-[#dbe2ea] font-bold text-[#334155] disabled:opacity-40"
-                        >+</button>
-                      </div>
-                    </div>
-                    <label className="mt-4 block">
-                      <span className="mb-1 block text-xs font-semibold text-[#64748b]">Cabin class</span>
-                      <select
-                        value={className}
-                        onChange={(event) => setClassName(event.target.value)}
-                        className="h-10 w-full rounded-lg border border-[#dbe2ea] bg-white px-3 text-sm font-semibold text-[#0f172a] outline-none focus:border-[#ea0c6a]"
-                      >
-                        <option>Economy</option>
-                        <option>Premium Economy</option>
-                        <option>Business</option>
-                        <option>First Class</option>
-                      </select>
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => setTravellerMenuOpen(false)}
-                      className="mt-4 w-full rounded-lg bg-[#17172f] px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-[#252548]"
-                    >
-                      Done
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-            <button type="button" onClick={swapLocations} aria-label="Swap departure and destination"
-              className="absolute right-3 top-[62px] z-10 flex h-10 w-10 items-center justify-center rounded-xl border border-[#dbe2ea] bg-white text-[#ea0c6a] shadow-sm hover:border-[#ea0c6a] lg:left-1/2 lg:right-auto lg:top-[46px] lg:-translate-x-1/2 lg:rounded-full">
-              <SwapIcon className="h-4 w-4" />
-            </button>
-            </div>
-
-            <datalist id="flight-airports">
-              <option value="Nairobi (NBO)" />
-              <option value="Mombasa (MBA)" />
-              <option value="Kisumu (KIS)" />
-              <option value="Eldoret (EDL)" />
-              <option value="Malindi (MYD)" />
-              <option value="Zanzibar (ZNZ)" />
-              <option value="Kampala (EBB)" />
-              <option value="Dubai (DXB)" />
-              <option value="London (LHR)" />
-              <option value="Amsterdam (AMS)" />
-              <option value="New York (JFK)" />
-              <option value="Rome (FCO)" />
-            </datalist>
-
-            <div className="mt-5 flex flex-col gap-4 border-t border-[#edf0f4] pt-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <span className="text-xs font-bold text-[#64748b]">Popular:</span>
-                {["Mombasa (MBA)", "Kisumu (KIS)", "Diani (UKA)", "Eldoret (EDL)", "London (LHR)"].map((city) => (
-                  <button
-                    key={city}
-                    type="button"
-                    onClick={() => setTo(city)}
-                    className="rounded-full border border-[#e2e8f0] px-3 py-1.5 text-[11px] font-semibold text-[#475569] transition hover:border-[#ea0c6a] hover:bg-[#fff5f8] hover:text-[#ea0c6a]"
-                  >
-                    {city}
-                  </button>
-                ))}
-              </div>
-
-              <div className="flex items-center gap-2 text-[11px] font-bold text-[#64748b] sm:ml-auto">
-                <span className="text-emerald-600">▣</span> Pay securely with
-                <span className="text-base font-black text-[#25a65a]">M-PESA</span>
-                <span className="text-sm font-black text-[#e11d48]">airtel</span>
-                <span className="text-base font-black italic text-[#0756a5]">VISA</span>
-              </div>
-            </div>
-
-            <div className="relative -mb-12 mt-5 flex justify-center">
-              <button type="submit" className="inline-flex h-14 min-w-[240px] items-center justify-center gap-2 rounded-full bg-[linear-gradient(93deg,#ec2471,#b7195b)] px-10 text-xl font-black uppercase tracking-[0.08em] text-white shadow-[0_12px_24px_-8px_rgba(207,34,100,0.55)] transition hover:-translate-y-0.5">
-                Search
-              </button>
-            </div>
-
-            {notice && (
-              <p role="status" className="mt-14 rounded-lg bg-[#fff5f8] px-4 py-3 text-sm font-semibold text-[#9d174d]">
-                {notice}
+      <section className="mx-auto max-w-[1180px] px-5 pb-12 lg:px-8">
+        <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr_1fr]">
+          <div className="flex min-h-[170px] flex-col justify-between rounded-2xl bg-[#17172f] p-6 text-white">
+            <div>
+              <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#f7b6cc]">
+                Travel smarter
               </p>
-            )}
-          </form>
+              <h2 className="mt-2 max-w-[280px] text-2xl font-extrabold tracking-[-0.04em]">
+                Get the BuuPass app
+              </h2>
+              <p className="mt-2 text-xs leading-5 text-white/65">
+                Manage every trip from your phone and get updates wherever you go.
+              </p>
+            </div>
+            <img
+              src="/images/app/play-market.webp"
+              alt="Get it on Google Play"
+              className="mt-5 h-9 w-fit object-contain"
+            />
+          </div>
+          {["/images/banners/banner-1.webp", "/images/banners/banner-2.webp"].map(
+            (image, index) => (
+              <a
+                href="#"
+                key={image}
+                className="group relative min-h-[170px] overflow-hidden rounded-2xl"
+              >
+                <img
+                  src={image}
+                  alt={`BuuPass flight offer ${index + 1}`}
+                  className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                />
+                <span className="absolute inset-0 bg-gradient-to-t from-black/65 to-transparent" />
+                <span className="absolute bottom-5 left-5 text-white">
+                  <b className="block text-lg font-extrabold">
+                    {index === 0 ? "Fly more, spend less" : "Your next adventure awaits"}
+                  </b>
+                  <small className="text-xs font-semibold text-white/80">
+                    Explore BuuPass offers
+                  </small>
+                </span>
+              </a>
+            )
+          )}
         </div>
       </section>
 
-      <section className="mx-auto max-w-[1180px] px-5 pb-12 lg:px-8"><div className="grid gap-4 lg:grid-cols-[1.2fr_1fr_1fr]"><div className="flex min-h-[170px] flex-col justify-between rounded-2xl bg-[#17172f] p-6 text-white"><div><p className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#f7b6cc]">Travel smarter</p><h2 className="mt-2 max-w-[280px] text-2xl font-extrabold tracking-[-0.04em]">Get the BuuPass app</h2><p className="mt-2 text-xs leading-5 text-white/65">Manage every trip from your phone and get updates wherever you go.</p></div><img src="/images/app/play-market.webp" alt="Get it on Google Play" className="mt-5 h-9 w-fit object-contain" /></div>{['/images/banners/banner-1.webp', '/images/banners/banner-2.webp'].map((image, index) => <a href="#" key={image} className="group relative min-h-[170px] overflow-hidden rounded-2xl"><img src={image} alt={`BuuPass flight offer ${index + 1}`} className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-105" /><span className="absolute inset-0 bg-gradient-to-t from-black/65 to-transparent" /><span className="absolute bottom-5 left-5 text-white"><b className="block text-lg font-extrabold">{index === 0 ? 'Fly more, spend less' : 'Your next adventure awaits'}</b><small className="text-xs font-semibold text-white/80">Explore BuuPass offers</small></span></a>)}</div></section>
+      <section className="mx-auto max-w-[1180px] px-5 pb-12 lg:px-8">
+        <div className="grid gap-4 md:grid-cols-3">
+          {[
+            ["/images/features/payments.webp", "Flexible payments", "Pay with M-pesa, Airtel, credit cards or bank transfers. We have you fully covered."],
+            ["/images/features/support.webp", "Great customer care", "Get excellent customer service available 8:00 AM to 10:00 PM, via phone, chat or email."],
+            ["/images/features/convenience.webp", "Best prices", "We are comparing hundreds travel websites to find best price for you."],
+          ].map(([image, title, copy]) => (
+            <article
+              key={title}
+              className="flex gap-4 rounded-2xl border border-[#e9edf3] bg-white p-5"
+            >
+              <img src={image} alt="" className="h-12 w-12 rounded-xl object-cover" />
+              <div>
+                <h2 className="text-sm font-extrabold">{title}</h2>
+                <p className="mt-1 text-xs leading-5 text-[#64748b]">{copy}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
 
-      <section className="mx-auto max-w-[1180px] px-5 pb-12 lg:px-8"><div className="grid gap-4 md:grid-cols-3">{[['/images/features/payments.webp', 'Flexible payments', 'Pay with M-pesa, Airtel, credit cards or bank transfers. We have you fully covered.'], ['/images/features/support.webp', 'Great customer care', 'Get excellent customer service available 8:00 AM to 10:00 PM, via phone, chat or email.'], ['/images/features/convenience.webp', 'Best prices', 'We are comparing hundreds travel websites to find best price for you.']].map(([image, title, copy]) => <article key={title} className="flex gap-4 rounded-2xl border border-[#e9edf3] bg-white p-5"><img src={image} alt="" className="h-12 w-12 rounded-xl object-cover" /><div><h2 className="text-sm font-extrabold">{title}</h2><p className="mt-1 text-xs leading-5 text-[#64748b]">{copy}</p></div></article>)}</div></section>
-      <section className="mx-auto max-w-[1180px] px-5 pb-16 lg:px-8"><div className="mb-7 flex items-end justify-between"><div><h2 className="text-2xl font-extrabold tracking-[-0.04em]">Popular destinations</h2><p className="mt-1 text-sm text-[#64748b]">Save your money with our best offers</p></div><Link href="#routes" className="text-sm font-extrabold text-brand">Explore routes</Link></div><div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{destinations.map((destination) => <button key={destination.name} type="button" onClick={() => setTo(destination.name)} className="group relative aspect-[1.18] overflow-hidden rounded-2xl text-left"><img src={destination.image} alt={`Flights to ${destination.name}`} className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" /><span className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" /><span className="absolute bottom-4 left-4 text-white"><b className="block text-lg font-extrabold">{destination.name}</b><small className="text-[11px] font-bold text-white/75">{destination.code}</small></span></button>)}</div></section>
+      <section className="mx-auto max-w-[1180px] px-5 pb-16 lg:px-8">
+        <div className="mb-7 flex items-end justify-between">
+          <div>
+            <h2 className="text-2xl font-extrabold tracking-[-0.04em]">Popular destinations</h2>
+            <p className="mt-1 text-sm text-[#64748b]">Save your money with our best offers</p>
+          </div>
+          <Link href="#routes" className="text-sm font-extrabold text-[#ea0c6a]">
+            Explore routes
+          </Link>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {destinations.map((destination) => (
+            <button
+              key={destination.name}
+              type="button"
+              onClick={() => setTo(destination.name)}
+              className="group relative aspect-[1.18] overflow-hidden rounded-2xl text-left"
+            >
+              <img
+                src={destination.image}
+                alt={`Flights to ${destination.name}`}
+                className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+              />
+              <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+              <span className="absolute bottom-4 left-4 text-white">
+                <b className="block text-lg font-extrabold">{destination.name}</b>
+                <small className="text-[11px] font-bold text-white/75">
+                  {destination.code}
+                </small>
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
 
-      <section id="routes" className="bg-white py-16"><div className="mx-auto max-w-[1180px] px-5 lg:px-8"><div className="max-w-[650px]"><p className="text-[12px] font-extrabold uppercase tracking-[0.14em] text-brand">Flight routes</p><h2 className="mt-3 text-3xl font-extrabold tracking-[-0.05em]">Book cheap flights in Kenya and across Africa</h2><p className="mt-3 text-sm leading-7 text-[#64748b]">Compare Kenya Airways, Jambojet, Safarilink, Skyward Express, Airkenya and international airlines in one search. Pay with M-Pesa, Airtel Money or card and get your e-ticket instantly.</p></div><div className="mt-8 flex gap-2 border-b border-[#edf0f4] pb-3"><button onClick={() => setActiveRouteTab('domestic')} className={`rounded-full px-4 py-2 text-[12px] font-extrabold ${activeRouteTab === 'domestic' ? 'bg-[#fdf2f8] text-brand' : 'text-[#64748b] hover:bg-[#f8fafc]'}`}>Domestic flights <span className="ml-1 rounded-full bg-[#f1f5f9] px-1.5 py-0.5">10</span></button><button onClick={() => setActiveRouteTab('international')} className={`rounded-full px-4 py-2 text-[12px] font-extrabold ${activeRouteTab === 'international' ? 'bg-[#fdf2f8] text-brand' : 'text-[#64748b] hover:bg-[#f8fafc]'}`}>East Africa &amp; international <span className="ml-1 rounded-full bg-[#f1f5f9] px-1.5 py-0.5">7</span></button></div><div className="mt-6 grid gap-3 md:grid-cols-2">{(activeRouteTab === 'domestic' ? routes : internationalRoutes).map(([fromCity, toCity, fromCode, toCode, duration, distance]) => <Link href={`/flights/${routeSlug(fromCity)}-to-${routeSlug(toCity)}`} key={`${fromCity}-${toCity}`} className="group rounded-2xl border border-[#e9edf3] p-4 transition hover:-translate-y-0.5 hover:border-[#f1a6c4] hover:shadow-[0_12px_24px_-20px_rgba(15,23,42,0.4)]"><div className="flex items-center justify-between"><span className="text-sm font-extrabold">{fromCode}</span><PlaneIcon className="h-4 w-4 text-brand transition-transform group-hover:translate-x-1" /><span className="text-sm font-extrabold">{toCode}</span></div><p className="mt-3 text-[13px] font-extrabold text-[#334155]">{fromCity} to {toCity} flights</p><p className="mt-1 text-[11px] font-semibold text-[#94a3b8]">{duration} Â· {distance}</p></Link>)}</div></div></section>
+      <section id="routes" className="bg-white py-16">
+        <div className="mx-auto max-w-[1180px] px-5 lg:px-8">
+          <div className="max-w-[650px]">
+            <p className="text-[12px] font-extrabold uppercase tracking-[0.14em] text-[#ea0c6a]">
+              Flight routes
+            </p>
+            <h2 className="mt-3 text-3xl font-extrabold tracking-[-0.05em]">
+              Book cheap flights in Kenya and across Africa
+            </h2>
+            <p className="mt-3 text-sm leading-7 text-[#64748b]">
+              Compare Kenya Airways, Jambojet, Safarilink, Skyward Express, Airkenya and
+              international airlines in one search. Pay with M-Pesa, Airtel Money or card and
+              get your e-ticket instantly.
+            </p>
+          </div>
+          <div className="mt-8 flex gap-2 border-b border-[#edf0f4] pb-3">
+            <button
+              onClick={() => setActiveRouteTab("domestic")}
+              className={`rounded-full px-4 py-2 text-[12px] font-extrabold ${activeRouteTab === "domestic" ? "bg-[#fdf2f8] text-[#ea0c6a]" : "text-[#64748b] hover:bg-[#f8fafc]"}`}
+            >
+              Domestic flights{" "}
+              <span className="ml-1 rounded-full bg-[#f1f5f9] px-1.5 py-0.5">10</span>
+            </button>
+            <button
+              onClick={() => setActiveRouteTab("international")}
+              className={`rounded-full px-4 py-2 text-[12px] font-extrabold ${activeRouteTab === "international" ? "bg-[#fdf2f8] text-[#ea0c6a]" : "text-[#64748b] hover:bg-[#f8fafc]"}`}
+            >
+              East Africa &amp; international{" "}
+              <span className="ml-1 rounded-full bg-[#f1f5f9] px-1.5 py-0.5">7</span>
+            </button>
+          </div>
+          <div className="mt-6 grid gap-3 md:grid-cols-2">
+            {(activeRouteTab === "domestic" ? routes : internationalRoutes).map(
+              ([fromCity, toCity, fromCode, toCode, duration, distance]) => (
+                <Link
+                  href={`/flights/${routeSlug(fromCity)}-to-${routeSlug(toCity)}`}
+                  key={`${fromCity}-${toCity}`}
+                  className="group rounded-2xl border border-[#e9edf3] p-4 transition hover:-translate-y-0.5 hover:border-[#f1a6c4] hover:shadow-[0_12px_24px_-20px_rgba(15,23,42,0.4)]"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-extrabold">{fromCode}</span>
+                    <PlaneIcon className="h-4 w-4 text-[#ea0c6a] transition-transform group-hover:translate-x-1" />
+                    <span className="text-sm font-extrabold">{toCode}</span>
+                  </div>
+                  <p className="mt-3 text-[13px] font-extrabold text-[#334155]">
+                    {fromCity} to {toCity} flights
+                  </p>
+                  <p className="mt-1 text-[11px] font-semibold text-[#94a3b8]">
+                    {duration} · {distance}
+                  </p>
+                </Link>
+              )
+            )}
+          </div>
+        </div>
+      </section>
 
-      
-<footer className="bg-[#17172f] py-12 text-white">
-  <div className="mx-auto grid max-w-[1180px] gap-9 px-5 sm:grid-cols-2 lg:grid-cols-4 lg:px-8">
-    <div>
-      <Link href="/" className="text-lg font-extrabold tracking-[-0.05em]">
-        BuuPass
-      </Link>
-      <p className="mt-3 text-xs leading-5 text-white/55">
-        Book buses, flights, hotels and tours in Kenya.
-      </p>
-    </div>
+      <footer className="bg-[#17172f] py-12 text-white">
+        <div className="mx-auto grid max-w-[1180px] gap-9 px-5 sm:grid-cols-2 lg:grid-cols-4 lg:px-8">
+          <div>
+            <Link href="/" className="text-lg font-extrabold tracking-[-0.05em]">
+              BuuPass
+            </Link>
+            <p className="mt-3 text-xs leading-5 text-white/55">
+              Book buses, flights, hotels and tours in Kenya.
+            </p>
+          </div>
 
-    <div>
-      <h2 className="text-xs font-extrabold uppercase tracking-[0.1em] text-white/60">
-        The company
-      </h2>
-      <div className="mt-3 space-y-2 text-xs font-semibold text-white/75">
-        <a className="block hover:text-white" href="#">About the Company</a>
-        <a className="block hover:text-white" href="#">Contact us</a>
-        <a className="block hover:text-white" href="#">Terms &amp; Conditions</a>
-        <a className="block hover:text-white" href="https://blog.buupass.com/">Blog</a>
-      </div>
-    </div>
+          <div>
+            <h2 className="text-xs font-extrabold uppercase tracking-[0.1em] text-white/60">
+              The company
+            </h2>
+            <div className="mt-3 space-y-2 text-xs font-semibold text-white/75">
+              <a className="block hover:text-white" href="#">About the Company</a>
+              <a className="block hover:text-white" href="#">Contact us</a>
+              <a className="block hover:text-white" href="#">Terms &amp; Conditions</a>
+              <a className="block hover:text-white" href="https://blog.buupass.com/">
+                Blog
+              </a>
+            </div>
+          </div>
 
-    <div>
-      <h2 className="text-xs font-extrabold uppercase tracking-[0.1em] text-white/60">
-        Popular flights
-      </h2>
-      <div className="mt-3 space-y-2 text-xs font-semibold text-white/75">
-        <Link className="block hover:text-white" href="/flights/nairobi-to-mombasa">Nairobi - Mombasa</Link>
-        <Link className="block hover:text-white" href="/flights/nairobi-to-kisumu">Nairobi - Kisumu</Link>
-        <Link className="block hover:text-white" href="/flights/nairobi-to-dubai">Nairobi - Dubai</Link>
-        <Link className="block hover:text-white" href="/flights/nairobi-to-london">Nairobi - London</Link>
-      </div>
-    </div>
+          <div>
+            <h2 className="text-xs font-extrabold uppercase tracking-[0.1em] text-white/60">
+              Popular flights
+            </h2>
+            <div className="mt-3 space-y-2 text-xs font-semibold text-white/75">
+              <Link className="block hover:text-white" href="/flights/nairobi-to-mombasa">
+                Nairobi - Mombasa
+              </Link>
+              <Link className="block hover:text-white" href="/flights/nairobi-to-kisumu">
+                Nairobi - Kisumu
+              </Link>
+              <Link className="block hover:text-white" href="/flights/nairobi-to-dubai">
+                Nairobi - Dubai
+              </Link>
+              <Link className="block hover:text-white" href="/flights/nairobi-to-london">
+                Nairobi - London
+              </Link>
+            </div>
+          </div>
 
-    <div>
-      <h2 className="text-xs font-extrabold uppercase tracking-[0.1em] text-white/60">
-        Our products
-      </h2>
-      <div className="mt-3 space-y-2 text-xs font-semibold text-white/75">
-        <a className="block hover:text-white" href="#">BMS</a>
-        <a className="block hover:text-white" href="#">Car hire</a>
-        <a className="block hover:text-white" href="#">Parcel</a>
-        <a className="block hover:text-white" href="#">Booking APIs</a>
-      </div>
-    </div>
-  </div>
-</footer>
+          <div>
+            <h2 className="text-xs font-extrabold uppercase tracking-[0.1em] text-white/60">
+              Our products
+            </h2>
+            <div className="mt-3 space-y-2 text-xs font-semibold text-white/75">
+              <a className="block hover:text-white" href="#">BMS</a>
+              <a className="block hover:text-white" href="#">Car hire</a>
+              <a className="block hover:text-white" href="#">Parcel</a>
+              <a className="block hover:text-white" href="#">Booking APIs</a>
+            </div>
+          </div>
+        </div>
+      </footer>
 
-      <nav aria-label="Mobile navigation" className="fixed inset-x-0 bottom-0 z-50 grid h-16 grid-cols-3 border-t border-[#e2e8f0] bg-white px-8 shadow-[0_-8px_24px_-18px_rgba(15,23,42,0.35)] md:hidden">
-        {[['Home', '/', '⌂'], ['My Trips', '#', '▣'], ['Profile', '#', '♙']].map(([label, href, icon], index) => (
-          <a key={label} href={href} className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${index === 0 ? 'text-[#cf2264]' : 'text-[#64748b]'}`}>
-            <span className="text-xl leading-5">{icon}</span>
-            <span>{label}</span>
-          </a>
-        ))}
+      <nav
+        aria-label="Mobile navigation"
+        className="fixed inset-x-0 bottom-0 z-50 grid h-16 grid-cols-3 border-t border-[#e2e8f0] bg-white px-8 shadow-[0_-8px_24px_-18px_rgba(15,23,42,0.35)] md:hidden"
+      >
+        {[["Home", "/", "⌂"], ["My Trips", "#", "▣"], ["Profile", "#", "♙"]].map(
+          ([label, href, icon], index) => (
+            <a
+              key={label}
+              href={href}
+              className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${index === 0 ? "text-[#cf2264]" : "text-[#64748b]"}`}
+            >
+              <span className="text-xl leading-5">{icon}</span>
+              <span>{label}</span>
+            </a>
+          )
+        )}
       </nav>
     </main>
   );

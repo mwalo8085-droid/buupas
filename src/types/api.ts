@@ -19,7 +19,7 @@ export type BusRoute = {
 
 export type Trip = {
   scheduleId: string;
-  operator: { id: string; name: string; rating: number };
+  operator: { id: string; name: string; rating: number; logoUrl: string | null };
   route: {
     id: string;
     from: { id: string; name: string };
@@ -53,6 +53,71 @@ export type Operator = {
   slug: string;
   name: string;
   rating: number;
+  email: string | null;
+  phone: string | null;
+  address: string | null;
+  contactPerson: string | null;
+  registrationNumber: string | null;
+  logoUrl: string | null;
+  status: OperatorStatus;
+  createdAt: string;
+  updatedAt: string;
+  busCount: number;
+  scheduleCount: number;
+};
+
+export type OperatorStatus = "active" | "inactive";
+
+export type BusStatus = "active" | "inactive" | "maintenance";
+
+export type Bus = {
+  id: string;
+  registrationNumber: string;
+  name: string;
+  operatorId: string;
+  operatorName: string;
+  operatorSlug: string;
+  model: string;
+  busType: string;
+  seatCapacity: number;
+  amenities: string[];
+  status: BusStatus;
+  createdAt: string;
+  updatedAt: string;
+  scheduleCount: number;
+};
+
+export type ScheduleStatus = "active" | "inactive" | "cancelled";
+
+export type Schedule = {
+  id: string;
+  routeId: string;
+  routeName: string;
+  originId: string;
+  originName: string;
+  originCounty: string | null;
+  originCountry: string;
+  destinationId: string;
+  destinationName: string;
+  destinationCounty: string | null;
+  destinationCountry: string;
+  operatorId: string;
+  operatorName: string;
+  operatorSlug: string;
+  operatorRating: number;
+  busId: string | null;
+  busRegistrationNumber: string | null;
+  busName: string | null;
+  departTime: string;
+  durationMin: number;
+  priceCents: number;
+  currency: string;
+  busClass: string;
+  totalSeats: number;
+  amenities: string[];
+  status: ScheduleStatus;
+  createdAt: string;
+  updatedAt: string;
 };
 
 export type HotelSummary = {
@@ -166,7 +231,7 @@ export type BookingHotelDetail = {
   subtotalCents: number;
 };
 
-export type PaymentProvider = "mpesa" | "airtel" | "card";
+export type PaymentProvider = "mpesa" | "airtel" | "card" | "whatsapp";
 
 export type PaymentStatus = "pending" | "succeeded" | "failed" | "refunded";
 
@@ -216,10 +281,152 @@ export type Payment = {
   completedAt: string | null;
 };
 
+export type AdminBooking = {
+  id: string;
+  reference: string;
+  userId: string;
+  productType: string;
+  status: string;
+  currency: string;
+  totalCents: number;
+  contactName: string;
+  contactPhone: string;
+  contactEmail: string | null;
+  notes: string | null;
+  expiresAt: string | null;
+  confirmedAt: string | null;
+  cancelledAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  paymentStatus: string | null;
+  latestPaymentCreatedAt: string | null;
+  travelDate: string | null;
+  routeId: string | null;
+  routeName: string | null;
+  operatorId: string | null;
+  operatorName: string | null;
+};
+
+export type AdminBookingListResponse = {
+  bookings: AdminBooking[];
+  total: number;
+  page: number;
+  pageSize: number;
+};
+
+export type TrainStatus = "active" | "inactive" | "cancelled";
+
+export type TrainStation = {
+  id: string;
+  code: string;
+  name: string;
+  fullName: string;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type TrainRoute = {
+  id: string;
+  originId: string;
+  originName: string;
+  originCode: string;
+  destinationId: string;
+  destinationName: string;
+  destinationCode: string;
+  distanceKm: number | null;
+  durationMin: number;
+  basePriceCents: number;
+  currency: string;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+  scheduleCount: number;
+};
+
+export type Train = {
+  id: string;
+  trainNumber: string;
+  name: string;
+  operatorId: string;
+  operatorName: string;
+  trainType: string;
+  seatCapacity: number;
+  amenities: string[];
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+  scheduleCount: number;
+};
+
+export type TrainSchedule = {
+  id: string;
+  routeId: string;
+  routeName: string;
+  originId: string;
+  originName: string;
+  destinationId: string;
+  destinationName: string;
+  operatorId: string;
+  operatorName: string;
+  trainId: string | null;
+  trainNumber: string | null;
+  trainName: string | null;
+  departTime: string;
+  arrivalTime: string;
+  durationMin: number;
+  priceCents: number;
+  currency: string;
+  trainClass: string;
+  totalSeats: number;
+  amenities: string[];
+  status: TrainStatus;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export type HealthStatus = {
   status: string;
   service: string;
   version: string;
   database: string;
   time: string;
+};
+
+export type Flight = {
+  id: string;
+  flightNumber: string;
+  airline: string;
+  airlineCode: string;
+  origin: { id: string; name: string; code: string };
+  destination: { id: string; name: string; code: string };
+  departsAt: string;
+  arrivesAt: string;
+  durationMin: number;
+  priceCents: number;
+  currency: string;
+  cabinClass: string;
+  totalSeats: number;
+  seatsAvailable: number;
+  amenities: string[];
+  image: string | null;
+};
+
+export type FlightSearchResult = {
+  from: { id: string; name: string; code: string } | null;
+  to: { id: string; name: string; code: string } | null;
+  departDate: string;
+  returnDate: string | null;
+  travellers: number;
+  cabinClass: string;
+  flights: Flight[];
+};
+
+export type FlightSearchQuery = {
+  from?: string;
+  to?: string;
+  departDate?: string;
+  returnDate?: string;
+  travellers?: number;
+  cabinClass?: string;
 };

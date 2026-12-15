@@ -65,18 +65,18 @@ A website is not a screenshot — it's a living thing. Elements move, change, ap
 For every element, extract its **appearance** (exact computed CSS via `getComputedStyle()`) AND its **behavior** (what changes, what triggers the change, and how the transition happens). Not "it looks like 16px" — extract the actual computed value. Not "the nav changes on scroll" — document the exact trigger (scroll position, IntersectionObserver threshold, viewport intersection), the before and after states (both sets of CSS values), and the transition (duration, easing, CSS transition vs. JS-driven vs. CSS `animation-timeline`).
 
 Examples of behaviors to watch for — these are illustrative, not exhaustive. The page may do things not on this list, and you must catch those too:
-- A navbar that shrinks, changes background, or gains a shadow after scrolling past a threshold
-- Elements that animate into view when they enter the viewport (fade-up, slide-in, stagger delays)
-- Sections that snap into place on scroll (`scroll-snap-type`)
-- Parallax layers that move at different rates than the scroll
-- Hover states that animate (not just change — the transition duration and easing matter)
-- Dropdowns, modals, accordions with enter/exit animations
-- Scroll-driven progress indicators or opacity transitions
-- Auto-playing carousels or cycling content
-- Dark-to-light (or any theme) transitions between page sections
-- **Tabbed/pill content that cycles** — buttons that switch visible card sets with transitions
-- **Scroll-driven tab/accordion switching** — sidebars where the active item auto-changes as content scrolls past (IntersectionObserver, NOT click handlers)
-- **Smooth scroll libraries** (Lenis, Locomotive Scroll) — check for `.lenis` class or scroll container wrappers
+1 A navbar that shrinks, changes background, or gains a shadow after scrolling past a threshold
+2 Elements that animate into view when they enter the viewport (fade-up, slide-in, stagger delays)
+3 Sections that snap into place on scroll (`scroll-snap-type`)
+4 Parallax layers that move at different rates than the scroll
+5 Hover states that animate (not just change — the transition duration and easing matter)
+6 Dropdowns, modals, accordions with enter/exit animations
+7 Scroll-driven progress indicators or opacity transitions
+8 Auto-playing carousels or cycling content
+9 Dark-to-light (or any theme) transitions between page sections
+10 **Tabbed/pill content that cycles** — buttons that switch visible card sets with transitions
+11 **Scroll-driven tab/accordion switching** — sidebars where the active item auto-changes as content scrolls past (IntersectionObserver, NOT click handlers)
+12 **Smooth scroll libraries** (Lenis, Locomotive Scroll) — check for `.lenis` class or scroll container wrappers
 
 ### 6. Identify the Interaction Model Before Building
 

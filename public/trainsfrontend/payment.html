@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment - Madaraka Express</title>
+    <link rel="icon" href="logo.svg">
+    <link rel="stylesheet" href="styles/premium-booking.css">
+    <link rel="stylesheet" href="styles/design-system.css">
+    <style>
+      .payment-container { max-width: 600px; margin: 0 auto; }
+      .payment-card { background: #ffffff; border-radius: 16px; padding: 32px; border: 1px solid #e5e7e5; }
+      .trip-summary { background: #f3f4f6; border-radius: 12px; padding: 20px; margin-bottom: 24px; }
+      .trip-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #e5e7e5; }
+      .trip-row:last-child { border-bottom: none; font-weight: 700; }
+      .trip-label { color: #6B7280; font-size: 0.875rem; }
+      .trip-value { color: #111827; font-weight: 600; }
+      .payment-methods { display: grid; gap: 12px; margin-bottom: 24px; }
+      .method-option {
+        display: flex; align-items: center; gap: 12px;
+        padding: 16px; border: 2px solid #e5e7e5;
+        border-radius: 12px; cursor: pointer; transition: all 0.2s;
+        background: #ffffff;
+      }
+      .method-option:hover { border-color: #8B1E26; }
+      .method-option.selected { border-color: #8B1E26; background: #fdf3f2; }
+      .method-radio { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #9CA3AF; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+      .method-radio.selected { border-color: #8B1E26; background: #8B1E26; }
+      .method-radio.selected::after { content: ''; width: 10px; height: 10px; background: #ffffff; border-radius: 50%; }
+      .method-info { flex: 1; }
+      .method-name { font-weight: 600; color: #111827; margin-bottom: 2px; }
+      .method-desc { font-size: 0.8125rem; color: #6B7280; }
+      .method-icon { font-size: 1.25rem; }
+      .total-section { background: #f3f4f6; border-radius: 12px; padding: 20px; margin-bottom: 24px; }
+      .total-row { display: flex; justify-content: space-between; padding: 8px 0; }
+      .total-row.final { font-weight: 800; font-size: 1.125rem; color: #111827; border-top: 2px solid #d1d5db; padding-top: 16px; margin-top: 16px; }
+      .btn-pay {
+        background: #8B1E26; color: #ffffff; border: none;
+        padding: 16px 32px; border-radius: 12px; font-weight: 700;
+        cursor: pointer; transition: all 0.2s; width: 100%;
+      }
+      .btn-pay:hover { background: #6B2129; }
+      .btn-pay:disabled { opacity: 0.5; cursor: not-allowed; }
+      .back-btn {
+        display: inline-flex; align-items: center; gap: 6px;
+        color: #8B1E26; text-decoration: none; font-weight: 600;
+        margin-bottom: 20px;
+      }
+      .back-btn:hover { text-decoration: underline; }
+      .form-group { margin-bottom: 16px; }
+      .form-label { font-size: 0.875rem; font-weight: 600; color: #374151; margin-bottom: 6px; display: block; }
+      .form-input {
+        width: 100%; padding: 12px; border: 1px solid #d1d5db;
+        border-radius: 8px; font-size: 0.95rem; transition: border-color 0.2s;
+      }
+      .form-input:focus { outline: none; border-color: #8B1E26; ring: 2px; }
+      .phone-input { display: flex; gap: 8px; }
+      .phone-code { background: #f3f4f6; border: 1px solid #d1d5db; border-radius: 8px 0 0 8px; padding: 12px; font-weight: 600; }
+      .phone-number { flex: 1; border-radius: 0 8px 8px 0; }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <header class="bg-primary sticky top-0 z-50 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-0">
+          <div class="flex items-center justify-between h-16">
+            <a href="index.html" class="flex items-center gap-2.5 shrink-0">
+              <img alt="Madaraka Express" class="h-9 w-auto" src="logo.svg">
+              <span class="hidden sm:block text-white font-bold text-lg tracking-tight leading-none">Madaraka<br><span class="text-accent text-xs font-semibold tracking-widest uppercase">Express</span></span>
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 pb-16 lg:pb-0 max-w-5xl mx-auto px-4 sm:px-0 py-8">
+        <div class="payment-container">
+          <a href="seat-selection.html" class="back-btn">← Back to Seats</a>
+
+          <div class="payment-card">
+            <h2 class="text-xl font-bold text-gray-900 mb-6">Payment Details</h2>
+
+            <div class="trip-summary mb-6">
+              <div class="trip-row">
+                <span class="trip-label">Route</span>
+                <span class="trip-value" id="pay-route">-</span>
+              </div>
+              <div class="trip-row">
+                <span class="trip-label">Train</span>
+                <span class="trip-value" id="pay-train">-</span>
+              </div>
+              <div class="trip-row">
+                <span class="trip-label">Date</span>
+                <span class="trip-value" id="pay-date">-</span>
+              </div>
+              <div class="trip-row">
+                <span class="trip-label">Passengers</span>
+                <span class="trip-value" id="pay-passengers">-</span>
+              </div>
+              <div class="trip-row">
+                <span class="trip-label">Seats</span>
+                <span class="trip-value" id="pay-seats">-</span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Full Name</label>
+              <input type="text" id="pay-fullname" class="form-input" placeholder="Enter your full name">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">ID / Passport Number</label>
+              <input type="text" id="pay-idnumber" class="form-input" placeholder="Enter your ID number">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Phone Number</label>
+              <div class="phone-input">
+                <span class="phone-code">+254</span>
+                <input type="tel" id="pay-phone" class="phone-number" placeholder="712345678">
+              </div>
+            </div>
+
+            <h3 class="font-bold text-gray-900 mb-4">Payment Method</h3>
+            <div class="payment-methods">
+              <label class="method-option selected" id="method-mpesa">
+                <div class="method-radio selected"></div>
+                <div class="method-info">
+                  <div class="method-name">M-Pesa</div>
+                  <div class="method-desc">Pay via M-Pesa Paybill or STK Push</div>
+                </div>
+                <div class="method-icon">📱</div>
+                <input type="radio" name="paymentMethod" value="mpesa" checked style="display: none;">
+              </label>
+              <label class="method-option" id="method-bank">
+                <div class="method-radio"></div>
+                <div class="method-info">
+                  <div class="method-name">Bank Transfer</div>
+                  <div class="method-desc">Transfer to Kenya Railways account</div>
+                </div>
+                <div class="method-icon">🏦</div>
+                <input type="radio" name="paymentMethod" value="bank" style="display: none;">
+              </label>
+            </div>
+
+            <div class="total-section">
+              <div class="total-row">
+                <span class="trip-label">Fare per passenger</span>
+                <span class="trip-value" id="pay-fare">KES 0</span>
+              </div>
+              <div class="total-row">
+                <span class="trip-label">Number of passengers</span>
+                <span class="trip-value" id="pay-passenger-count">0</span>
+              </div>
+              <div class="total-row final">
+                <span class="trip-label">Total Amount</span>
+                <span class="trip-value total-amount" id="pay-total">KES 0</span>
+              </div>
+            </div>
+
+            <button id="btn-pay" class="btn-pay" disabled>Pay Now →</button>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        const state = JSON.parse(sessionStorage.getItem('madaraka_booking') || '{}');
+
+        // Direct navigation - no dependency on external scripts
+        function navigateTo(page) {
+          const pages = {
+            'trains': 'train-selection.html',
+            'passenger-details': 'passenger-details.html',
+            'seats': 'seat-selection.html',
+            'payment': 'payment.html',
+            'confirmation': 'booking-confirmation.html'
+          };
+          window.location.href = pages[page] || page;
+        }
+
+        function saveState(s) {
+          try {
+            sessionStorage.setItem('madaraka_booking', JSON.stringify(s));
+          } catch (e) {
+            console.error('Failed to save booking state:', e);
+          }
+        }
+
+        const save = function() { saveState(state); };
+
+        if (!state.from) state.from = null;
+        if (!state.to) state.to = null;
+        if (!state.date) state.date = null;
+        if (!state.passengers) state.passengers = { adult: 1, teenager: 0, child: 0, infant: 0 };
+        if (!state.selectedTrain) state.selectedTrain = null;
+        if (!state.selectedSeats) state.selectedSeats = [];
+
+        // Redirect if critical booking data is missing
+        if (!state.from || !state.to || !state.selectedTrain || !state.selectedSeats || state.selectedSeats.length === 0) {
+          navigateTo('seats');
+          return;
+        }
+
+        const train = state.selectedTrain;
+        const seats = state.selectedSeats || [];
+        const totalPassengers = state.passengers.adult + state.passengers.teenager + state.passengers.child + state.passengers.infant;
+
+        // Class price multipliers (must match seat-selection.html)
+        const CLASS_MULTIPLIERS = { vvip: 3.0, vip: 2.0, business: 1.5, economy: 1.0 };
+
+        // Calculate total from selected seats with class multipliers
+        let totalAmount = 0;
+        if (train && seats.length > 0) {
+          seats.forEach(seat => {
+            const multiplier = CLASS_MULTIPLIERS[seat.class] || 1.0;
+            totalAmount += Math.round(train.price * multiplier);
+          });
+        } else if (train) {
+          totalAmount = train.price * totalPassengers;
+        }
+
+        // Use saved totalAmount if available (more accurate)
+        if (state.totalAmount && state.totalAmount > 0) {
+          totalAmount = state.totalAmount;
+        }
+
+        // Display trip info (null-safe)
+        document.getElementById('pay-route').textContent = state.from && state.to ? `${state.from.name} → ${state.to.name}` : '- → -';
+        document.getElementById('pay-train').textContent = train ? train.name : '-';
+        document.getElementById('pay-date').textContent = state.date ? new Date(state.date).toLocaleDateString() : '-';
+        document.getElementById('pay-passengers').textContent = totalPassengers;
+        document.getElementById('pay-seats').textContent = seats.length > 0 ? seats.map(s => s.label).join(', ') : '-';
+        document.getElementById('pay-fare').textContent = train ? `KES ${train.price.toLocaleString()}` : 'KES 0';
+        document.getElementById('pay-passenger-count').textContent = totalPassengers;
+        document.getElementById('pay-total').textContent = `KES ${totalAmount.toLocaleString()}`;
+
+        state.totalAmount = totalAmount;
+        state.paymentMethod = 'mpesa';
+        save();
+
+        // Payment method selection
+        document.querySelectorAll('.method-option').forEach(option => {
+          option.addEventListener('click', () => {
+            document.querySelectorAll('.method-option').forEach(opt => {
+              opt.classList.remove('selected');
+              opt.querySelector('.method-radio').classList.remove('selected');
+            });
+            option.classList.add('selected');
+            option.querySelector('.method-radio').classList.add('selected');
+            const radio = option.querySelector('input[type="radio"]');
+            if (radio) radio.checked = true;
+            state.paymentMethod = option.querySelector('input[type="radio"]').value;
+            save();
+          });
+        });
+
+        // Form validation
+        const fullnameInput = document.getElementById('pay-fullname');
+        const idInput = document.getElementById('pay-idnumber');
+        const phoneInput = document.getElementById('pay-phone');
+        const payBtn = document.getElementById('btn-pay');
+
+        function validatePayment() {
+          const isValid = fullnameInput.value.trim() && idInput.value.trim() && phoneInput.value.trim();
+          payBtn.disabled = !isValid;
+        }
+
+        [fullnameInput, idInput, phoneInput].forEach(input => {
+          input.addEventListener('input', validatePayment);
+        });
+
+        // Pay button
+        payBtn.addEventListener('click', () => {
+          if (!fullnameInput.value.trim() || !idInput.value.trim() || !phoneInput.value.trim()) {
+            alert('Please fill in all required fields.');
+            return;
+          }
+
+          // Save passenger info
+          state.passengerInfo = {
+            fullName: fullnameInput.value.trim(),
+            idNumber: idInput.value.trim(),
+            phone: phoneInput.value.trim(),
+          };
+          state.paymentComplete = true;
+          save();
+
+          // Simulate payment processing
+          payBtn.textContent = 'Processing Payment...';
+          payBtn.disabled = true;
+
+          setTimeout(() => {
+            navigateTo('confirmation');
+          }, 2000);
+        });
+
+        validatePayment();
+      })();
+    </script>
+
+    <!-- BROKEN IMAGE FALLBACK -->
+    <script>
+      document.querySelectorAll('img').forEach(function(img) {
+        img.addEventListener('error', function() {
+          this.src = 'logo.svg';
+          this.onerror = null;
+        });
+      });
+    </script>
+  </body>
+</html>

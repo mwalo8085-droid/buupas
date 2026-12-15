@@ -1,0 +1,22 @@
+import type { NextRequest } from "next/server";
+import { api, json, notFound } from "@/server/http";
+import { requireAdmin } from "@/server/auth";
+import { cancelAdminBooking } from "@/server/services/bookings";
+
+type Context = { params: Promise<{ reference: string }> };
+
+export const dynamic = "force-dynamic";
+
+export const POST = api<Context>(async (request, context) => {
+  await requireAdmin(request);
+  const { reference } = await context.params;
+  try {
+    const booking = cancelAdminBooking(reference);
+    return json({ booking });
+  } catch (error) {
+    if (error instanceof Error && error.message.includes("not found")) {
+      throw notFound("Booking not found.");
+    }
+    throw error;
+  }
+});

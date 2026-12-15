@@ -304,7 +304,7 @@ export function seedDatabase(db: DatabaseSync): void {
   const insert = (sql: string, params: (string | number | null)[]) => db.prepare(sql).run(...params);
 
   for (const [id, name, county, country] of CITIES) {
-    insert("INSERT INTO cities (id, name, county, country, created_at) VALUES (?, ?, ?, ?, ?)", [
+    insert("INSERT OR IGNORE INTO cities (id, name, county, country, created_at) VALUES (?, ?, ?, ?, ?)", [
       id,
       name,
       county,
@@ -314,7 +314,7 @@ export function seedDatabase(db: DatabaseSync): void {
   }
 
   for (const [slug, name, rating] of OPERATORS) {
-    insert("INSERT INTO operators (id, slug, name, rating, created_at) VALUES (?, ?, ?, ?, ?)", [
+    insert("INSERT OR IGNORE INTO operators (id, slug, name, rating, created_at) VALUES (?, ?, ?, ?, ?)", [
       slug,
       slug,
       name,
@@ -326,14 +326,14 @@ export function seedDatabase(db: DatabaseSync): void {
   ROUTES.forEach(([origin, destination, distanceKm, durationMin, basePriceCents], routeIndex) => {
     const routeId = `rt_${origin}_${destination}`;
     insert(
-      "INSERT INTO routes (id, origin_city_id, destination_city_id, distance_km, duration_min, base_price_cents, currency) VALUES (?, ?, ?, ?, ?, ?, 'KES')",
+      "INSERT OR IGNORE INTO routes (id, origin_city_id, destination_city_id, distance_km, duration_min, base_price_cents, currency) VALUES (?, ?, ?, ?, ?, ?, 'KES')",
       [routeId, origin, destination, distanceKm, durationMin, basePriceCents],
     );
 
     for (let k = 0; k < 3; k += 1) {
       const operator = OPERATORS[(routeIndex + k) % OPERATORS.length];
       insert(
-        `INSERT INTO schedules
+        `INSERT OR IGNORE INTO schedules
            (id, route_id, operator_id, depart_time, duration_min, price_cents, currency, bus_class, total_seats, amenities)
          VALUES (?, ?, ?, ?, ?, ?, 'KES', ?, ?, ?)`,
         [
@@ -354,7 +354,7 @@ export function seedDatabase(db: DatabaseSync): void {
   for (const hotel of HOTELS) {
     const hotelId = `htl_${hotel.slug.replace(/-/g, "_")}`;
     insert(
-      `INSERT INTO hotels
+      `INSERT OR IGNORE INTO hotels
          (id, slug, name, city_id, address, description, star_rating, guest_rating, review_count, image, amenities, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
@@ -375,7 +375,7 @@ export function seedDatabase(db: DatabaseSync): void {
 
     hotel.rooms.forEach(([name, description, priceCents, maxAdults, maxChildren, totalRooms], index) => {
       insert(
-        `INSERT INTO room_types
+        `INSERT OR IGNORE INTO room_types
            (id, hotel_id, name, description, price_per_night_cents, currency, max_adults, max_children, total_rooms, image)
          VALUES (?, ?, ?, ?, ?, 'KES', ?, ?, ?, ?)`,
         [

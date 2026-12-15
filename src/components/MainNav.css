@@ -18,7 +18,7 @@
   line-height: 20.4px;
   padding-right: 10px;
   padding-left: 10px;
-  box-shadow: rgba(37, 42, 49, 0.02) 0px 0px 2px 0px, rgba(37, 42, 49, 0.09) 0px 2px 4px 0px;
+  box-shadow: rgba(37, 42, 49, 0.16) 0px 0px 2px, rgba(37, 42, 49, 0.12) 0px 2px 4px;
   min-height: 50px;
   border-radius: 0;
   z-index: 999;
@@ -99,8 +99,8 @@
 
 #main-nav .sp-e5 {
   display: block;
-  width: 118px;
-  height: 27px;
+  width: 130px;
+  height: auto;
   overflow: clip;
   vertical-align: middle;
 }
@@ -181,9 +181,10 @@
   gap: 2px;
   row-gap: 2px;
   column-gap: 2px;
-  padding: 0 14px;
+  padding: 0 10px;
+  margin: 0 15px;
   color: rgb(51, 65, 85);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 500;
   line-height: 16px;
   white-space: nowrap;
@@ -282,7 +283,7 @@
   color: rgb(15, 23, 42) !important;
   background: none;
   box-shadow: none;
-  font-size: 13px !important;
+  font-size: 12px !important;
   font-weight: 700 !important;
   line-height: 16px;
   text-align: left;
@@ -394,6 +395,7 @@
 
 #main-nav .pd-nav > li.active > a.headerAccount {
   font-weight: 700;
+  border-bottom: 3px solid #cf2264;
 }
 
 #main-nav .navbar-right > li > a.headerAccount:hover,

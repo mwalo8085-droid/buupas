@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Select Train - Madaraka Express</title>
+    <link rel="icon" href="logo.svg">
+    <link rel="stylesheet" href="styles/premium-booking.css">
+    <link rel="stylesheet" href="styles/design-system.css">
+    <style>
+      .train-list { display: flex; flex-direction: column; gap: 16px; padding: 20px 0; }
+      .train-card {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 20px;
+        border: 1px solid #e5e7e5;
+        border-radius: 16px;
+        background: #ffffff;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+      .train-card:hover { border-color: #8B1E26; box-shadow: 0 4px 12px rgba(139, 30, 38, 0.15); }
+      .train-card.selected { border-color: #8B1E26; background: #fdf3f2; box-shadow: 0 4px 12px rgba(139, 30, 38, 0.2); }
+      .train-info { flex: 1; }
+      .train-name { font-weight: 700; font-size: 1.125rem; color: #111827; margin-bottom: 4px; }
+      .train-type { font-size: 0.875rem; color: #6B2129; font-weight: 600; margin-bottom: 8px; }
+      .train-times { display: flex; gap: 4px; align-items: center; margin-bottom: 8px; }
+      .train-time { font-weight: 700; color: #111827; }
+      .train-arrow { color: #9CA3AF; font-size: 0.75rem; }
+      .train-duration { font-size: 0.875rem; color: #6B7280; margin-bottom: 4px; }
+      .train-stops { font-size: 0.8125rem; color: #6B7280; }
+      .train-price { text-align: right; }
+      .price-amount { font-weight: 800; font-size: 1.25rem; color: #111827; }
+      .price-label { font-size: 0.75rem; color: #6B7280; }
+      .btn-select {
+        background: #8B1E26; color: #ffffff; border: none;
+        padding: 12px 24px; border-radius: 12px; font-weight: 700;
+        cursor: pointer; transition: all 0.2s;
+      }
+      .btn-select:hover { background: #6B2129; }
+      .btn-select:disabled { opacity: 0.5; cursor: not-allowed; }
+      .back-btn {
+        display: inline-flex; align-items: center; gap: 6px;
+        color: #8B1E26; text-decoration: none; font-weight: 600;
+        margin-bottom: 20px;
+      }
+      .back-btn:hover { text-decoration: underline; }
+      .route-summary {
+        background: #f3f4f6; border-radius: 12px; padding: 16px;
+        margin-bottom: 20px; display: flex; justify-content: space-between;
+      }
+      .route-item { text-align: center; }
+      .route-label { font-size: 0.75rem; color: #6B7280; text-transform: uppercase; }
+      .route-value { font-weight: 700; color: #111827; }
+      .passenger-info { font-size: 0.875rem; color: #6B7280; margin-bottom: 20px; }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <header class="bg-primary sticky top-0 z-50 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-0">
+          <div class="flex items-center justify-between h-16">
+            <a href="index.html" class="flex items-center gap-2.5 shrink-0">
+              <img alt="Madaraka Express" class="h-9 w-auto" src="logo.svg">
+              <span class="hidden sm:block text-white font-bold text-lg tracking-tight leading-none">Madaraka<br><span class="text-accent text-xs font-semibold tracking-widest uppercase">Express</span></span>
+            </a>
+            <nav class="hidden lg:flex items-center gap-1">
+              <a href="index.html" class="px-4 py-2 rounded-md text-sm font-medium transition-colors text-white/80 hover:bg-white/10 hover:text-white">Home</a>
+              <a href="premium-booking.html" class="px-4 py-2 rounded-md text-sm font-medium transition-colors text-white/80 hover:bg-white/10 hover:text-white">Book a Train</a>
+              <a href="stations.html" class="px-4 py-2 rounded-md text-sm font-medium transition-colors text-white/80 hover:bg-white/10 hover:text-white">Stations</a>
+            </nav>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 pb-16 lg:pb-0 max-w-5xl mx-auto px-4 sm:px-0 py-8">
+        <a href="premium-booking.html" class="back-btn">← Back to Search</a>
+
+        <div class="route-summary mb-6">
+          <div class="route-item">
+            <div class="route-label">From</div>
+            <div class="route-value" id="route-from">-</div>
+          </div>
+          <div class="route-item">
+            <div class="route-label">To</div>
+            <div class="route-value" id="route-to">-</div>
+          </div>
+          <div class="route-item">
+            <div class="route-label">Date</div>
+            <div class="route-value" id="route-date">-</div>
+          </div>
+          <div class="route-item">
+            <div class="route-label">Passengers</div>
+            <div class="route-value" id="route-passengers">-</div>
+          </div>
+        </div>
+
+        <p class="passenger-info mb-4" id="passenger-summary"></p>
+
+        <h2 class="text-xl font-bold text-gray-900 mb-4">Select Your Train</h2>
+        <div class="train-list" id="train-list">
+          <!-- Train cards will be injected here -->
+        </div>
+
+        <div class="mt-8 flex justify-end">
+          <button id="continue-to-seats" class="btn-select" disabled>Continue to Seats →</button>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        const API_BASE = 'http://localhost:3000/api';
+
+        async function apiRequest(path, options = {}) {
+          const res = await fetch(`${API_BASE}${path}`, {
+            headers: { 'Content-Type': 'application/json', ...options.headers },
+            ...options,
+          });
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err.error || `API error: ${res.status}`);
+          }
+          return res.json();
+        }
+
+        // Direct navigation - no dependency on external scripts
+        function navigateTo(page) {
+          const pages = {
+            'trains': 'train-selection.html',
+            'passenger-details': 'passenger-details.html',
+            'seats': 'seat-selection.html',
+            'payment': 'payment.html',
+            'confirmation': 'booking-confirmation.html'
+          };
+          window.location.href = pages[page] || page;
+        }
+
+        function saveState(state) {
+          try {
+            sessionStorage.setItem('madaraka_booking', JSON.stringify(state));
+          } catch (e) {
+            console.error('Failed to save booking state:', e);
+          }
+        }
+
+        const state = JSON.parse(sessionStorage.getItem('madaraka_booking') || '{}');
+
+        // Ensure state has required fields
+        if (!state.from) state.from = null;
+        if (!state.to) state.to = null;
+        if (!state.date) state.date = null;
+        if (!state.passengers) state.passengers = { adult: 1, teenager: 0, child: 0, infant: 0 };
+        if (!state.selectedTrain) state.selectedTrain = null;
+        if (!state.selectedSeats) state.selectedSeats = [];
+
+        // Redirect if critical data missing
+        if (!state.from || !state.to || !state.date) {
+          navigateTo('trains');
+          return;
+        }
+
+        // Display route summary
+        const routeFromEl = document.getElementById('route-from');
+        const routeToEl = document.getElementById('route-to');
+        const routeDateEl = document.getElementById('route-date');
+        const routePassengersEl = document.getElementById('route-passengers');
+        const passengerSummaryEl = document.getElementById('passenger-summary');
+
+        if (routeFromEl) routeFromEl.textContent = state.from ? state.from.name : '-';
+        if (routeToEl) routeToEl.textContent = state.to ? state.to.name : '-';
+        if (routeDateEl) routeDateEl.textContent = state.date ? new Date(state.date).toLocaleDateString() : '-';
+
+        const totalPassengers = state.passengers.adult + state.passengers.teenager + state.passengers.child + state.passengers.infant;
+        if (routePassengersEl) routePassengersEl.textContent = totalPassengers;
+        if (passengerSummaryEl) {
+          passengerSummaryEl.textContent =
+            `Adult: ${state.passengers.adult}, Teenager: ${state.passengers.teenager}, Child: ${state.passengers.child}, Infant: ${state.passengers.infant}`;
+        }
+
+        const trainList = document.getElementById('train-list');
+        const continueBtn = document.getElementById('continue-to-seats');
+
+        async function renderTrains() {
+          if (!trainList) return;
+          trainList.innerHTML = '<div style="text-align:center;padding:40px;color:#6B7280;">Loading trains...</div>';
+
+          let trains = [];
+          try {
+            trains = await apiRequest('/trains');
+          } catch (err) {
+            console.warn('Backend unavailable, using fallback data:', err.message);
+            trains = [
+              { id: 'train-1', name: 'Inter-County Express', type: 'Inter-County', departure: '08:00', arrival: '14:30', duration: '6h 30m', price: 1200, class: 'Economy & First Class', stops: ['Mariakani', 'Miasenyi', 'Voi', 'Mtito Andei', 'Kibwezi', 'Emali', 'Athi River'] },
+              { id: 'train-2', name: 'Afternoon Express', type: 'Express', departure: '15:00', arrival: '21:30', duration: '6h 30m', price: 1500, class: 'Economy & First Class', stops: ['Voi', 'Mtito Andei'] },
+              { id: 'train-3', name: 'Night Express', type: 'Express', departure: '22:00', arrival: '04:30', duration: '6h 30m', price: 1500, class: 'Economy & First Class', stops: ['Voi', 'Mtito Andei'] },
+              { id: 'train-4', name: 'Suswa Leisure Train', type: 'Leisure', departure: '08:50', arrival: '11:10', duration: '2h 20m', price: 1000, class: 'Economy Class', stops: ['Suswa'] },
+            ];
+          }
+
+          trainList.innerHTML = '';
+
+          trains.forEach((train, index) => {
+            const card = document.createElement('div');
+            card.className = 'train-card';
+            card.innerHTML = `
+              <div class="train-info">
+                <div class="train-name">${train.name}</div>
+                <div class="train-type">${train.type} • ${train.class}</div>
+                <div class="train-times">
+                  <span class="train-time">${train.departure}</span>
+                  <span class="train-arrow">→</span>
+                  <span class="train-time">${train.arrival}</span>
+                </div>
+                <div class="train-duration">${train.duration}</div>
+                <div class="train-stops">Stops: ${Array.isArray(train.stops) ? train.stops.join(', ') : JSON.parse(train.stops || '[]').join(', ')}</div>
+              </div>
+              <div class="train-price">
+                <div class="price-amount">KES ${train.price.toLocaleString()}</div>
+                <div class="price-label">per passenger</div>
+              </div>
+              <button class="btn-select" data-index="${index}">Select</button>
+            `;
+
+            const selectBtn = card.querySelector('.btn-select');
+            selectBtn.addEventListener('click', () => {
+              document.querySelectorAll('.train-card').forEach(c => c.classList.remove('selected'));
+              card.classList.add('selected');
+              state.selectedTrain = train;
+              state.selectedSeats = [];
+              saveState(state);
+              if (continueBtn) continueBtn.disabled = false;
+            });
+
+            trainList.appendChild(card);
+          });
+        }
+
+        if (continueBtn) {
+          continueBtn.addEventListener('click', () => {
+            if (!state.selectedTrain) return;
+            saveState(state);
+            navigateTo('seats');
+          });
+        }
+
+        renderTrains();
+        if (continueBtn) continueBtn.disabled = true;
+      })();
+    </script>
+
+    <!-- BROKEN IMAGE FALLBACK -->
+    <script>
+      document.querySelectorAll('img').forEach(function(img) {
+        img.addEventListener('error', function() {
+          this.src = 'logo.svg';
+          this.onerror = null;
+        });
+      });
+    </script>
+  </body>
+</html>

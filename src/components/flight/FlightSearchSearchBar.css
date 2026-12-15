@@ -1,0 +1,828 @@
+/* =========================================================
+   BUUPASS FLIGHT SEARCH — MATCHES BUSBOOKINGDOCK VISUAL
+   Desktop: 1024px+
+   Mobile: below 768px
+========================================================= */
+
+/* SEARCH SURFACE — matches Buses dock-surface */
+.search-surface {
+  position: relative;
+  width: 100%;
+  max-width: 1024px;
+  margin: 0 auto;
+  padding: 20px 20px 16px;
+  background: #fff;
+  border: 1px solid #dbe2ea;
+  border-radius: 20px;
+  box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.04), 0 24px 48px -24px rgba(15, 23, 42, 0.18);
+}
+
+.mobile-search {
+  display: none;
+}
+
+.search-surface--results {
+  box-shadow: 0 8px 25px rgba(15, 23, 42, 0.06);
+}
+
+@media (min-width: 1024px) {
+  .hero-search-bar {
+    position: relative;
+    z-index: 20;
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+  }
+
+  .hero-search-bar .search-surface {
+    max-width: none;
+    padding: 56px 24px 48px;
+    border: 0;
+    border-radius: 16px;
+  }
+
+  .hero-search-bar .search-surface--desktop .search-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  .hero-search-bar .search-toolbar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 32px;
+    margin-bottom: 8px;
+  }
+
+  .hero-search-bar .trip-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 999px;
+    background: #f1f5f9;
+  }
+
+  .hero-search-bar .trip-toggle__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: transparent;
+    color: #64748b;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .hero-search-bar .trip-toggle__btn--active {
+    background: #fff;
+    color: var(--bp-pink);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.16);
+  }
+
+  .hero-search-bar .trip-toggle__icon {
+    width: 13px;
+    height: 13px;
+  }
+
+  .hero-search-bar .caption {
+    position: absolute;
+    left: 50%;
+    margin: 0;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+
+  .hero-search-bar .search-bar {
+    display: grid;
+    grid-template-columns:
+      minmax(0, 1.2fr) 36px minmax(0, 1.2fr)
+      minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(0, 1fr);
+    grid-template-areas: "from swap to depart return pax";
+    align-items: stretch;
+    gap: 0;
+    border: 1px solid #dbe2ea;
+    border-radius: 12px;
+    background: #fff;
+  }
+
+  .hero-search-bar .field--from {
+    grid-area: from;
+  }
+
+  .hero-search-bar .field--to {
+    grid-area: to;
+  }
+
+  .hero-search-bar .field--depart {
+    grid-area: depart;
+  }
+
+  .hero-search-bar .field--return {
+    grid-area: return;
+  }
+
+  .hero-search-bar .search-bar > .relative {
+    display: flex;
+    grid-area: pax;
+    min-width: 0;
+  }
+
+  .hero-search-bar .search-bar .field {
+    min-width: 0;
+    gap: 0;
+    padding: 14px 18px;
+    border-right: 1px solid #dbe2ea;
+    border-radius: 0;
+  }
+
+  .hero-search-bar .search-bar > .relative .field {
+    border-right: 0;
+  }
+
+  .hero-search-bar .field--from .field__icon,
+  .hero-search-bar .field--to .field__icon,
+  .hero-search-bar .field--pax .field__icon {
+    display: none;
+  }
+
+  .hero-search-bar .field__content {
+    gap: 0;
+  }
+
+  .hero-search-bar .uw-sub {
+    margin-top: 2px;
+    color: #64748b;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 18px;
+    white-space: nowrap;
+  }
+
+  .hero-search-bar .date-control .uwSub {
+    display: none;
+  }
+
+  .hero-search-bar .search-surface--desktop .swap-btn {
+    position: static;
+    display: grid;
+    grid-area: swap;
+    width: 36px;
+    height: 36px;
+    margin: auto;
+    transform: none;
+  }
+
+  .hero-search-bar .field--hidden {
+    display: none;
+  }
+
+  .hero-search-bar .field--cta {
+    position: absolute;
+    bottom: -26px;
+    left: 50%;
+    z-index: 2;
+    width: 220px;
+    height: 54px;
+    padding: 0;
+    transform: translateX(-50%);
+  }
+
+  .hero-search-bar .field--cta .search-btn {
+    width: 100%;
+    height: 54px;
+    min-height: 54px;
+    border-radius: 999px;
+    background: linear-gradient(93deg, #e91e63, #b51d59);
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .hero-search-bar .field--cta .search-btn i {
+    display: none;
+  }
+
+  .hero-search-bar .search-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 14px;
+  }
+
+  .hero-search-bar .popular-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .hero-search-bar .popular-row-label,
+  .hero-search-bar .search-footer__note {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #64748b;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .hero-search-bar .popular-chip {
+    padding: 7px 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 999px;
+    background: #fff;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 18px;
+  }
+}
+
+/* Desktop form: flex-col → flex-row at lg, matching Buses dock form */
+.search-surface--desktop .search-body {
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px;
+  border: 1px solid #dbe2ea;
+  background: white;
+}
+
+@media (min-width: 1024px) {
+  .search-surface--desktop .search-body {
+    flex-direction: row;
+    align-items: stretch;
+    border-radius: 16px;
+  }
+}
+
+/* FIELD — matches Buses dock-field */
+.field {
+  position: relative;
+  display: flex;
+  flex: 1;
+  gap: 3px;
+  padding: 14px 22px;
+  border-right: 1px solid #dbe2ea;
+  transition: background 180ms ease;
+}
+
+.field:last-child {
+  border-right: none;
+}
+
+.field:hover {
+  background: #f8fafc;
+}
+
+.field__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #64748b;
+}
+
+.field-icon {
+  width: 4px;
+  height: 4px;
+}
+
+.field--from .field__icon,
+.field--to .field__icon {
+  color: var(--bp-pink);
+}
+
+.field__content {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+}
+
+.field__label {
+  color: #475569;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.field__control {
+  width: 100%;
+}
+
+.airport-control {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #0f172a;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 38px;
+  letter-spacing: -0.2px;
+}
+
+.airport-control::placeholder {
+  color: #b7c3d3;
+  font-weight: 600;
+}
+
+.airport-control:focus {
+  outline: none;
+}
+
+/* SWAP BUTTON — matches Buses dock-swap-button */
+.swap-btn {
+  position: absolute;
+  top: 1/2;
+  left: auto;
+  right: -18px;
+  z-index: 1;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 9px;
+  height: 9px;
+  transform: translateY(-50%);
+  place-items: center;
+  border: 1px solid #dbe2ea;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--bp-pink);
+  cursor: pointer;
+  box-shadow: 0 2px 6px 0 rgba(15, 23, 42, 0.08);
+  transition: border-color, box-shadow, transform;
+}
+
+.search-surface--desktop .swap-btn {
+  display: grid;
+  position: absolute;
+  left: auto;
+  right: -18px;
+  top: 1/2;
+  z-index: 1;
+}
+
+.swap-btn:hover {
+  transform: scale(1.1);
+  border-color: var(--bp-pink);
+}
+
+.swap-icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* DATE FIELDS — matches Buses date presentation */
+.date-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.date-control__value {
+  color: #0f172a;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 38px;
+  white-space: nowrap;
+}
+
+.date-control__value--placeholder {
+  color: var(--bp-pink);
+}
+
+.date-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.field--date .field__label {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+/* TRAVELLERS */
+.pax-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--bp-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.pax-label {
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.chevron {
+  width: 14px;
+  height: 14px;
+  color: var(--bp-muted);
+  transition: transform 180ms ease;
+}
+
+.chevron--open {
+  transform: rotate(180deg);
+}
+
+/* Desktop CTA button — positioned below-center like Buses dock */
+.search-actions {
+  position: relative;
+  margin-top: -10px;
+}
+
+.search-actions .search-btn {
+  position: absolute;
+  left: 50%;
+  bottom: -28px;
+  transform: translateX(-50%);
+}
+
+@media (max-width: 1023px) {
+  .flight-search-bar {
+    padding-right: 24px;
+    padding-left: 24px;
+  }
+
+  .search-surface {
+    max-width: 760px;
+    padding: 24px 18px;
+  }
+
+  .search-actions {
+    position: static;
+    margin-top: 14px;
+  }
+
+  .search-actions .search-btn {
+    position: static;
+    transform: none;
+    left: auto;
+    bottom: auto;
+    width: 100%;
+  }
+
+  .swap-btn {
+    display: none;
+  }
+}
+
+/* MOBILE — matches Buses single responsive form (flex-col on mobile) */
+@media (max-width: 767px) {
+  .flight-search-bar {
+    padding: 0 12px 32px;
+    background: #f4f5f8;
+  }
+
+  .flight-search-bar::before {
+    height: 345px;
+    background: var(--bp-navy);
+  }
+
+  .search-surface {
+    display: none;
+  }
+
+  .mobile-search {
+    display: block;
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    margin: 0 auto;
+  }
+
+  .mh-cardwrap {
+    width: 100%;
+    padding: 0;
+  }
+
+  .mh-card {
+    position: relative;
+    padding: 18px;
+    border-radius: 24px;
+    background: white;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+  }
+
+  .mh-toggle-row {
+    margin-bottom: 16px;
+  }
+
+  .mh-toggle {
+    display: flex;
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .mh-toggle__btn {
+    flex: 1;
+    min-height: 42px;
+    padding: 0 8px;
+    font-size: 13px;
+  }
+
+  .mh-panel {
+    width: 100%;
+  }
+
+  .mh-fields {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--bp-border);
+    border-radius: 17px;
+  }
+
+  .mobile-search__legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+
+  .mh-route {
+    position: relative;
+    padding: 8px 15px;
+  }
+
+  .mh-field {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    min-height: 76px;
+    padding: 12px 4px;
+    border: 0;
+    border-bottom: 1px solid var(--bp-border);
+    background: white;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .mh-field:last-child {
+    border-bottom: 0;
+  }
+
+  .mh-field__icon {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    color: var(--bp-pink);
+  }
+
+  .mobile-icon,
+  .mh-field__icon .date-icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .mh-field__text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .mh-field__label {
+    color: var(--bp-muted);
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+  }
+
+  .mh-field__value {
+    overflow: hidden;
+    color: var(--bp-text);
+    font-size: 16px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mh-field__chevron {
+    width: 16px;
+    height: 16px;
+    color: #94a3b8;
+  }
+
+  .mh-swap {
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    transform: translateY(-50%);
+    border: 1px solid var(--bp-border);
+    border-radius: 13px;
+    background: white;
+    color: var(--bp-text);
+    cursor: pointer;
+  }
+
+  .mh-dates {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 6px 15px;
+  }
+
+  .mh-dates .mh-field {
+    min-width: 0;
+    min-height: 76px;
+    border-bottom: 0;
+  }
+
+  .mh-dates .mh-field:first-child {
+    padding-right: 8px;
+  }
+
+  .mh-dates .mh-field:last-child {
+    padding-left: 8px;
+    border-left: 1px solid var(--bp-border);
+  }
+
+  .mh-field--edit {
+    min-height: 80px;
+    padding: 12px 19px;
+    border-top: 1px solid var(--bp-border);
+    border-bottom: 0;
+  }
+
+  .mobile-field--ghost {
+    color: var(--bp-pink);
+  }
+
+  .mobile-field__value--placeholder {
+    color: var(--bp-pink);
+  }
+
+  .mh-submit {
+    width: 100%;
+    min-height: 54px;
+    border-radius: 999px;
+    background: linear-gradient(93deg, #d81f66, #b81d58 55%, #94164a);
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: 1.05px;
+    text-transform: uppercase;
+    color: #fff;
+    margin-top: 16px;
+    box-shadow: 0 10px 22px -8px rgba(207, 34, 100, 0.6);
+  }
+
+  .mh-submit:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+
+  .pax-menu {
+    position: fixed;
+    top: auto;
+    right: 12px;
+    bottom: 20px;
+    left: 12px;
+    width: auto;
+    max-width: 440px;
+    margin: 0 auto;
+  }
+}
+
+/* SMALL MOBILE */
+@media (max-width: 380px) {
+  .mh-card {
+    padding: 13px;
+  }
+
+  .mh-field__value {
+    font-size: 14px;
+  }
+
+  .mh-field__label {
+    font-size: 10px;
+  }
+
+  .mh-toggle__btn {
+    gap: 5px;
+    padding: 0 5px;
+    font-size: 12px;
+  }
+}
+
+/* Sticky search bar — compact variant for scroll state */
+.search-surface--sticky {
+  padding: 8px 12px 4px;
+  border-radius: 16px;
+  border: 1px solid #dbe2ea;
+  background: #fff;
+}
+
+.search-surface--sticky .search-toolbar {
+  display: none;
+}
+
+.search-surface--sticky .search-body {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+}
+
+.search-surface--sticky .search-body .field {
+  flex: 1;
+  padding: 8px 12px;
+}
+
+.search-surface--sticky .search-body .field--cta {
+  flex: none;
+}
+
+.search-surface--sticky .field__label {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.search-surface--sticky .airport-control {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.search-surface--sticky .date-control__value {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.search-surface--sticky .pax-label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.search-surface--sticky .search-actions {
+  position: static;
+  margin-top: 4px;
+}
+
+.search-surface--sticky .search-actions .search-btn {
+  width: auto;
+  min-height: 40px;
+  min-width: auto;
+  padding: 0 18px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: normal;
+  text-transform: none;
+  position: static;
+  transform: none;
+  left: auto;
+  bottom: auto;
+}
+
+.search-surface--sticky .search-meta {
+  display: none;
+}
+
+.search-surface--sticky .swap-btn {
+  display: none;
+}

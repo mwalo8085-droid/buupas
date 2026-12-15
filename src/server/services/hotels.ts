@@ -1,8 +1,10 @@
-import { all, nowIso, one } from "../db";
-import { badRequest, notFound } from "../http";
+import { all, nowIso, one, run } from "../db";
+import { badRequest, conflict, notFound } from "../http";
 import { nightsBetween, todayInNairobi } from "../time";
 import { parseJsonArray } from "../util";
 import { expireStaleBookings } from "./maintenance";
+import type { HotelSummary } from "@/types/api";
+import { requiredString, requiredNumber } from "../validate";
 
 type HotelRow = {
   id: string;
@@ -257,4 +259,80 @@ export function countAvailableRooms(roomTypeId: string, stay: Stay): number {
   const room = one<RoomTypeRow>("SELECT * FROM room_types WHERE id = ?", roomTypeId);
   if (!room) return 0;
   return Math.max(0, room.total_rooms - bookedRooms(roomTypeId, stay));
+}
+
+export type CreateHotelInput = {
+  name: string;
+  slug?: string;
+  cityId: string;
+  address: string;
+  description: string;
+  starRating: number;
+  guestRating?: number;
+  image: string;
+  amenities?: string[];
+};
+
+export function createHotel(input: CreateHotelInput): HotelSummary {
+  const name = requiredString({ name: input.name }, "name", { min: 2, max: 200 });
+
+  // Auto-generate slug from name if not provided.
+  const defaultSlug = input.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
+  const slug = requiredString({ slug: input.slug ?? defaultSlug }, "slug", { min: 2, max: 200 });
+
+  const cityId = requiredString({ cityId: input.cityId }, "cityId", { min: 1 });
+
+  // Validate city exists.
+  const city = one<{ id: string; name: string }>("SELECT id, name FROM cities WHERE id = ?", cityId);
+  if (!city) throw notFound("City not found.");
+
+  const address = requiredString({ address: input.address }, "address", { min: 5, max: 500 });
+  const description = requiredString({ description: input.description }, "description", { min: 10, max: 2000 });
+  const starRating = requiredNumber({ starRating: input.starRating }, "starRating", { min: 1, max: 5, integer: true });
+  const guestRating = requiredNumber({ guestRating: input.guestRating ?? 0 }, "guestRating", { min: 0, max: 5 });
+  const image = requiredString({ image: input.image ?? "" }, "image", { min: 1, max: 500 });
+  const amenities = input.amenities ?? [];
+
+  // Check slug uniqueness.
+  const existingSlug = one<{ id: string }>("SELECT id FROM hotels WHERE slug = ?", slug);
+  if (existingSlug) {
+    throw conflict("slug_taken", "A hotel with this slug already exists.", { field: "slug" });
+  }
+
+  const now = nowIso();
+  const id = `htl_${slug}`;
+
+  run(
+    `INSERT INTO hotels
+       (id, slug, name, city_id, address, description, star_rating, guest_rating, review_count, image, amenities, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`,
+    id, slug, name, cityId, address, description, starRating, guestRating, image, JSON.stringify(amenities), now,
+  );
+
+  const row = one<HotelRow>(`${HOTEL_SELECT} WHERE h.id = ?`, id);
+  if (!row) throw notFound("Hotel not found after creation.");
+
+  return {
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    address: row.address,
+    description: row.description,
+    starRating: row.star_rating,
+    guestRating: row.guest_rating,
+    reviewCount: row.review_count,
+    image: row.image,
+    amenities: parseJsonArray(row.amenities),
+    city: {
+      id: row.city_id,
+      name: row.city_name,
+      county: row.city_county ?? "",
+      country: row.city_country,
+    },
+    fromPricePerNightCents: null,
+    currency: "KES",
+    availableRoomTypes: 0,
+    nights: null,
+    lowestStayTotalCents: null,
+  };
 }

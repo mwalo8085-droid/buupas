@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Madaraka Express | Book SGR Train Tickets</title>
+    <meta name="description" content="Book Madaraka Express SGR train tickets online: search trips, choose your seats and pay securely via M-Pesa.">
+    <link rel="icon" href="logo.svg">
+    <link rel="stylesheet" href="styles/stations.css">
+    <link rel="stylesheet" href="styles/design-system.css">
+    <!-- Copied from index.htmlstations with Sitepeel (sitepeel.dev). Scripts and embedded frames are not included. -->
+  </head>
+  <body>
+    <div id="root">
+      <div class="min-h-screen flex flex-col bg-gray-50 dark:bg-gray-950">
+        <header class="bg-primary sticky top-0 z-50 shadow-lg">
+          <div class="max-w-7xl mx-auto px-4 sm:px-0">
+            <div class="flex items-center justify-between h-16">
+              <a class="flex items-center gap-2.5 shrink-0" href="index.html">
+                <img alt="Madaraka Express" class="h-9 w-auto" src="logo.svg">
+                <span class="hidden sm:block text-white font-bold text-lg tracking-tight leading-none">Madaraka<br><span class="text-accent text-xs font-semibold tracking-widest uppercase">Express</span></span>
+              </a>
+              <nav class="hidden lg:flex items-center gap-1">
+                <a href="index.html" class="px-4 py-2 rounded-md text-sm font-medium transition-colors text-white/80 hover:bg-white/10 hover:text-white">Home</a>
+                <a class="px-4 py-2 rounded-md text-sm font-medium transition-colors text-white/80 hover:bg-white/10 hover:text-white" href="premium-booking.html">Book a Train</a>
+                <a class="px-4 py-2 rounded-md text-sm font-medium transition-colors text-white/80 hover:bg-white/10 hover:text-white" href="premium-booking.html">Manage Booking</a>
+                <a class="px-4 py-2 rounded-md text-sm font-medium transition-colors bg-white/15 text-white" href="stations.html">Stations</a>
+                <a class="px-4 py-2 rounded-md text-sm font-medium transition-colors text-white/80 hover:bg-white/10 hover:text-white" href="payments.html">Fares</a>
+                <a href="latest news.HTML" rel="noopener noreferrer" class="px-4 py-2 rounded-md text-sm font-medium transition-colors text-white/80 hover:bg-white/10 hover:text-white">News &amp; Updates</a>
+              </nav>
+              <div class="flex items-center gap-1.5">
+                <div class="relative">
+                  <button aria-label="Switch language" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-white/80 hover:text-white hover:bg-white/10 transition-colors text-xs font-bold"><img alt="" aria-hidden="true" class="rounded-full object-cover shrink-0 hidden sm:inline-block w-5 h-5" src="https://flagcdn.com/w40/gb.png"><span>EN</span><span class="transition-transform duration-200 ">
+                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class=""><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    </span></button>
+                </div>
+                <button aria-label="Toggle theme" class="p-2 rounded-full text-white/80 hover:text-white hover:bg-white/10 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></button>
+                <a class="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-accent text-primary font-semibold text-sm hover:bg-accent-light transition-colors shadow-sm" href="premium-booking.html">Sign in</a>
+                <button aria-label="Open menu" class="lg:hidden p-2 rounded-md text-white/80 hover:text-white hover:bg-white/10 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg></button>
+              </div>
+            </div>
+          </div>
+        </header>
+        <div class="lg:hidden fixed inset-0 z-50 bg-black/10 backdrop-blur-sm transition-opacity duration-300 opacity-0 pointer-events-none" aria-hidden="true"></div>
+        <div class="lg:hidden fixed top-0 left-0 bottom-0 z-50 w-[85%] flex flex-col bg-white dark:bg-gray-900 shadow-2xl transition-transform duration-300 ease-in-out -translate-x-full">
+          <div class="flex items-center justify-between px-5 py-4 bg-primary">
+            <a class="flex items-center gap-2.5" href="index.html">
+              <img alt="Madaraka Express" class="h-8 w-auto" src="logo.svg">
+              <div class="leading-tight">
+                <p class="text-white font-bold text-sm">Madaraka</p>
+                <p class="text-accent text-2xs font-semibold tracking-widest uppercase">Express</p>
+              </div>
+            </a>
+            <button aria-label="Close menu" class="p-1.5 rounded-md text-white/70 hover:text-white hover:bg-white/10 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+          </div>
+          <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+            <a href="index.html" class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"><span class="shrink-0 text-gray-400">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+              </span>Home<span class="ml-auto text-gray-300 dark:text-gray-600">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+              </span></a>
+            <a class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800" href="premium-booking.html"><span class="shrink-0 text-gray-400">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v2z"></path><line x1="9" y1="9" x2="9" y2="15"></line><line x1="15" y1="9" x2="15" y2="15"></line></svg>
+              </span>Book a Train</a>
+            <a class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800" href="premium-booking.html"><span class="shrink-0 text-gray-400">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg>
+              </span>Manage Booking</a>
+            <a class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors bg-primary/10 text-primary dark:bg-primary/20 dark:text-accent" href="stations.html"><span class="shrink-0 text-primary dark:text-accent">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+              </span>Stations<span class="ml-auto w-1.5 h-1.5 rounded-full bg-primary dark:bg-accent"></span></a>
+            <a class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800" href="payments.html"><span class="shrink-0 text-gray-400">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
+              </span>Fares</a>
+            <a href="latest news.HTML" rel="noopener noreferrer" class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"><span class="shrink-0 text-gray-400">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"></path><path d="M18 14h-8"></path><path d="M15 18h-5"></path><path d="M10 6h8v4h-8V6Z"></path></svg>
+              </span>News &amp; Updates<span class="ml-auto text-gray-300 dark:text-gray-600">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+              </span></a>
+            <a class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800" href="about.html"><span class="shrink-0 text-gray-400">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+              </span>About</a>
+            <a href="contact.html" class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"><span class="shrink-0 text-gray-400">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+              </span>Contact Support<span class="ml-auto text-gray-300 dark:text-gray-600">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+              </span></a>
+            <a class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800" href="index.html"><span class="shrink-0 text-gray-400">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="7" height="10" rx="1.5"></rect><rect x="14" y="5" width="7" height="10" rx="1.5"></rect><path d="M10 14h4"></path><polyline points="12 12 14 14 12 16"></polyline></svg>
+              </span>Link Service</a>
+          </nav>
+          <div class="px-5 py-4 border-t border-gray-100 dark:border-gray-800 space-y-2.5">
+            <a class="flex items-center justify-center w-full py-2.5 rounded-full bg-primary text-white font-semibold text-sm hover:bg-primary-dark transition-colors" href="premium-booking.html">Sign in</a>
+            <div class="flex gap-2">
+              <button class="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-full border text-xs font-semibold transition-colors border-primary/40 bg-primary/8 text-primary dark:text-accent"><img alt="" aria-hidden="true" class="rounded-full object-cover shrink-0 w-4 h-4" src="https://flagcdn.com/w40/gb.png"><span>English</span></button>
+              <button class="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-full border text-xs font-semibold transition-colors border-gray-200 dark:border-gray-700 text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800"><img alt="" aria-hidden="true" class="rounded-full object-cover shrink-0 w-4 h-4" src="https://flagcdn.com/w40/ke.png"><span>Kiswahili</span></button>
+            </div>
+            <button class="flex items-center justify-center gap-2 w-full py-2.5 rounded-full border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 text-sm font-medium hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>Dark mode</button>
+          </div>
+        </div>
+        <main class="flex-1 pb-16 lg:pb-0">
+          <div class="bg-gray-50 dark:bg-gray-950 pb-20 lg:pb-0">
+            <div class="relative overflow-hidden min-h-72 md:min-h-96">
+              <img alt="" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover" src="https://images.unsplash.com/photo-1474487548417-781cb71495f3?q=80&w=1200&auto=format&fit=crop">
+              <div class="absolute inset-0" style="background: linear-gradient(to top, rgba(0, 0, 0, 0.8) 0%, rgba(0, 0, 0, 0.5) 50%, rgba(0, 0, 0, 0.25) 100%);"></div>
+              <div class="absolute inset-0" style="background: linear-gradient(to right, rgba(136, 36, 48, 0.55) 0%, transparent 60%);"></div>
+              <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-0 py-10 md:py-14 flex flex-col justify-end h-full min-h-inherit">
+                <p class="text-accent text-xs font-bold uppercase tracking-widest mb-2">Kenya Railways</p>
+                <h1 class="text-white font-bold leading-tight mb-2" style="font-family: var(--font-display); font-size: clamp(1.6rem, 3.5vw, 2.8rem);">Our Stations</h1>
+                <p class="text-white/75 max-w-xl text-sm md:text-base leading-relaxed">Find KRC station details, contacts and facilities.</p>
+                <div class="mt-6 relative max-w-md"><input placeholder="Search stations…" class="w-full bg-white/15 backdrop-blur-sm border border-white/30 rounded-xl pl-10 pr-4 py-2.5 text-white placeholder:text-white/60 text-sm font-medium outline-none focus:bg-white/25 transition-colors" type="text" autocomplete="off"><span class="absolute left-3 top-1/2 -translate-y-1/2 text-white/60">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                  </span></div>
+              </div>
+            </div>
+            <div class="max-w-7xl mx-auto px-4 sm:px-0 py-10">
+              <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">9 All stations</p>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div class="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 p-5 hover:shadow-lg transition-shadow">
+                  <div class="flex items-start justify-between gap-3 mb-4">
+                    <div>
+                      <h3 class="font-bold text-gray-900 dark:text-white text-base" style="font-family: var(--font-display);">Emali</h3>
+                      <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Emali</p>
+                    </div>
+                    <span class="shrink-0 flex items-center gap-1 text-caption font-bold text-teal-600 bg-teal-50 dark:bg-teal-900/30 dark:text-teal-400 px-2.5 py-1 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-teal-500 inline-block"></span>Active</span>
+                  </div>
+                  <div class="space-y-2 mb-4">
+                    <div class="flex items-start gap-2.5 text-sm">
+                      <span class="shrink-0 text-primary mt-0.5">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                      </span>
+                      <span class="text-gray-600 dark:text-gray-400">Emali Railway Station</span>
+                    </div>
+                    <div class="flex items-center gap-2.5 text-sm">
+                      <span class="shrink-0 text-primary">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.36 2 2 0 0 1 3.6 1h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.63a16 16 0 0 0 6 6l.93-.93a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                      </span>
+                      <a href="tel:+254709907000" class="text-gray-600 dark:text-gray-400 hover:text-primary transition-colors">+254709907000</a>
+                    </div>
+                  </div>
+                </div>
+                <div class="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 p-5 hover:shadow-lg transition-shadow">
+                  <div class="flex items-start justify-between gap-3 mb-4">
+                    <div>
+                      <h3 class="font-bold text-gray-900 dark:text-white text-base" style="font-family: var(--font-display);">Kibwezi</h3>
+                      <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Kibwezi</p>
+                    </div>
+                    <span class="shrink-0 flex items-center gap-1 text-caption font-bold text-teal-600 bg-teal-50 dark:bg-teal-900/30 dark:text-teal-400 px-2.5 py-1 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-teal-500 inline-block"></span>Active</span>
+                  </div>
+                  <div class="space-y-2 mb-4">
+                    <div class="flex items-start gap-2.5 text-sm">
+                      <span class="shrink-0 text-primary mt-0.5">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                      </span>
+                      <span class="text-gray-600 dark:text-gray-400">Kibwezi Railway Station</span>
+                    </div>
+                    <div class="flex items-center gap-2.5 text-sm">
+                      <span class="shrink-0 text-primary">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.36 2 2 0 0 1 3.6 1h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.63a16 16 0 0 0 6 6l.93-.93a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                      </span>
+                      <a href="tel:+254709907000" class="text-gray-600 dark:text-gray-400 hover:text-primary transition-colors">+254709907000</a>
+                    </div>
+                  </div>
+                </div>
+                <div class="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 p-5 hover:shadow-lg transition-shadow">
+                  <div class="flex items-start justify-between gap-3 mb-4">
+                    <div>
+                      <h3 class="font-bold text-gray-900 dark:text-white text-base" style="font-family: var(--font-display);">Mariakani</h3>
+                      <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Mariakani</p>
+                    </div>
+                    <span class="shrink-0 flex items-center gap-1 text-caption font-bold text-teal-600 bg-teal-50 dark:bg-teal-900/30 dark:text-teal-400 px-2.5 py-1 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-teal-500 inline-block"></span>Active</span>
+                  </div>
+                  <div class="space-y-2 mb-4">
+                    <div class="flex items-start gap-2.5 text-sm">
+                      <span class="shrink-0 text-primary mt-0.5">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                      </span>
+                      <span class="text-gray-600 dark:text-gray-400">Mariakani Railway Station</span>
+                    </div>
+                    <div class="flex items-center gap-2.5 text-sm">
+                      <span class="shrink-0 text-primary">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.36 2 2 0 0 1 3.6 1h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.63a16 16 0 0 0 6 6l.93-.93a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                      </span>
+                      <a href="tel:+254709907000" class="text-gray-600 dark:text-gray-400 hover:text-primary transition-colors">+254709907000</a>
+                    </div>
+                  </div>
+                </div>
+                <div class="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 p-5 hover:shadow-lg transition-shadow">
+                  <div class="flex items-start justify-between gap-3 mb-4">
+                    <div>
+                      <h3 class="font-bold text-gray-900 dark:text-white text-base" style="font-family: var(--font-display);">Miasenyi</h3>
+                      <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Miasenyi</p>
+                    </div>
+                    <span class="shrink-0 flex items-center gap-1 text-caption font-bold text-teal-600 bg-teal-50 dark:bg-teal-900/30 dark:text-teal-400 px-2.5 py-1 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-teal-500 inline-block"></span>Active</span>
+                  </div>
+                  <div class="space-y-2 mb-4">
+                    <div class="flex items-start gap-2.5 text-sm">
+                      <span class="shrink-0 text-primary mt-0.5">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                      </span>
+                      <span class="text-gray-600 dark:text-gray-400">Miasenyi Railway Station</span>
+                    </div>
+                    <div class="flex items-center gap-2.5 text-sm">
+                      <span class="shrink-0 text-primary">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.36 2 2 0 0 1 3.6 1h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.63a16 16 0 0 0 6 6l.93-.93a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                      </span>
+                      <a href="tel:+254709907000" class="text-gray-600 dark:text-gray-400 hover:text-primary transition-colors">+254709907000</a>
+                    </div>
+                  </div>
+                </div>
+                <div class="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 p-5 hover:shadow-lg transition-shadow">
+                  <div class="flex items-start justify-between gap-3 mb-4">
+                    <div>
+                      <h3 class="font-bold text-gray-900 dark:text-white text-base" style="font-family: var(--font-display);">Mombasa</h3>
+                      <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Mombasa</p>
+                    </div>
+                    <span class="shrink-0 flex items-center gap-1 text-caption font-bold text-teal-600 bg-teal-50 dark:bg-teal-900/30 dark:text-teal-400 px-2.5 py-1 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-teal-500 inline-block"></span>Active</span>
+                  </div>
+                  <div class="space-y-2 mb-4">
+                    <div class="flex items-start gap-2.5 text-sm">
+                      <span class="shrink-0 text-primary mt-0.5">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                      </span>
+                      <span class="text-gray-600 dark:text-gray-400">Mombasa Railway Station</span>
+                    </div>
+                    <div class="flex items-center gap-2.5 text-sm">
+                      <span class="shrink-0 text-primary">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.36 2 2 0 0 1 3.6 1h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.63a16 16 0 0 0 6 6l.93-.93a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                      </span>
+                      <a href="tel:+254709907000" class="text-gray-600 dark:text-gray-400 hover:text-primary transition-colors">+254709907000</a>
+                    </div>
+                  </div>
+                </div>
+                <div class="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 p-5 hover:shadow-lg transition-shadow">
+                  <div class="flex items-start justify-between gap-3 mb-4">
+                    <div>
+                      <h3 class="font-bold text-gray-900 dark:text-white text-base" style="font-family: var(--font-display);">Mtito Andei</h3>
+                      <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Mtito Andei</p>
+                    </div>
+                    <span class="shrink-0 flex items-center gap-1 text-caption font-bold text-teal-600 bg-teal-50 dark:bg-teal-900/30 dark:text-teal-400 px-2.5 py-1 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-teal-500 inline-block"></span>Active</span>
+                  </div>
+                  <div class="space-y-2 mb-4">
+                    <div class="flex items-start gap-2.5 text-sm">
+                      <span class="shrink-0 text-primary mt-0.5">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                      </span>
+                      <span class="text-gray-600 dark:text-gray-400">Mtito Andei Railway Station</span>
+                    </div>
+                    <div class="flex items-center gap-2.5 text-sm">
+                      <span class="shrink-0 text-primary">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.36 2 2 0 0 1 3.6 1h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.63a16 16 0 0 0 6 6l.93-.93a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                      </span>
+                      <a href="tel:+254709907000" class="text-gray-600 dark:text-gray-400 hover:text-primary transition-colors">+254709907000</a>
+                    </div>
+                  </div>
+                </div>
+                <div class="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 p-5 hover:shadow-lg transition-shadow">
+                  <div class="flex items-start justify-between gap-3 mb-4">
+                    <div>
+                      <h3 class="font-bold text-gray-900 dark:text-white text-base" style="font-family: var(--font-display);">Voi</h3>
+                      <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Voi</p>
+                    </div>
+                    <span class="shrink-0 flex items-center gap-1 text-caption font-bold text-teal-600 bg-teal-50 dark:bg-teal-900/30 dark:text-teal-400 px-2.5 py-1 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-teal-500 inline-block"></span>Active</span>
+                  </div>
+                  <div class="space-y-2 mb-4">
+                    <div class="flex items-start gap-2.5 text-sm">
+                      <span class="shrink-0 text-primary mt-0.5">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                      </span>
+                      <span class="text-gray-600 dark:text-gray-400">Voi Railway Station</span>
+                    </div>
+                    <div class="flex items-center gap-2.5 text-sm">
+                      <span class="shrink-0 text-primary">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.36 2 2 0 0 1 3.6 1h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.63a16 16 0 0 0 6 6l.93-.93a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                      </span>
+                      <a href="tel:+254709907000" class="text-gray-600 dark:text-gray-400 hover:text-primary transition-colors">+254709907000</a>
+                    </div>
+                  </div>
+                </div>
+                <div class="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 p-5 hover:shadow-lg transition-shadow">
+                  <div class="flex items-start justify-between gap-3 mb-4">
+                    <div>
+                      <h3 class="font-bold text-gray-900 dark:text-white text-base" style="font-family: var(--font-display);">Nairobi</h3>
+                      <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Nairobi</p>
+                    </div>
+                    <span class="shrink-0 flex items-center gap-1 text-caption font-bold text-teal-600 bg-teal-50 dark:bg-teal-900/30 dark:text-teal-400 px-2.5 py-1 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-teal-500 inline-block"></span>Active</span>
+                  </div>
+                  <div class="space-y-2 mb-4">
+                    <div class="flex items-start gap-2.5 text-sm">
+                      <span class="shrink-0 text-primary mt-0.5">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                      </span>
+                      <span class="text-gray-600 dark:text-gray-400">Nairobi Railway Station</span>
+                    </div>
+                    <div class="flex items-center gap-2.5 text-sm">
+                      <span class="shrink-0 text-primary">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.36 2 2 0 0 1 3.6 1h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.63a16 16 0 0 0 6 6l.93-.93a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                      </span>
+                      <a href="tel:+254709907000" class="text-gray-600 dark:text-gray-400 hover:text-primary transition-colors">+254709907000</a>
+                    </div>
+                  </div>
+                </div>
+                <div class="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 p-5 hover:shadow-lg transition-shadow">
+                  <div class="flex items-start justify-between gap-3 mb-4">
+                    <div>
+                      <h3 class="font-bold text-gray-900 dark:text-white text-base" style="font-family: var(--font-display);">Athi River</h3>
+                      <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Athi River</p>
+                    </div>
+                    <span class="shrink-0 flex items-center gap-1 text-caption font-bold text-teal-600 bg-teal-50 dark:bg-teal-900/30 dark:text-teal-400 px-2.5 py-1 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-teal-500 inline-block"></span>Active</span>
+                  </div>
+                  <div class="space-y-2 mb-4">
+                    <div class="flex items-start gap-2.5 text-sm">
+                      <span class="shrink-0 text-primary mt-0.5">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                      </span>
+                      <span class="text-gray-600 dark:text-gray-400">Athi River Railway Station</span>
+                    </div>
+                    <div class="flex items-center gap-2.5 text-sm">
+                      <span class="shrink-0 text-primary">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.36 2 2 0 0 1 3.6 1h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.63a16 16 0 0 0 6 6l.93-.93a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                      </span>
+                      <a href="tel:+254709907000" class="text-gray-600 dark:text-gray-400 hover:text-primary transition-colors">+254709907000</a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
+        <div class="pb-16 lg:pb-0">
+          <footer class="bg-gray-900 dark:bg-black text-gray-400">
+            <div class="max-w-7xl mx-auto px-4 sm:px-0 sm:py-14 py-8">
+              <div class="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-10 sm:gap-10">
+                <div class="col-span-2 lg:col-span-1"><a class="inline-flex items-center gap-3 mb-4" href="index.html">
+                    <img alt="Madaraka Express" class="h-10 w-auto opacity-90" src="logo.svg">
+                    <div class="leading-tight">
+                      <p class="text-white font-bold text-base">Madaraka</p>
+                      <p class="text-accent text-xs font-semibold tracking-widest uppercase">Express</p>
+                    </div>
+                  </a><p class="text-sm leading-relaxed text-gray-500 max-w-xs">Kenya's premier passenger rail experience. Comfortable, reliable, and affordable journeys across the country.</p></div>
+                <div class="">
+                  <h3 class="text-white text-sm font-semibold uppercase tracking-wider mb-4">Book &amp; Travel</h3>
+                  <ul class="space-y-2.5">
+                    <li><a class="text-sm text-gray-500 hover:text-accent transition-colors" href="premium-booking.html">Book a Trip</a></li>
+                    <li><a class="text-sm text-gray-500 hover:text-accent transition-colors" href="index.html">One Way</a></li>
+                    <li><a class="text-sm text-gray-500 hover:text-accent transition-colors" href="premium-booking.html">Manage Booking</a></li>
+                    <li><a class="text-sm text-gray-500 hover:text-accent transition-colors" href="stations.html">Stations</a></li>
+                    <li><a class="text-sm text-gray-500 hover:text-accent transition-colors" href="payments.html">Fares</a></li>
+                    <li><a class="text-sm text-gray-500 hover:text-accent transition-colors" href="index.html">Link Service</a></li>
+                    <li><a class="text-sm text-gray-500 hover:text-accent transition-colors" href="about.html">Travel Classes</a></li>
+                  </ul>
+                </div>
+                <div class="">
+                  <h3 class="text-white text-sm font-semibold uppercase tracking-wider mb-4">Company</h3>
+                  <ul class="space-y-2.5">
+                    <li><a class="text-sm text-gray-500 hover:text-accent transition-colors" href="about.html">About Us</a></li>
+                    <li><a href="latest news.HTML" rel="noopener noreferrer" class="text-sm text-gray-500 hover:text-accent transition-colors">News &amp; Updates</a></li>
+                    <li><a class="text-sm text-gray-500 hover:text-accent transition-colors" href="index.html#gallery">Gallery</a></li>
+                  </ul>
+                </div>
+                <div class="col-span-2 lg:col-span-1">
+                  <h3 class="text-white text-sm font-semibold uppercase tracking-wider mb-4">Support</h3>
+                  <ul class="space-y-2.5">
+                    <li><a class="text-sm text-gray-500 hover:text-accent transition-colors" href="terms.html">FAQ</a></li>
+                    <li><a href="contact.html" class="text-sm text-gray-500 hover:text-accent transition-colors">Contact Support</a></li>
+                    <li><a class="text-sm text-gray-500 hover:text-accent transition-colors" href="terms.html">Terms of Service</a></li>
+                    <li><a href="#" rel="noopener noreferrer" class="text-sm text-gray-500 hover:text-accent transition-colors">Privacy Policy</a></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+            <div class="border-t border-white/10">
+              <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-600">
+                <p>© 2026 Kenya Railways Corporation. All rights reserved.</p>
+                <div class="flex items-center gap-5">
+                  <a href="#" rel="noopener noreferrer" class="hover:text-gray-400 transition-colors">Privacy Policy</a>
+                  <a class="hover:text-gray-400 transition-colors" href="terms.html">Terms of Service</a>
+                </div>
+              </div>
+            </div>
+          </footer>
+        </div>
+        <button type="button" aria-label="Back to top" title="Back to top" tabindex="-1" aria-hidden="true" class="fixed z-40 right-4 bottom-20 lg:right-6 lg:bottom-6 w-11 h-11 rounded-full
+        bg-primary text-white shadow-lg shadow-black/20 flex items-center justify-center
+        hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2
+        dark:focus-visible:ring-offset-gray-950 transition-all duration-200
+        opacity-0 translate-y-3 pointer-events-none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg></button>
+        <nav class="lg:hidden fixed bottom-0 inset-x-0 z-50 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-800 flex">
+          <a class="flex-1 flex flex-col items-center justify-center py-2.5 gap-0.5 text-2xs font-semibold transition-colors text-gray-400 dark:text-gray-500" href="index.html"><span class="transition-transform duration-200 ">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            </span>Home</a>
+          <a class="flex-1 flex flex-col items-center justify-center py-2.5 gap-0.5 text-2xs font-semibold transition-colors text-gray-400 dark:text-gray-500" href="premium-booking.html"><span class="transition-transform duration-200 ">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v2z"></path><line x1="9" y1="9" x2="9" y2="15"></line><line x1="15" y1="9" x2="15" y2="15"></line></svg>
+            </span>Book</a>
+          <a href="latest news.HTML" rel="noopener noreferrer" class="flex-1 flex flex-col items-center justify-center py-2.5 gap-0.5 text-2xs font-semibold transition-colors text-gray-400 dark:text-gray-500"><span>
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"></path><path d="M18 14h-8"></path><path d="M15 18h-5"></path><path d="M10 6h8v4h-8V6Z"></path></svg>
+            </span>News</a>
+          <a class="flex-1 flex flex-col items-center justify-center py-2.5 gap-0.5 text-2xs font-semibold transition-colors text-gray-400 dark:text-gray-500" href="premium-booking.html"><span class="transition-transform duration-200 ">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            </span>Profile</a>
+        </nav>
+      </div>
+    </div>
+    <!-- BROKEN IMAGE FALLBACK -->
+    <script>
+      document.querySelectorAll('img').forEach(function(img) {
+        img.addEventListener('error', function() {
+          this.src = 'logo.svg';
+          this.onerror = null;
+        });
+      });
+    </script>
+  </body>
+</html>
+

@@ -1,0 +1,269 @@
+/* ==========================================================================
+   GLOBAL & NAVBAR / FOOTER
+   ========================================================================== */
+:root {
+    color-scheme: light !important; 
+    --primary-red: #8B1E26;
+    --accent-orange: #F26C22;
+    --accent-yellow: #f1c40f;
+    --text-dark: #333333;
+    --text-light: #ffffff;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Open Sans', sans-serif;
+}
+
+html, body { 
+    background-color: #ffffff !important; 
+    color: var(--text-dark) !important; 
+}
+
+.container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+
+/* NAVBAR */
+.navbar { background-color: #ffffff !important; padding: 15px 0; border-bottom: 1px solid #eeeeee; }
+.nav-content { display: flex; justify-content: space-between; align-items: center; }
+.logo img { height: 50px; }
+.nav-links { list-style: none; display: flex; gap: 40px; }
+.nav-links a { text-decoration: none; color: var(--text-dark) !important; font-weight: 600; font-size: 16px; }
+
+/* PAGE HEADER */
+.page-header { background-color: var(--primary-red) !important; color: var(--text-light) !important; padding: 25px 0; }
+.header-content { display: flex; justify-content: space-between; align-items: center; }
+.header-content h1 { font-size: 28px; font-weight: 600; color: #ffffff !important; }
+.btn-header {
+    background-color: rgba(255, 255, 255, 0.2) !important; color: var(--text-light) !important;
+    text-decoration: none; padding: 10px 25px; border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 4px; font-weight: 600; transition: 0.3s;
+}
+.btn-header:hover { background-color: rgba(255, 255, 255, 0.4) !important; }
+
+/* ==========================================================================
+   HERO SECTION WITH SLOW IMAGE LOAD
+   ========================================================================== */
+.payment-hero {
+    position: relative;
+    height: 500px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    background-color: #f0f0f0; /* Fallback color */
+}
+
+/* Background Image - Starts invisible, fades in */
+.hero-bg {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    /* RELIABLE TRAIN IMAGE LINK */
+    background-image: url('https://images.unsplash.com/photo-1541427468627-a89a96e5ca1d?q=80&w=2000&auto=format&fit=crop');
+    background-size: cover;
+    background-position: center;
+    z-index: 1;
+    
+    /* Animation properties */
+    opacity: 0;
+    transition: opacity 3s ease-in-out; /* 3 seconds slow load */
+}
+
+.hero-bg.loaded {
+    opacity: 1;
+}
+
+.hero-overlay {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.4); /* Dark tint for text readability */
+    z-index: 2;
+}
+
+.hero-content {
+    position: relative;
+    z-index: 3;
+    color: #ffffff;
+    padding-bottom: 50px;
+}
+
+.hero-content h2 {
+    font-size: 48px;
+    font-weight: 800;
+    margin-bottom: 15px;
+}
+
+.hero-content h2 em {
+    font-style: italic;
+    font-family: serif;
+}
+
+.hero-content p {
+    font-size: 22px;
+    font-weight: 600;
+    max-width: 600px;
+    line-height: 1.4;
+}
+
+/* --- Hero Bottom Tabs --- */
+.hero-tabs {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    z-index: 3;
+    width: 100%;
+    max-width: 900px;
+}
+
+.tab-btn {
+    flex: 1;
+    background-color: rgba(255, 255, 255, 0.2); 
+    backdrop-filter: blur(5px);
+    color: #ffffff;
+    text-decoration: none;
+    padding: 20px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 14px;
+    border-right: 1px solid rgba(255,255,255,0.2);
+    transition: 0.3s;
+}
+
+.tab-btn i { margin-right: 10px; }
+
+.tab-btn.active {
+    background-color: #ffffff;
+    color: var(--text-dark);
+}
+
+/* ==========================================================================
+   PAYMENT MAIN SECTION
+   ========================================================================== */
+.payment-main {
+    padding: 80px 0;
+    background-color: #ffffff !important;
+}
+
+.payment-grid {
+    display: flex;
+    gap: 50px;
+    align-items: flex-start;
+}
+
+/* Left Icon Column */
+.payment-icon-col {
+    flex-shrink: 0;
+}
+
+.big-icon-circle {
+    width: 150px;
+    height: 150px;
+    background-color: var(--primary-red);
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: #ffffff;
+    font-size: 50px;
+}
+
+/* Right Text Column */
+.payment-text-col {
+    flex: 1;
+}
+
+.payment-text-col h2 {
+    color: var(--accent-orange);
+    font-size: 32px;
+    margin-bottom: 20px;
+    font-weight: 700;
+}
+
+.intro-text {
+    font-size: 16px;
+    line-height: 1.6;
+    color: #444;
+    margin-bottom: 40px;
+}
+
+/* Payment Methods Grid */
+.payment-methods {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    margin-bottom: 40px;
+}
+
+.method h3 {
+    color: var(--accent-orange);
+    font-size: 20px;
+    margin-bottom: 15px;
+    font-weight: 700;
+}
+
+.method p {
+    font-size: 15px;
+    line-height: 1.6;
+    color: #444;
+}
+
+/* Button */
+.btn-book-here {
+    display: inline-block;
+    background-color: var(--accent-orange);
+    color: #ffffff;
+    text-decoration: none;
+    padding: 15px 30px;
+    font-weight: 700;
+    font-size: 15px;
+    border-radius: 4px;
+    transition: 0.3s;
+    margin-bottom: 30px;
+}
+
+.btn-book-here:hover {
+    background-color: #d15a1b;
+}
+
+.coming-soon {
+    font-size: 15px;
+    font-weight: 600;
+    color: #333;
+    margin-top: 10px;
+}
+
+/* ==========================================================================
+   FOOTER
+   ========================================================================== */
+.footer { background-color: var(--primary-red) !important; color: var(--text-light) !important; padding-top: 70px; }
+.footer-grid { display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: 50px; margin-bottom: 50px; }
+.footer-col h4 { color: var(--accent-yellow) !important; margin-bottom: 25px; font-size: 18px; }
+.footer-col p, .footer-col ul li { font-size: 14px; line-height: 1.8; color: #eeeeee !important; }
+.footer-contact-item { display: flex; gap: 15px; margin-bottom: 20px; }
+.footer-contact-item i { color: var(--accent-yellow) !important; font-size: 18px; margin-top: 3px;}
+.footer-links-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px 30px; list-style: none; }
+.footer-links-grid a { color: #eeeeee !important; text-decoration: none; font-size: 14px; display: flex; align-items: center; gap: 10px; }
+.footer-links-grid a::before { content: '\f0da'; font-family: 'FontAwesome'; font-size: 12px; }
+.footer-bottom { background-color: #ffffff !important; padding: 20px 0; border-top: 5px solid var(--primary-red) !important; }
+.footer-bottom-content { display: flex; justify-content: space-between; align-items: center; }
+.footer-bottom-content img { height: 40px; }
+.footer-bottom-content p { color: #333333 !important; font-weight: 600; }
+.footer-socials { display: flex; gap: 10px; }
+.footer-socials a, .back-to-top {
+    display: flex; justify-content: center; align-items: center;
+    width: 40px; height: 40px; background-color: #f0f0f0 !important;
+    color: #999999 !important; text-decoration: none; transition: 0.3s;
+    border: none; cursor: pointer;
+}
+.footer-socials a:hover, .back-to-top:hover { background-color: #dddddd !important; }
+.back-to-top { border: 1px solid var(--accent-orange) !important; color: var(--accent-orange) !important; background: transparent !important; border-radius: 50%; }
+
+/* Responsive */
+@media (max-width: 900px) {
+    .payment-grid { flex-direction: column; }
+    .payment-methods { grid-template-columns: 1fr; }
+    .hero-tabs { flex-direction: column; max-width: 100%; }
+    .footer-grid { grid-template-columns: 1fr; }
+}

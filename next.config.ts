@@ -1,7 +1,16 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "buupassstatic.blob.core.windows.net",
+        pathname: "/marketplace/assets/images/**",
+      },
+    ],
+  },
+
   turbopack: {
     rules: {
       "*.css": {

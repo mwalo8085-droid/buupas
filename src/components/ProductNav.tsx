@@ -18,28 +18,32 @@ const PRODUCTS = [
     label: "Buses",
     Icon: BusIcon,
     href: "/",
+    external: false,
   },
   {
     label: "Hotels",
     Icon: HotelIcon,
     href: "/hotels/home",
     badge: "Best Deals",
+    external: false,
   },
   {
     label: "Flights",
     Icon: PlaneIcon,
     href: "/flights/",
+    external: false,
   },
   {
     label: "Trains",
     Icon: TrainIcon,
-    href: "https://metickets.krc.co.ke",
-    external: true,
+    href: "/trainsfrontend/index.html",
+    external: false,
   },
   {
     label: "Tours",
     Icon: TourIcon,
     href: "/tours",
+    external: false,
   },
 ];
 

@@ -22,6 +22,9 @@ const navigation = [
   { label: "Overview", href: "/admin", active: true },
   { label: "Bookings", href: "/admin/bookings" },
   { label: "Bus network", href: "/admin/buses" },
+  { label: "Operators", href: "/admin/operators" },
+  { label: "Schedules", href: "/admin/schedules" },
+  { label: "Trains", href: "/admin/trains" },
   { label: "Hotels", href: "/admin/hotels" },
   { label: "Customers", href: "/admin/customers" },
 ];

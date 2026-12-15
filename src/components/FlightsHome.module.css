@@ -1,0 +1,985 @@
+/* src/components/FlightsHome.module.css */
+.navbarTab {
+  position: absolute;
+  top: -46px;
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 92px;
+  padding: 0 16px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: rgba(15, 23, 42, 0.06) 0px 1px 2px,
+    rgba(15, 23, 42, 0.32) 0px 14px 30px -16px;
+  transform: translateX(-50%);
+}
+
+.navbarTab a {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 96px;
+  padding: 10px 14px 12px;
+  color: #334155;
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.15s;
+}
+
+.navbarTab a svg {
+  display: block;
+  width: 36px;
+  height: 36px;
+  color: #1e293b;
+  transition: color 0.15s, transform 0.2s;
+}
+
+.navbarTab a svg .uwTint {
+  fill: rgba(207, 34, 100, 0.14);
+  stroke: none;
+}
+
+.navbarTab a:hover,
+.navbarTab a:focus {
+  color: #cf2264;
+  text-decoration: none;
+  outline: none;
+}
+
+.navbarTab a:hover svg {
+  color: #cf2264;
+  transform: translateY(-2px);
+}
+
+.navbarTab a:focus-visible {
+  outline: #cf2264 solid 2px;
+  outline-offset: -4px;
+  border-radius: 10px;
+}
+
+.navbarTab a.active,
+.navbarTab a.active:hover,
+.navbarTab a.active:focus {
+  color: #cf2264;
+  font-weight: 800;
+}
+
+.navbarTab a.active svg {
+  color: #cf2264;
+}
+
+.navbarTabLink {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 96px;
+  padding: 10px 14px 12px;
+  color: #334155;
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.15s;
+}
+
+.navbarTabLink svg {
+  display: block;
+  width: 36px;
+  height: 36px;
+  color: #1e293b;
+  transition: color 0.15s, transform 0.2s;
+}
+
+.navbarTabLink svg .uwTint {
+  fill: rgba(207, 34, 100, 0.14);
+  stroke: none;
+}
+
+.navbarTabLink:hover,
+.navbarTabLink:focus {
+  color: #cf2264;
+  text-decoration: none;
+  outline: none;
+}
+
+.navbarTabLink:hover svg {
+  color: #cf2264;
+  transform: translateY(-2px);
+}
+
+.navbarTabLink:focus-visible {
+  outline: #cf2264 solid 2px;
+  outline-offset: -4px;
+  border-radius: 10px;
+}
+
+.navbarTabLink.active,
+.navbarTabLink.active:hover,
+.navbarTabLink.active:focus {
+  color: #cf2264;
+  font-weight: 800;
+}
+
+.navbarTabLink.active svg {
+  color: #cf2264;
+}
+
+.navbarTabLink.active::after {
+  content: "";
+  position: absolute;
+  right: 14px;
+  bottom: 0;
+  left: 14px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: #cf2264;
+}
+
+.tabIcon {
+  display: block;
+  width: 36px;
+  height: 36px;
+  color: #1e293b;
+  transition: color 0.15s, transform 0.2s;
+}
+
+.tabIcon .uwTint {
+  fill: rgba(207, 34, 100, 0.14);
+  stroke: none;
+}
+
+.navbarTabBadge {
+  position: absolute;
+  top: -13px;
+  left: 50%;
+  padding: 0 10px;
+  overflow: hidden;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: #15803d;
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 20px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.navbarTabBadge::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 60%;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
+  transform: translateX(-120%);
+  animation: uwBadgeShimmer 2.6s ease-in-out infinite;
+}
+
+@keyframes uwBadgeShimmer {
+  0% {
+    transform: translateX(-120%);
+  }
+  45%,
+  100% {
+    transform: translateX(290%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navbarTabBadge::after {
+    display: none;
+    animation: none;
+  }
+}
+
+.navbarTab a.active::after {
+  content: "";
+  position: absolute;
+  right: 14px;
+  bottom: 0;
+  left: 14px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: #cf2264;
+}
+
+.caption {
+  margin: 0 0 14px;
+  color: #0f172a;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.uwSub {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.searchSurface {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 16px 20px;
+  border-radius: 20px;
+  background: #fff;
+  border: 1px solid rgba(226, 232, 240, 0.7);
+  box-shadow: rgba(15, 23, 42, 0.04) 0px 1px 2px,
+    rgba(15, 23, 42, 0.18) 0px 24px 48px -24px;
+}
+
+.searchSurfaceDesktop {
+  width: 100%;
+}
+
+.searchToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-height: 60px;
+  margin-bottom: 12px;
+  opacity: 1;
+  overflow: hidden;
+  transition: max-height 0.22s cubic-bezier(0.2, 0, 0, 1),
+    margin 0.22s cubic-bezier(0.2, 0, 0, 1),
+    opacity 0.16s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.tripToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: #f1f5f9;
+}
+
+.tripToggleBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 20px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.16s cubic-bezier(0.2, 0, 0, 1),
+    color 0.16s cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 0.16s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.tripToggleBtn svg {
+  width: 12px;
+  height: 12px;
+  color: #94a3b8;
+  transition: color 0.16s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.tripToggleBtn:hover {
+  color: #0f172a;
+}
+
+.tripToggleBtn:focus-visible {
+  outline: none;
+  box-shadow: rgba(234, 12, 106, 0.18) 0px 0px 0px 3px;
+}
+
+.tripToggleBtn.active {
+  background: #fff;
+  color: #ea0c6a;
+  box-shadow: rgba(15, 23, 42, 0.12) 0px 1px 2px,
+    rgba(15, 23, 42, 0.2) 0px 4px 10px -6px;
+}
+
+.tripToggleBtn.active svg {
+  color: #ea0c6a;
+}
+
+.searchBody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.searchBar {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) auto minmax(0, 1.2fr)
+    minmax(0, 0.96fr) minmax(0, 0.96fr) minmax(0, 1.34fr) auto;
+  grid-template-areas:
+    "from swap to depart return pax cta";
+  align-items: stretch;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 18px;
+  border: 1.5px solid #e2e8f0;
+  background: #fff;
+  transition: border-color 0.16s cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 0.16s cubic-bezier(0.2, 0, 0, 1),
+    padding 0.22s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.searchBar:hover {
+  border-color: #cbd5e1;
+}
+
+.fieldFrom {
+  grid-area: from;
+}
+
+.fieldTo {
+  grid-area: to;
+}
+
+.fieldDepart {
+  grid-area: depart;
+}
+
+.fieldReturn {
+  grid-area: return;
+}
+
+.fieldPax {
+  grid-area: pax;
+}
+
+.fieldCta {
+  grid-area: cta;
+}
+
+.swapBtn {
+  grid-area: swap;
+}
+
+.field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background-color 0.16s cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 0.16s cubic-bezier(0.2, 0, 0, 1),
+    padding 0.22s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.field:hover {
+  background: #f8fafc;
+}
+
+.field:focus-within {
+  background: #fff;
+  box-shadow: #ea0c6a 0px 0px 0px 2px inset;
+}
+
+.fieldDepart::before,
+.fieldReturn::before,
+.fieldPax::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -2.5px;
+  width: 1px;
+  height: 36px;
+  background: #e2e8f0;
+  transform: translateY(-50%);
+}
+
+.fieldCta {
+  padding: 0;
+  cursor: default;
+}
+
+.fieldCta:hover,
+.fieldCta:focus-within {
+  background: transparent;
+  box-shadow: none;
+}
+
+.fieldIcon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(234, 12, 106, 0.08);
+  color: #ea0c6a;
+  font-size: 14px;
+  transition: background-color 0.16s cubic-bezier(0.2, 0, 0, 1),
+    color 0.16s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.fieldContent {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+.fieldLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.fieldControl {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 30px;
+}
+
+.fieldControl input {
+  width: 100%;
+  height: 30px;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 30px;
+  color: #0f172a;
+  caret-color: #ea0c6a;
+  border: none;
+  background: transparent;
+  outline: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fieldControl input::placeholder {
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+.dateInput {
+  width: 100%;
+  height: 30px;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 30px;
+  color: #0f172a;
+  caret-color: #ea0c6a;
+  border: none;
+  background: transparent;
+  outline: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dateInput::-webkit-calendar-picker-indicator {
+  filter: invert(0.4);
+  cursor: pointer;
+}
+
+.fieldGhost .fieldIcon {
+  background: #f1f5f9;
+  color: #94a3b8;
+}
+
+.fieldGhost .dateControlValuePlaceholder {
+  color: #ea0c6a;
+  font-weight: 600;
+}
+
+.fieldGhost:hover .fieldIcon {
+  background: rgba(234, 12, 106, 0.08);
+  color: #ea0c6a;
+}
+
+.swapBtn {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin: 0 -2px;
+  padding: 0;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 50%;
+  background: #fff;
+  color: #ea0c6a;
+  font-size: 10px;
+  cursor: pointer;
+  z-index: 1;
+  box-shadow: rgba(15, 23, 42, 0.06) 0px 1px 2px;
+  transition: background-color 0.16s cubic-bezier(0.2, 0, 0, 1),
+    color 0.16s cubic-bezier(0.2, 0, 0, 1),
+    border-color 0.16s cubic-bezier(0.2, 0, 0, 1),
+    transform 0.22s cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 0.16s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.swapBtn:hover:not(:disabled) {
+  background: #ea0c6a;
+  border-color: #ea0c6a;
+  color: #fff;
+  transform: rotate(180deg);
+  box-shadow: rgba(234, 12, 106, 0.55) 0px 6px 14px -6px;
+}
+
+.swapBtn:focus-visible {
+  outline: none;
+  box-shadow: rgba(234, 12, 106, 0.18) 0px 0px 0px 3px;
+}
+
+.swapBtn:disabled {
+  color: #94a3b8;
+  cursor: default;
+}
+
+.dateControl {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 30px;
+}
+
+.dateControlValue {
+  font-size: 15px;
+  font-weight: 600;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dateControlValuePlaceholder {
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+.datePickerHost {
+  position: absolute;
+  inset: -12px 0;
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.datePickerHost .matMdcTextFieldWrapper {
+  height: 100%;
+  padding: 0;
+}
+
+.searchBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  min-height: 64px;
+  padding: 0 22px;
+  border: none;
+  border-radius: 12px;
+  background: #ea0c6a;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: rgba(234, 12, 106, 0.55) 0px 8px 20px -10px;
+  transition: background-color 0.16s cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 0.16s cubic-bezier(0.2, 0, 0, 1),
+    transform 0.16s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.searchBtn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.searchBtn:hover {
+  background: #d00a5e;
+  box-shadow: rgba(234, 12, 106, 0.6) 0px 12px 24px -10px;
+}
+
+.searchBtn:active {
+  transform: translateY(1px);
+}
+
+.searchBtn:focus-visible {
+  outline: none;
+  box-shadow: #fff 0px 0px 0px 3px, #ea0c6a 0px 0px 0px 5px;
+}
+
+.searchBtn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.searchCta {
+  position: absolute;
+  bottom: -28px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+}
+
+.searchMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+.popularRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.popularRowLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.popularRowLabel svg {
+  color: #f59e0b;
+}
+
+.popularChip {
+  padding: 8px 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  background: #fff;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.16s cubic-bezier(0.2, 0, 0, 1),
+    color 0.16s cubic-bezier(0.2, 0, 0, 1),
+    background-color 0.16s cubic-bezier(0.2, 0, 0, 1),
+    transform 0.16s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.popularChip:hover:not(:disabled) {
+  border-color: #ea0c6a;
+  color: #ea0c6a;
+  background: rgba(234, 12, 106, 0.08);
+  transform: translateY(-1px);
+}
+
+.popularChip:focus-visible {
+  outline: none;
+  border-color: #ea0c6a;
+  box-shadow: rgba(234, 12, 106, 0.18) 0px 0px 0px 3px;
+}
+
+.popularChip:active {
+  transform: translateY(0);
+}
+
+.searchFooter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-left: auto;
+}
+
+.searchFooterNote {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.searchFooterNote svg {
+  color: #16a34a;
+}
+
+.paymentLogos {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.paymentLogos img {
+  height: 24px;
+  width: auto;
+  display: block;
+}
+
+.airportControl,
+.paxControl {
+  display: block;
+  width: 100%;
+}
+
+.airportControl .matMdcTextFieldWrapper,
+.paxControl .matMdcTextFieldWrapper {
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.airportControl .matMdcFormFieldFocusOverlay,
+.airportControl .mdcLineRipple,
+.airportControl .matMdcFormFieldSubscriptWrapper,
+.airportControl .mdcFloatingLabel,
+.airportControl .matMdcFormFieldIconSuffix,
+.paxControl .matMdcFormFieldFocusOverlay,
+.paxControl .mdcLineRipple,
+.paxControl .matMdcFormFieldSubscriptWrapper,
+.paxControl .mdcFloatingLabel,
+.paxControl .matMdcFormFieldIconSuffix {
+  display: none;
+}
+
+.airportControl .matMdcFormFieldFlex,
+.paxControl .matMdcFormFieldFlex {
+  align-items: center;
+  height: auto;
+  min-height: 0;
+}
+
+.airportControl .matMdcFormFieldInfix,
+.paxControl .matMdcFormFieldInfix {
+  width: auto;
+  min-height: 0;
+  padding: 0;
+}
+
+.airportControl input.matMdcInputElement,
+.paxControl input.matMdcInputElement {
+  height: 30px;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 30px;
+  color: #0f172a;
+  caret-color: #ea0c6a;
+  text-overflow: ellipsis;
+}
+
+.airportControl input.matMdcInputElement::placeholder,
+.paxControl input.matMdcInputElement::placeholder {
+  color: #94a3b8;
+  font-weight: 500;
+  opacity: 1;
+  -webkit-text-fill-color: #94a3b8;
+}
+
+.paxControl .row {
+  margin: 0;
+}
+
+.paxControl .colMd12 {
+  float: none;
+  width: 100%;
+  padding: 0;
+}
+
+.paxControl .motherDiv {
+  position: relative;
+}
+
+.paxControl .dropdownOptions {
+  top: 14px;
+  left: auto;
+  right: -12px;
+  width: 460px;
+  max-width: calc(100vw - 32px);
+  padding: 18px 20px 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: rgba(15, 23, 42, 0.25) 0px 24px 48px -16px;
+  z-index: 1200;
+}
+
+.paxControl .containerFluid {
+  padding: 0;
+}
+
+.paxControl .themeSearchResultsSidebarSectionTitle {
+  margin: 0 0 14px;
+  color: #0f172a;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+}
+
+.paxControl .dropdownOptions .row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+}
+
+.paxControl .dropdownOptions .rowMt10 {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.paxControl .dropdownOptions .colMd3 {
+  flex: 0 0 118px;
+  width: auto;
+  padding: 0;
+}
+
+.paxControl .dropdownOptions .colMd3 h6 {
+  margin: 0 0 2px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.paxControl .dropdownOptions .colMd3 p,
+.paxControl .dropdownOptions .colMd3 small {
+  margin: 0;
+  font-size: 11px;
+  color: #64748b;
+}
+
+.paxControl .dropdownOptions .colMd9,
+.paxControl .dropdownOptions .colMd12 {
+  flex: 1 1 0%;
+  width: 100%;
+  padding: 0;
+}
+
+.paxControl .matButtonToggleGroup {
+  flex-wrap: wrap;
+  gap: 6px;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.paxControl .matButtonToggle {
+  background: #fff;
+  color: #334155;
+  transition: border-color 0.12s cubic-bezier(0.2, 0, 0, 1),
+    background-color 0.12s cubic-bezier(0.2, 0, 0, 1),
+    color 0.12s cubic-bezier(0.2, 0, 0, 1);
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 999px !important;
+}
+
+.paxControl .matButtonToggle:hover:not(.matButtonToggleDisabled) {
+  color: #ea0c6a;
+  border-color: #ea0c6a !important;
+}
+
+.paxControl .matButtonToggleLabelContent {
+  min-width: 34px;
+  padding: 0 12px;
+  line-height: 32px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.paxControl .customToggle.matButtonToggleChecked {
+  background-color: #ea0c6a;
+  color: #fff;
+  border-color: #ea0c6a !important;
+}
+
+.paxControl .matButtonToggleDisabled {
+  opacity: 0.4;
+}
+
+.paxControl h5.colorH {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.paxControl .matMdcRadioGroup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.paxControl .passDoneBtn {
+  min-height: 40px;
+  padding: 0 22px;
+  font-weight: 700;
+  border-radius: 10px !important;
+  background: #ea0c6a !important;
+}
+
+@media (min-width: 992px) and (max-width: 1199px) {
+  .searchBar {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr)
+      minmax(0, 1fr);
+    grid-template-areas: "from swap to pax" "depart depart return cta";
+    gap: 6px;
+  }
+  .field {
+    border: 1px solid #e2e8f0;
+  }
+  .fieldCta {
+    border: none;
+  }
+  .fieldDepart::before,
+  .fieldReturn::before,
+  .fieldPax::before {
+    display: none;
+  }
+  .searchBtn {
+    min-height: 52px;
+    padding: 0 20px;
+  }
+}
+
+@media (max-width: 991px) {
+  .searchSurfaceDesktop {
+    display: none;
+  }
+}

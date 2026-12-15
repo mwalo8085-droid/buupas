@@ -1,0 +1,313 @@
+
+/* Buupass main navigation */
+
+.pagerip-scope {
+  width: 100%;
+  font-family:
+    "Circular Pro",
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+  color: #252a31;
+  font-size: 15px;
+  font-weight: 500;
+  box-sizing: border-box;
+}
+
+.pagerip-scope *,
+.pagerip-scope *::before,
+.pagerip-scope *::after {
+  box-sizing: border-box;
+}
+
+.pagerip-scope #main-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1030;
+  width: 100%;
+  height: 64px;
+  padding: 0 10px;
+  background: #fff;
+  box-shadow:
+    0 0 2px rgba(37, 42, 49, 0.16),
+    0 2px 4px rgba(37, 42, 49, 0.12);
+}
+
+.pagerip-scope .navbar-inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: 1200px;
+  height: 64px;
+  margin: 0 auto;
+}
+
+.pagerip-scope .navbar-header {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.pagerip-scope .navbar-brand-logo {
+  display: block;
+  margin: 0 20px;
+  text-decoration: none;
+}
+
+.pagerip-scope .navbar-brand-logo img {
+  display: block;
+  width: 118px;
+  height: auto;
+  border: 0;
+}
+
+.pagerip-scope .navbar-collapse {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+}
+
+.pagerip-scope .navbar-nav {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.pagerip-scope .navbar-right {
+  margin-left: auto;
+}
+
+.pagerip-scope .nav > li {
+  position: relative;
+}
+
+.pagerip-scope .nav > li > a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 14px;
+  height: 64px;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.16s ease;
+}
+
+.pagerip-scope .nav > li > a:hover,
+.pagerip-scope .nav > li > a:focus,
+.pagerip-scope .nav > li.active > a {
+  color: #cf2264;
+}
+
+.pagerip-scope .pd-nav > li.active > a {
+  font-weight: 700;
+}
+
+.pagerip-scope .navbar-right > li > a {
+  height: 44px;
+  padding: 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.pagerip-scope .headerAccount {
+  color: #252a31;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pagerip-scope .headerAccount:hover {
+  color: #cf2264;
+}
+
+.pagerip-scope .referral-menu-item {
+  margin-right: 8px;
+}
+
+.pagerip-scope .referral-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: auto !important;
+  padding: 10px 18px !important;
+  overflow: hidden;
+  border: 1px solid rgba(216, 17, 107, 0.35);
+  border-radius: 10px;
+  background: linear-gradient(
+    90deg,
+    #d8116b,
+    #f79433
+  );
+  color: #f7f9ff !important;
+  box-shadow: 0 10px 18px rgba(216, 17, 107, 0.22);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.pagerip-scope .referral-link:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 16px 28px rgba(216, 17, 107, 0.32);
+}
+
+.pagerip-scope .referral-icon {
+  font-size: 16px;
+}
+
+.pagerip-scope .referral-text {
+  color: #fff;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+
+.pagerip-scope .navbar-toggle {
+  display: none;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.pagerip-scope .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.pagerip-scope .is-hidden {
+  display: none !important;
+}
+
+/* Mobile navigation */
+
+@media (max-width: 991px) {
+  .pagerip-scope #main-nav {
+    position: relative;
+    height: auto;
+    min-height: 64px;
+    background: #fff;
+  }
+
+  .pagerip-scope .navbar-inner {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 64px;
+  }
+
+  .pagerip-scope .navbar-header {
+    width: 100%;
+    height: 64px;
+    justify-content: space-between;
+  }
+
+  .pagerip-scope .navbar-brand-logo {
+    margin-left: 10px;
+  }
+
+  .pagerip-scope .navbar-toggle {
+    display: block;
+    padding: 10px;
+    margin-right: 10px;
+  }
+
+  .pagerip-scope .navbar-toggle .icon-bar {
+    display: block;
+    width: 22px;
+    height: 2px;
+    margin: 4px 0;
+    border-radius: 1px;
+    background: #333;
+  }
+
+  .pagerip-scope .navbar-collapse {
+    display: none;
+    flex: 0 0 100%;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    padding: 0;
+    margin: 0;
+    background: #97194a;
+  }
+
+  .pagerip-scope .navbar-collapse.in {
+    display: flex;
+  }
+
+  .pagerip-scope .navbar-nav {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    margin: 0;
+  }
+
+  .pagerip-scope .nav > li {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  }
+
+  .pagerip-scope .nav > li > a {
+    justify-content: flex-start;
+    height: auto;
+    min-height: 48px;
+    padding: 14px 20px;
+    color: #fff;
+  }
+
+  .pagerip-scope .nav > li.active > a {
+    color: #f3f081;
+  }
+
+  .pagerip-scope .navbar-right {
+    margin-left: 0;
+  }
+
+  .pagerip-scope .referral-menu-item {
+    margin: 10px;
+  }
+
+  .pagerip-scope .referral-link {
+    justify-content: center;
+    width: fit-content;
+  }
+}
+
+/* Tablet and smaller desktop */
+
+@media (min-width: 992px) and (max-width: 1199px) {
+  .pagerip-scope .navbar-brand-logo {
+    margin-left: 10px;
+  }
+
+  .pagerip-scope .nav > li > a {
+    padding: 0 9px;
+  }
+
+  .pagerip-scope .navbar-right > li > a {
+    padding: 0 5px;
+  }
+}
+
+/* Accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+  .pagerip-scope *,
+  .pagerip-scope *::before,
+  .pagerip-scope *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

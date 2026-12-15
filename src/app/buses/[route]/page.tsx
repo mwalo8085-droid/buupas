@@ -14,6 +14,8 @@ interface RouteSearchProps {
     fromCityName?: string;
     toCityName?: string;
     onward?: string;
+    return?: string;
+    tripType?: string;
   }>;
 }
 
@@ -34,20 +36,32 @@ export default async function PublicBusSearchPage({
   const routeTo = routeParts[1] ? decodeURIComponent(routeParts[1]) : "Nakuru";
   const from = query.fromCityName?.trim() || routeFrom;
   const to = query.toCityName?.trim() || routeTo;
-  const date = query.onward?.trim() || todayValue();
+  const onwardDate = query.onward?.trim() || todayValue();
+  const returnDate = query.return?.trim() || undefined;
+  const tripType = query.tripType?.trim() || "One way";
 
-  let trips: AvailableBusTrip[] = [];
+  let outboundTrips: AvailableBusTrip[] = [];
+  let returnTrips: AvailableBusTrip[] = [];
   let lookupError = "";
 
   try {
-    trips = searchTrips({ from, to, date, passengers: 1 }).trips;
+    outboundTrips = searchTrips({ from, to, date: onwardDate, passengers: 1 }).trips;
   } catch (error) {
     lookupError =
       error instanceof ApiError && error.status === 400
         ? "That search date is not valid. Choose a date within the next 365 days."
         : "We could not load buses right now. Please try again.";
   }
-  const cheapestTrip = trips.reduce<AvailableBusTrip | undefined>(
+
+  if (tripType === "Round trip" && returnDate) {
+    try {
+      returnTrips = searchTrips({ from: to, to: from, date: returnDate, passengers: 1 }).trips;
+    } catch {
+      // Return lookup failed; continue with outbound only.
+    }
+  }
+
+  const cheapestTrip = outboundTrips.reduce<AvailableBusTrip | undefined>(
     (cheapest, trip) => !cheapest || trip.priceCents < cheapest.priceCents ? trip : cheapest,
     undefined,
   );
@@ -60,12 +74,23 @@ export default async function PublicBusSearchPage({
           <DateSelector
             from={from}
             to={to}
-            initialDate={date}
+            initialDate={onwardDate}
+            initialReturnDate={returnDate}
+            tripType={tripType}
             selectedFare={cheapestTrip ? { priceCents: cheapestTrip.priceCents, currency: cheapestTrip.currency } : undefined}
           />
 
-          <BusSearchSummary resultCount={trips.length} />
-          <BusSearchResults trips={trips} errorMessage={lookupError} />
+          <BusSearchSummary resultCount={outboundTrips.length + (returnTrips?.length ?? 0)} />
+          <BusSearchResults
+            trips={outboundTrips}
+            returnTrips={returnTrips}
+            from={from}
+            to={to}
+            date={onwardDate}
+            returnDate={returnDate}
+            tripType={tripType}
+            errorMessage={lookupError}
+          />
         </div>
       </main>
     </>

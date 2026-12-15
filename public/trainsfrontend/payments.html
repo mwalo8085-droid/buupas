@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payments - Kenya Railways</title>
+    <link rel="icon" href="logo.svg">
+    <meta name="color-scheme" content="light">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <link rel="stylesheet" href="styles/payments.css">
+    <link rel="stylesheet" href="styles/design-system.css">
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <div class="container nav-content">
+            <div class="logo">
+                <img src="logo.svg" alt="Madaraka Express">
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html">Book a Train</a></li>
+                <li><a href="stations.html">Stations</a></li>
+                <li><a href="about.html">About Us</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- HEADER BAR -->
+    <header class="page-header">
+        <div class="container header-content">
+            <h1>Payments</h1>
+            <a href="index.html" class="btn-header">Book a Train</a>
+        </div>
+    </header>
+
+    <!-- HERO SECTION WITH SLOW LOADING IMAGE -->
+    <section class="payment-hero">
+        <div class="hero-bg" id="slow-load-bg"></div>
+        <div class="hero-overlay"></div>
+        
+        <div class="container hero-content">
+            <h2>Travel with us in <em>Comfort!</em></h2>
+            <p>We're bringing you a modern, comfortable, and travel experience</p>
+        </div>
+
+        <!-- Bottom Tabs -->
+        <div class="hero-tabs">
+            <a href="#" class="tab-btn"><i class="fas fa-star"></i> BENEFITS</a>
+            <a href="#" class="tab-btn"><i class="fas fa-lock"></i> HOW IT WORKS</a>
+            <a href="#" class="tab-btn active"><i class="fas fa-credit-card"></i> PAYMENTS</a>
+        </div>
+    </section>
+
+    <!-- MAIN CONTENT -->
+    <main class="payment-main">
+        <div class="container payment-grid">
+            
+            <!-- Left Icon -->
+            <div class="payment-icon-col">
+                <div class="big-icon-circle">
+                    <i class="fas fa-credit-card"></i>
+                </div>
+            </div>
+
+            <!-- Right Content -->
+            <div class="payment-text-col">
+                <h2>Available Payment Options</h2>
+                <p class="intro-text">At Madaraka Express, we have you covered, so we have made available the best payment options to enable you book tickets conveniently for the comfort of your home, school, office or work place. We are working hard to add more options.</p>
+                
+                <div class="payment-methods">
+                    <div class="method">
+                        <h3>M-Pesa Payment:</h3>
+                        <p>This payment option enables you pay by entering your m-pesa PIN after making your booking online or through USSD. Passengers are given at most 2mins to pay up, or ticket will be cancelled.</p>
+                    </div>
+                    
+                    <div class="method">
+                        <h3>Paybill Transfer:</h3>
+                        <p>This payment option enables you pay by making a paybill transfer to our Paybill No, after making your booking. Passengers are given at most 30mins to pay up, or ticket will be cancelled.</p>
+                    </div>
+                </div>
+
+                <a href="index.html" class="btn-book-here">BOOK A TRAIN HERE</a>
+
+                <p class="coming-soon">Credit and Debit card options are coming soon. Watch out!</p>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <div class="container footer-grid">
+            <div class="footer-col">
+                <h4>About Kenya Railways</h4>
+                <p>The Standard Gauge Railway (SGR) is a flagship project by the Government of Kenya as a transport component aimed at delivering Vision 2030 making Kenya a middle income country by 2030... more</p>
+            </div>
+            <div class="footer-col">
+                <h4>Connect with us</h4>
+                <div class="footer-contact-item">
+                    <i class="fas fa-phone-alt"></i>
+                    <p>0709 388 887 - Madaraka Express Passenger Service inquiries, complaints, lost & found.</p>
+                </div>
+                <div class="footer-contact-item">
+                    <i class="fas fa-phone-alt"></i>
+                    <p>0709 907 000, 0709 907 555 - Kenya Railways Headquarters customer care.</p>
+                </div>
+                <div class="footer-contact-item">
+                    <i class="far fa-envelope"></i>
+                    <p>info@krc.co.ke</p>
+                </div>
+            </div>
+            <div class="footer-col">
+                <h4>Discover</h4>
+                <ul class="footer-links-grid">
+                    <li><a href="#">Book a Train</a></li>
+                    <li><a href="#">About us</a></li>
+                    <li><a href="#">How it works</a></li>
+                    <li><a href="#">Benefits</a></li>
+                    <li><a href="payments.html">Payments</a></li>
+                    <li><a href="#">FAQs</a></li>
+                    <li><a href="#">Contact</a></li>
+                    <li><a href="#">Privacy</a></li>
+                    <li><a href="#">Our Fleet</a></li>
+                    <li><a href="#">Terms</a></li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="footer-bottom">
+            <div class="container footer-bottom-content">
+                <img src="logo.svg" alt="Kenya Railways Logo">
+                <p>© 2026 Kenya Railways</p>
+                <div class="footer-socials">
+                    <a href="#"><i class="fab fa-twitter"></i></a>
+                    <a href="#"><i class="fab fa-facebook-f"></i></a>
+                    <a href="#"><i class="fab fa-linkedin-in"></i></a>
+                    <button class="back-to-top" onclick="scrollToTop()"><i class="fas fa-arrow-up"></i></button>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="scripts/payment.js"></script>
+
+    <!-- BROKEN IMAGE FALLBACK -->
+    <script>
+      document.querySelectorAll('img').forEach(function(img) {
+        img.addEventListener('error', function() {
+          this.src = 'logo.svg';
+          this.onerror = null;
+        });
+      });
+    </script>
+</body>
+</html>

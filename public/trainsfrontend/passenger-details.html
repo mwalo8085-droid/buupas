@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Passenger Details - Madaraka Express</title>
+    <link rel="icon" href="logo.svg">
+    <link rel="stylesheet" href="styles/premium-booking.css">
+    <link rel="stylesheet" href="styles/design-system.css">
+    <style>
+      .passenger-form-container { max-width: 800px; margin: 0 auto; }
+      .passenger-card { background: #ffffff; border-radius: 16px; padding: 32px; border: 1px solid #e5e7e5; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+      .passenger-card:nth-child(1) { border-top: 4px solid #8B1E26; }
+      .passenger-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 2px solid #f3f4f6; }
+      .passenger-title { font-weight: 700; font-size: 1.125rem; color: #111827; display: flex; align-items: center; gap: 8px; }
+      .passenger-number { background: #8B1E26; color: #ffffff; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8125rem; }
+      .passenger-type { font-size: 0.8125rem; font-weight: 600; color: #6B7280; margin-left: 8px; }
+      .form-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+      .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+      .form-group { margin-bottom: 8px; }
+      .form-label { font-size: 0.8125rem; font-weight: 600; color: #374151; margin-bottom: 6px; display: block; }
+      .form-label .required { color: #dc2626; margin-left: 4px; }
+      .form-input {
+        width: 100%; padding: 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.95rem; transition: border-color 0.2s; background: #ffffff;
+      }
+      .form-input:focus { outline: none; border-color: #8B1E26; }
+      .form-input.disabled { background: #f3f4f6; color: #9CA3AF; cursor: not-allowed; }
+      .gender-select { display: flex; gap: 12px; margin-bottom: 8px; }
+      .gender-option {
+        display: flex; align-items: center; gap: 8px;
+        padding: 12px 16px; border: 1px solid #d1d5db; border-radius: 8px; cursor: pointer; transition: all 0.2s;
+        background: #ffffff; width: 100%;
+      }
+      .gender-option:hover { border-color: #8B1E26; }
+      .gender-option.selected { border-color: #8B1E26; background: #fdf3f2; }
+      .gender-option input { display: none; }
+      .guardian-section {
+        background: #fef2f2; border: 1px solid #fecaca; border-radius: 12px; padding: 20px; margin-top: 16px;
+      }
+      .guardian-section h4 { color: #991b1b; font-size: 0.875rem; font-weight: 700; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+      .guardian-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px; }
+      .guardian-fields .form-group { margin-bottom: 0; }
+      .disability-checkbox { display: flex; align-items: flex-start; gap: 12px; margin-top: 16px; padding-top: 16px; border-top: 1px solid #e5e7e5; }
+      .disability-checkbox input { margin-top: 3px; width: 18px; height: 18px; accent-color: #8B1E26; }
+      .disability-checkbox label { font-size: 0.95rem; color: #374151; cursor: pointer; }
+      .disability-checkbox label span { font-weight: 600; color: #111827; }
+      .disability-assistance {
+        margin-top: 12px; padding: 12px; background: #f3f4f6; border-radius: 8px; font-size: 0.875rem; color: #6B7280;
+      }
+      .btn-continue {
+        background: #8B1E26; color: #ffffff; border: none;
+        padding: 16px 32px; border-radius: 12px; font-weight: 700;
+        cursor: pointer; transition: all 0.2s; width: 100%;
+      }
+      .btn-continue:hover { background: #6B2129; }
+      .btn-continue:disabled { opacity: 0.5; cursor: not-allowed; }
+      .back-btn {
+        display: inline-flex; align-items: center; gap: 6px;
+        color: #8B1E26; text-decoration: none; font-weight: 600;
+        margin-bottom: 20px;
+      }
+      .back-btn:hover { text-decoration: underline; }
+      .progress-info {
+        background: #f3f4f6; border-radius: 12px; padding: 16px;
+        margin-bottom: 24px; display: flex; justify-content: space-between;
+      }
+      .progress-item { text-align: center; }
+      .progress-label { font-size: 0.75rem; color: #6B7280; text-transform: uppercase; }
+      .progress-value { font-weight: 700; color: #111827; }
+      .age-warning {
+        font-size: 0.8125rem; color: #dc2626; margin-top: 6px; display: none;
+      }
+      .age-warning.show { display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <header class="bg-primary sticky top-0 z-50 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-0">
+          <div class="flex items-center justify-between h-16">
+            <a href="index.html" class="flex items-center gap-2.5 shrink-0">
+              <img alt="Madaraka Express" class="h-9 w-auto" src="logo.svg">
+              <span class="hidden sm:block text-white font-bold text-lg tracking-tight leading-none">Madaraka<br><span class="text-accent text-xs font-semibold tracking-widest uppercase">Express</span></span>
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 pb-16 lg:pb-0 max-w-5xl mx-auto px-4 sm:px-0 py-8">
+        <a href="train-selection.html" class="back-btn">← Back to Train Selection</a>
+
+        <div class="progress-info mb-6">
+          <div class="progress-item">
+            <div class="progress-label">Route</div>
+            <div class="progress-value" id="pd-route">-</div>
+          </div>
+          <div class="progress-item">
+            <div class="progress-label">Train</div>
+            <div class="progress-value" id="pd-train">-</div>
+          </div>
+          <div class="progress-item">
+            <div class="progress-label">Date</div>
+            <div class="progress-value" id="pd-date">-</div>
+          </div>
+          <div class="progress-item">
+            <div class="progress-label">Passengers</div>
+            <div class="progress-value" id="pd-passengers">-</div>
+          </div>
+        </div>
+
+        <h2 class="text-xl font-bold text-gray-900 mb-6">Passenger Details</h2>
+        <p class="text-gray-600 mb-8">Please fill in details for each passenger. Children under 18 years will use their guardian's information.</p>
+
+        <form id="passengerForm">
+          <div id="passengerCards"></div>
+
+          <div class="mt-10 flex justify-end">
+            <button type="button" class="btn-continue" id="btnContinue" disabled>Continue to Seats →</button>
+          </div>
+        </form>
+      </main>
+    </div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        const state = JSON.parse(sessionStorage.getItem('madaraka_booking') || '{}');
+
+        // Direct navigation - no dependency on external scripts
+        function navigateTo(page) {
+          const pages = {
+            'trains': 'train-selection.html',
+            'passenger-details': 'passenger-details.html',
+            'seats': 'seat-selection.html',
+            'payment': 'payment.html',
+            'confirmation': 'booking-confirmation.html'
+          };
+          window.location.href = pages[page] || page;
+        }
+
+        function saveState(s) {
+          try {
+            sessionStorage.setItem('madaraka_booking', JSON.stringify(s));
+          } catch (e) {
+            console.error('Failed to save booking state:', e);
+          }
+        }
+
+        const save = function() { saveState(state); };
+
+        if (!state.from) state.from = null;
+        if (!state.to) state.to = null;
+        if (!state.date) state.date = null;
+        if (!state.passengers) state.passengers = { adult: 1, teenager: 0, child: 0, infant: 0 };
+        if (!state.selectedTrain) state.selectedTrain = null;
+        if (!state.passengerDetails) state.passengerDetails = [];
+
+        // Redirect if critical booking data is missing
+        if (!state.from || !state.to || !state.selectedTrain) {
+          navigateTo('trains');
+          return;
+        }
+
+        const train = state.selectedTrain;
+        const totalPassengers = state.passengers.adult + state.passengers.teenager + state.passengers.child + state.passengers.infant;
+
+        // Display info bar (guard against missing data)
+        if (state.from && state.to) {
+          document.getElementById('pd-route').textContent = `${state.from.name} → ${state.to.name}`;
+        } else {
+          document.getElementById('pd-route').textContent = '- → -';
+        }
+        if (train) {
+          document.getElementById('pd-train').textContent = train.name;
+        } else {
+          document.getElementById('pd-train').textContent = '-';
+        }
+        document.getElementById('pd-date').textContent = state.date ? new Date(state.date).toLocaleDateString() : '-';
+        document.getElementById('pd-passengers').textContent = totalPassengers;
+
+        const passengerCards = document.getElementById('passengerCards');
+        const continueBtn = document.getElementById('btnContinue');
+
+        if (state.passengerDetails.length === 0) {
+          for (let i = 0; i < totalPassengers; i++) {
+            state.passengerDetails.push({
+              firstName: '',
+              middleName: '',
+              surname: '',
+              gender: '',
+              dateOfBirth: '',
+              nationality: '',
+              documentType: '',
+              documentNumber: '',
+              phoneNumber: '',
+              emailAddress: '',
+              isDisabled: false,
+              usesGuardianInfo: false,
+              guardianFirstName: '',
+              guardianSurname: '',
+              guardianDocumentNumber: '',
+            });
+          }
+          save();
+        }
+
+        function renderPassengerForm() {
+          passengerCards.innerHTML = '';
+
+          state.passengerDetails.forEach((pax, index) => {
+            const isMinor = pax.dateOfBirth && isUnder18(pax.dateOfBirth);
+            const card = document.createElement('div');
+            card.className = 'passenger-card';
+            card.id = `pax-${index}`;
+
+            const passengerTypeLabel = index === 0 ? 'Passenger 1 (Primary)' : `Passenger ${index + 1}`;
+
+            card.innerHTML = `
+              <div class="passenger-header">
+                <div class="passenger-title">
+                  <span class="passenger-number">${index + 1}</span>
+                  <span>${passengerTypeLabel}</span>
+                </div>
+                <span class="passenger-type">${getPassengerTypeLabel(index)}</span>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">First Name <span class="required">*</span></label>
+                  <input type="text" id="pax-${index}-firstName" class="form-input" placeholder="e.g. John" value="${escapeHtml(pax.firstName || '')}">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Middle Name</label>
+                  <input type="text" id="pax-${index}-middleName" class="form-input" placeholder="Optional" value="${escapeHtml(pax.middleName || '')}">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Surname <span class="required">*</span></label>
+                  <input type="text" id="pax-${index}-surname" class="form-input" placeholder="e.g. Doe" value="${escapeHtml(pax.surname || '')}">
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label class="form-label">Gender <span class="required">*</span></label>
+                  <div class="gender-select">
+                    <label class="gender-option ${pax.gender === 'Male' ? 'selected' : ''}" data-gender="Male" data-index="${index}">
+                      <input type="radio" name="gender-${index}" value="Male" ${pax.gender === 'Male' ? 'checked' : ''}>
+                      Male
+                    </label>
+                    <label class="gender-option ${pax.gender === 'Female' ? 'selected' : ''}" data-gender="Female" data-index="${index}">
+                      <input type="radio" name="gender-${index}" value="Female" ${pax.gender === 'Female' ? 'checked' : ''}>
+                      Female
+                    </label>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Date of Birth <span class="required">*</span></label>
+                  <input type="date" id="pax-${index}-dateOfBirth" class="form-input" value="${pax.dateOfBirth || ''}">
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Nationality <span class="required">*</span></label>
+                  <input type="text" id="pax-${index}-nationality" class="form-input" placeholder="e.g. Kenyan" value="${escapeHtml(pax.nationality || '')}">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Document Type <span class="required">*</span></label>
+                  <select id="pax-${index}-documentType" class="form-input">
+                    <option value="" ${!pax.documentType ? 'selected' : ''}>Select type...</option>
+                    <option value="National ID" ${pax.documentType === 'National ID' ? 'selected' : ''}>National ID</option>
+                    <option value="Passport" ${pax.documentType === 'Passport' ? 'selected' : ''}>Passport</option>
+                    <option value="Birth Certificate" ${pax.documentType === 'Birth Certificate' ? 'selected' : ''}>Birth Certificate</option>
+                    <option value="Alien Card" ${pax.documentType === 'Alien Card' ? 'selected' : ''}>Alien Card</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Document Number <span class="required">*</span></label>
+                  <input type="text" id="pax-${index}-documentNumber" class="form-input" placeholder="As shown on the document" value="${escapeHtml(pax.documentNumber || '')}">
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label class="form-label">Phone Number <span class="required">*</span></label>
+                  <div style="display: flex; gap: 8px;">
+                    <span style="background: #f3f4f6; border: 1px solid #d1d5db; border-radius: 8px 0 0 8px; padding: 12px; font-weight: 600;">+254</span>
+                    <input type="tel" id="pax-${index}-phoneNumber" class="form-input" placeholder="712 345 678" value="${escapeHtml(pax.phoneNumber || '')}" style="border-radius: 0 8px 8px 0;">
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Email Address</label>
+                  <input type="email" id="pax-${index}-emailAddress" class="form-input" placeholder="name@example.com" value="${escapeHtml(pax.emailAddress || '')}">
+                </div>
+              </div>
+
+              <div class="disability-checkbox">
+                <input type="checkbox" id="pax-${index}-isDisabled" ${pax.isDisabled ? 'checked' : ''}>
+                <label for="pax-${index}-isDisabled">
+                  <span>Person with a disability</span>
+                  <div class="disability-assistance" id="pax-${index}-disability-assistance" style="${pax.isDisabled ? 'block' : 'none'}">
+                    Tell us what assistance is needed so staff can meet you
+                  </div>
+                </label>
+              </div>
+
+              <div class="guardian-section" id="pax-${index}-guardian-section" style="${isMinor ? 'block' : 'none'}">
+                <h4>Guardian Information (Required for passengers under 18)</h4>
+                <div class="guardian-fields">
+                  <div class="form-group">
+                    <label class="form-label">Guardian First Name <span class="required">*</span></label>
+                    <input type="text" id="pax-${index}-guardianFirstName" class="form-input" placeholder="Guardian's first name" value="${escapeHtml(pax.guardianFirstName || '')}">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Guardian Surname <span class="required">*</span></label>
+                    <input type="text" id="pax-${index}-guardianSurname" class="form-input" placeholder="Guardian's surname" value="${escapeHtml(pax.guardianSurname || '')}">
+                  </div>
+                  <div class="form-group" style="grid-column: 1 / -1;">
+                    <label class="form-label">Guardian Document Number <span class="required">*</span></label>
+                    <input type="text" id="pax-${index}-guardianDocumentNumber" class="form-input" placeholder="Guardian's ID/Passport number" value="${escapeHtml(pax.guardianDocumentNumber || '')}">
+                  </div>
+                </div>
+              </div>
+
+              ${isMinor ? `<div class="age-warning show" id="pax-${index}-minor-warning">This passenger is under 18 years. Guardian information is required above.</div>` : ''}
+            `;
+
+            // Attach event listeners
+            const inputs = card.querySelectorAll('input, select');
+            inputs.forEach(input => {
+              input.addEventListener('input', (e) => {
+                const fieldName = e.target.id.replace(`pax-${index}-`, '');
+                updatePax(index, fieldName, e.target.value);
+                validateForm();
+              });
+              input.addEventListener('change', (e) => {
+                const fieldName = e.target.id.replace(`pax-${index}-`, '');
+                updatePax(index, fieldName, e.target.value);
+                validateForm();
+              });
+            });
+
+            // Gender radio button click handlers
+            const genderOptions = card.querySelectorAll('.gender-option');
+            genderOptions.forEach(option => {
+              option.addEventListener('click', () => {
+                const gender = option.getAttribute('data-gender');
+                const radio = option.querySelector('input[type="radio"]');
+                if (radio) {
+                  radio.checked = true;
+                  updatePax(index, 'gender', gender);
+                  validateForm();
+                }
+              });
+            });
+
+            // Disability checkbox
+            const disabilityInput = card.querySelector(`#pax-${index}-isDisabled`);
+            const disabilityAssistance = card.querySelector(`#pax-${index}-disability-assistance`);
+            if (disabilityInput && disabilityAssistance) {
+              disabilityInput.addEventListener('change', () => {
+                updatePax(index, 'isDisabled', disabilityInput.checked);
+                disabilityAssistance.style.display = disabilityInput.checked ? 'block' : 'none';
+                validateForm();
+              });
+            }
+
+            passengerCards.appendChild(card);
+          });
+
+          validateForm();
+        }
+
+        function escapeHtml(text) {
+          const div = document.createElement('div');
+          div.textContent = text;
+          return div.innerHTML;
+        }
+
+        function isUnder18(dob) {
+          if (!dob) return false;
+          const birth = new Date(dob);
+          const today = new Date();
+          let age = today.getFullYear() - birth.getFullYear();
+          const m = today.getMonth() - birth.getMonth();
+          if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
+          return age < 18;
+        }
+
+        function getPassengerTypeLabel(index) {
+          if (index === 0) return 'Adult';
+          if (index < state.passengers.adult + 1) return 'Adult';
+          if (index < state.passengers.adult + state.passengers.teenager + 1) return 'Teenager (12-17)';
+          if (index < state.passengers.adult + state.passengers.teenager + state.passengers.child + 1) return 'Child (3-11)';
+          return 'Infant (under 3)';
+        }
+
+        window.updatePax = function(index, field, value) {
+          state.passengerDetails[index][field] = value;
+          save();
+
+          if (field === 'dateOfBirth') {
+            const minorWarning = document.getElementById(`pax-${index}-minor-warning`);
+            const guardianSection = document.getElementById(`pax-${index}-guardian-section`);
+            const isMinor = isUnder18(value);
+            if (minorWarning) minorWarning.classList.toggle('show', isMinor);
+            if (guardianSection) guardianSection.style.display = isMinor ? 'block' : 'none';
+            state.passengerDetails[index].usesGuardianInfo = isMinor;
+            save();
+          }
+        };
+
+        function validateForm() {
+          let allValid = true;
+
+          state.passengerDetails.forEach((pax, index) => {
+            let paxValid = true;
+
+            if (!pax.firstName.trim()) paxValid = false;
+            if (!pax.surname.trim()) paxValid = false;
+            if (!pax.gender) paxValid = false;
+            if (!pax.dateOfBirth) paxValid = false;
+            if (!pax.nationality.trim()) paxValid = false;
+            if (!pax.documentType) paxValid = false;
+            if (!pax.documentNumber.trim()) paxValid = false;
+            if (!pax.phoneNumber.trim()) paxValid = false;
+
+            const isMinor = pax.dateOfBirth && isUnder18(pax.dateOfBirth);
+            if (isMinor) {
+              if (!pax.guardianFirstName.trim()) paxValid = false;
+              if (!pax.guardianSurname.trim()) paxValid = false;
+              if (!pax.guardianDocumentNumber.trim()) paxValid = false;
+            }
+
+            if (!paxValid) allValid = false;
+          });
+
+          continueBtn.disabled = !allValid;
+        }
+
+        document.getElementById('passengerForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          if (continueBtn.disabled) return;
+          save();
+          navigateTo('seats');
+        });
+
+        renderPassengerForm();
+      })();
+    </script>
+
+    <!-- BROKEN IMAGE FALLBACK -->
+    <script>
+      document.querySelectorAll('img').forEach(function(img) {
+        img.addEventListener('error', function() {
+          this.src = 'logo.svg';
+          this.onerror = null;
+        });
+      });
+    </script>
+  </body>
+</html>

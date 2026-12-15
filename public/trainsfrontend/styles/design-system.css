@@ -1,0 +1,127 @@
+:root {
+  --background: #f9fafb;
+  --surface: #f9fafb;
+  --on-surface: #111827;
+  --on-background: #111827;
+  --on-surface-variant: #4a5565;
+  --on-surface-muted: #6a7282;
+  --on-surface-subtle: #99a1af;
+  --surface-container-low: #ffffff;
+  --overlay: #ffffff26;
+  --overlay-strong: #8824300d;
+  --outline: #e5e7eb;
+  --primary: #882430;
+  --on-primary: #ffffff;
+  --inverse-surface: #101828;
+  --secondary: #c99300;
+  --tertiary: #ffc107;
+  --warning: #f5b300;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --spacing-xs: 2px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 20px;
+  --spacing-xl: 40px;
+  --spacing-gutter: 12px;
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+  --shadow-raised: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+  --motion-duration: 0.15s;
+  --motion-easing: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+html,
+body {
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--on-surface);
+  background: var(--background);
+  forced-color-adjust: none;
+}
+
+body,
+button,
+input,
+select,
+textarea {
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+a,
+button,
+input,
+select,
+textarea {
+  transition: color var(--motion-duration) var(--motion-easing),
+    background-color var(--motion-duration) var(--motion-easing),
+    border-color var(--motion-duration) var(--motion-easing),
+    box-shadow var(--motion-duration) var(--motion-easing);
+}
+
+.btn-primary,
+.button-primary,
+button.primary,
+.btn-book {
+  min-height: 44px;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.43;
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+}
+
+.btn-secondary,
+.button-secondary,
+button.secondary {
+  min-height: 36px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--warning);
+  color: var(--primary);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.43;
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+}
+
+.btn-outline,
+.button-outline,
+button.outline {
+  min-height: 53px;
+  padding: 8px 16px;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--on-surface-variant);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.card,
+.booking-widget,
+.feature-box,
+.exp-card,
+.modal-content {
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-low);
+  box-shadow: var(--shadow-raised);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

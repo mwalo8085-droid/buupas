@@ -1,0 +1,207 @@
+/* ==========================================================================
+   GLOBAL & NAVBAR / FOOTER (Reused)
+   ========================================================================== */
+:root {
+    color-scheme: light !important; 
+    --primary-red: #8B1E26;
+    --accent-orange: #F26C22;
+    --accent-yellow: #f1c40f;
+    --text-dark: #333333;
+    --text-light: #ffffff;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Open Sans', sans-serif;
+}
+
+html, body { 
+    background-color: #f4f4f4 !important; /* Slightly grey so the white document stands out */
+    color: var(--text-dark) !important; 
+}
+
+.container { 
+    max-width: 1200px; 
+    margin: 0 auto; 
+    padding: 0 20px; 
+}
+
+/* NAVBAR */
+.navbar { background-color: #ffffff !important; padding: 15px 0; border-bottom: 1px solid #eeeeee; }
+.nav-content { display: flex; justify-content: space-between; align-items: center; }
+.logo img { height: 50px; }
+.nav-links { list-style: none; display: flex; gap: 40px; }
+.nav-links a { text-decoration: none; color: var(--text-dark) !important; font-weight: 600; font-size: 16px; }
+.nav-links a.active-link { color: var(--accent-orange) !important; }
+
+/* PAGE HEADER */
+.page-header { background-color: var(--primary-red) !important; color: var(--text-light) !important; padding: 25px 0; }
+.header-content { display: flex; justify-content: space-between; align-items: center; }
+.header-content h1 { font-size: 28px; font-weight: 600; color: #ffffff !important; }
+.btn-header {
+    background-color: rgba(255, 255, 255, 0.2) !important; color: var(--text-light) !important;
+    text-decoration: none; padding: 10px 25px; border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 4px; font-weight: 600; transition: 0.3s;
+}
+.btn-header:hover { background-color: rgba(255, 255, 255, 0.4) !important; }
+
+/* ==========================================================================
+   DOCUMENT MAIN SECTION
+   ========================================================================== */
+.document-main {
+    padding: 60px 0;
+}
+
+/* The white "paper" container */
+.document-paper {
+    background-color: #ffffff !important;
+    padding: 60px 80px;
+    max-width: 900px;
+    margin: 0 auto;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    border-radius: 4px;
+}
+
+/* Cover Page Styling */
+.cover-page {
+    text-align: center;
+    padding: 80px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 500px;
+}
+
+.cover-logo {
+    max-width: 250px;
+    margin-bottom: 60px;
+}
+
+.cover-page h2 {
+    font-size: 24px;
+    color: #000;
+    text-transform: uppercase;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    max-width: 600px;
+    margin: 0 auto;
+    line-height: 1.5;
+}
+
+/* Horizontal Line Dividers */
+hr.page-break {
+    border: 0;
+    border-top: 2px solid #000;
+    margin: 40px 0;
+}
+
+/* Typography inside the document */
+.document-paper h3 {
+    font-size: 20px;
+    color: #000;
+    margin: 30px 0 20px 0;
+    font-weight: 700;
+}
+
+.heading-underline {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+}
+
+.text-center {
+    text-align: center;
+}
+
+.document-paper h4 {
+    font-size: 18px;
+    color: #000;
+    margin: 30px 0 15px 0;
+    font-weight: 700;
+}
+
+.document-paper p {
+    font-size: 16px;
+    color: #222;
+    line-height: 1.6;
+    margin-bottom: 15px;
+    text-align: justify;
+}
+
+.document-paper strong {
+    font-weight: 700;
+    color: #000;
+}
+
+/* Lists */
+.document-paper ul, 
+.document-paper ol {
+    margin-left: 40px;
+    margin-bottom: 20px;
+}
+
+.document-paper ul li, 
+.document-paper ol li {
+    font-size: 16px;
+    color: #222;
+    line-height: 1.6;
+    margin-bottom: 10px;
+}
+
+.prohibited-list li {
+    margin-bottom: 8px;
+}
+
+/* Definitions Spacing */
+.definition-item {
+    margin-bottom: 25px;
+}
+
+.definition-item strong {
+    display: block;
+    font-size: 17px;
+    margin-bottom: 5px;
+}
+
+.definition-item p {
+    margin-bottom: 0;
+}
+
+/* ==========================================================================
+   FOOTER (Reused)
+   ========================================================================== */
+.footer { background-color: var(--primary-red) !important; color: var(--text-light) !important; padding-top: 70px; }
+.footer-grid { display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: 50px; margin-bottom: 50px; }
+.footer-col h4 { color: var(--accent-yellow) !important; margin-bottom: 25px; font-size: 18px; }
+.footer-col p, .footer-col ul li { font-size: 14px; line-height: 1.8; color: #eeeeee !important; }
+.footer-contact-item { display: flex; gap: 15px; margin-bottom: 20px; }
+.footer-contact-item i { color: var(--accent-yellow) !important; font-size: 18px; margin-top: 3px;}
+.footer-links-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px 30px; list-style: none; }
+.footer-links-grid a { color: #eeeeee !important; text-decoration: none; font-size: 14px; display: flex; align-items: center; gap: 10px; }
+.footer-links-grid a::before { content: '\f0da'; font-family: 'FontAwesome'; font-size: 12px; }
+.footer-bottom { background-color: #ffffff !important; padding: 20px 0; border-top: 5px solid var(--primary-red) !important; }
+.footer-bottom-content { display: flex; justify-content: space-between; align-items: center; }
+.footer-bottom-content img { height: 40px; }
+.footer-bottom-content p { color: #333333 !important; font-weight: 600; }
+.footer-socials { display: flex; gap: 10px; }
+.footer-socials a, .back-to-top {
+    display: flex; justify-content: center; align-items: center;
+    width: 40px; height: 40px; background-color: #f0f0f0 !important;
+    color: #999999 !important; text-decoration: none; transition: 0.3s;
+    border: none; cursor: pointer;
+}
+.footer-socials a:hover, .back-to-top:hover { background-color: #dddddd !important; }
+.back-to-top { border: 1px solid var(--accent-orange) !important; color: var(--accent-orange) !important; background: transparent !important; border-radius: 50%; }
+
+/* Responsive */
+@media (max-width: 768px) {
+    .document-paper {
+        padding: 30px 20px;
+    }
+    .footer-grid {
+        grid-template-columns: 1fr;
+    }
+}

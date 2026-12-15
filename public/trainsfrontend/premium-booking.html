@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Madaraka Express | Book SGR Train Tickets</title>
+    <meta name="description" content="Book Madaraka Express SGR train tickets online: search trips, choose your seats and pay securely via M-Pesa.">
+    <link rel="icon" href="logo.svg">
+    <link rel="stylesheet" href="styles/premium-booking.css">
+    <link rel="stylesheet" href="styles/design-system.css">
+    <!-- Copied from index.htmlbooking with Sitepeel (sitepeel.dev). Scripts and embedded frames are not included. -->
+    <script defer src="scripts/booking.js"></script>
+    <script src="scripts/api-client.js"></script>
+  </head>
+  <body>
+    <div id="root">
+      <div class="min-h-screen flex flex-col bg-gray-50 dark:bg-gray-950">
+        <header class="bg-primary sticky top-0 z-50 shadow-lg">
+          <div class="max-w-7xl mx-auto px-4 sm:px-0">
+            <div class="flex items-center justify-between h-16">
+              <a class="flex items-center gap-2.5 shrink-0" href="index.html">
+                <img alt="Madaraka Express" class="h-9 w-auto brightness-0 invert" src="logo.svg">
+                <span class="hidden sm:block text-white font-bold text-lg tracking-tight leading-none">Madaraka<br><span class="text-accent text-xs font-semibold tracking-widest uppercase">Express</span></span>
+              </a>
+              <nav class="hidden lg:flex items-center gap-1">
+                <a href="index.html" class="px-4 py-2 rounded-md text-sm font-medium transition-colors text-white/80 hover:bg-white/10 hover:text-white">Home</a>
+                <a class="px-4 py-2 rounded-md text-sm font-medium transition-colors bg-white/15 text-white" href="premium-booking.html">Book a Train</a>
+                <a class="px-4 py-2 rounded-md text-sm font-medium transition-colors text-white/80 hover:bg-white/10 hover:text-white" href="manage/page.html">Manage Booking</a>
+                <a class="px-4 py-2 rounded-md text-sm font-medium transition-colors text-white/80 hover:bg-white/10 hover:text-white" href="stations.html">Stations</a>
+                <a class="px-4 py-2 rounded-md text-sm font-medium transition-colors text-white/80 hover:bg-white/10 hover:text-white" href="fares.html">Fares</a>
+                <a href="latest news.HTML" rel="noopener noreferrer" class="px-4 py-2 rounded-md text-sm font-medium transition-colors text-white/80 hover:bg-white/10 hover:text-white">News &amp; Updates</a>
+              </nav>
+              <div class="flex items-center gap-1.5">
+                <div class="relative">
+                  <button aria-label="Switch language" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-white/80 hover:text-white hover:bg-white/10 transition-colors text-xs font-bold"><img alt="" aria-hidden="true" class="rounded-full object-cover shrink-0 hidden sm:inline-block w-5 h-5" src="https://flagcdn.com/w40/gb.png"><span>EN</span><span class="transition-transform duration-200 ">
+                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class=""><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    </span></button>
+                </div>
+                <button aria-label="Toggle theme" class="p-2 rounded-full text-white/80 hover:text-white hover:bg-white/10 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></button>
+                <a class="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-accent text-primary font-semibold text-sm hover:bg-accent-light transition-colors shadow-sm" href="login.html">Sign in</a>
+                <button aria-label="Open menu" class="lg:hidden p-2 rounded-md text-white/80 hover:text-white hover:bg-white/10 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg></button>
+              </div>
+            </div>
+          </div>
+        </header>
+        <div class="lg:hidden fixed inset-0 z-50 bg-black/10 backdrop-blur-sm transition-opacity duration-300 opacity-0 pointer-events-none" aria-hidden="true"></div>
+        <div class="lg:hidden fixed top-0 left-0 bottom-0 z-50 w-[85%] flex flex-col bg-white dark:bg-gray-900 shadow-2xl transition-transform duration-300 ease-in-out -translate-x-full">
+          <div class="flex items-center justify-between px-5 py-4 bg-primary">
+            <a class="flex items-center gap-2.5" href="index.html">
+              <img alt="Madaraka Express" class="h-8 w-auto brightness-0 invert" src="logo.svg">
+              <div class="leading-tight">
+                <p class="text-white font-bold text-sm">Madaraka</p>
+                <p class="text-accent text-2xs font-semibold tracking-widest uppercase">Express</p>
+              </div>
+            </a>
+            <button aria-label="Close menu" class="p-1.5 rounded-md text-white/70 hover:text-white hover:bg-white/10 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+          </div>
+          <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+            <a href="index.html" class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"><span class="shrink-0 text-gray-400">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+              </span>Home<span class="ml-auto text-gray-300 dark:text-gray-600">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+              </span></a>
+            <a class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors bg-primary/10 text-primary dark:bg-primary/20 dark:text-accent" href="premium-booking.html"><span class="shrink-0 text-primary dark:text-accent">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v2z"></path><line x1="9" y1="9" x2="9" y2="15"></line><line x1="15" y1="9" x2="15" y2="15"></line></svg>
+              </span>Book a Train<span class="ml-auto w-1.5 h-1.5 rounded-full bg-primary dark:bg-accent"></span></a>
+            <a class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800" href="manage/page.html"><span class="shrink-0 text-gray-400">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg>
+              </span>Manage Booking</a>
+            <a class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800" href="stations.html"><span class="shrink-0 text-gray-400">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+              </span>Stations</a>
+            <a class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800" href="fares.html"><span class="shrink-0 text-gray-400">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
+              </span>Fares</a>
+            <a href="latest news.HTML" rel="noopener noreferrer" class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"><span class="shrink-0 text-gray-400">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"></path><path d="M18 14h-8"></path><path d="M15 18h-5"></path><path d="M10 6h8v4h-8V6Z"></path></svg>
+              </span>News &amp; Updates<span class="ml-auto text-gray-300 dark:text-gray-600">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+              </span></a>
+            <a class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800" href="about.html"><span class="shrink-0 text-gray-400">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+              </span>About</a>
+            <a href="#" rel="noopener noreferrer" class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"><span class="shrink-0 text-gray-400">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+              </span>Contact Support<span class="ml-auto text-gray-300 dark:text-gray-600">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+              </span></a>
+            <a class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800" href="index.html#gallery"><span class="shrink-0 text-gray-400">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="7" height="10" rx="1.5"></rect><rect x="14" y="5" width="7" height="10" rx="1.5"></rect><path d="M10 14h4"></path><polyline points="12 12 14 14 12 16"></polyline></svg>
+              </span>Link Service</a>
+          </nav>
+          <div class="px-5 py-4 border-t border-gray-100 dark:border-gray-800 space-y-2.5">
+            <a class="flex items-center justify-center w-full py-2.5 rounded-full bg-primary text-white font-semibold text-sm hover:bg-primary-dark transition-colors" href="login.html">Sign in</a>
+            <div class="flex gap-2">
+              <button class="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-full border text-xs font-semibold transition-colors border-primary/40 bg-primary/8 text-primary dark:text-accent"><img alt="" aria-hidden="true" class="rounded-full object-cover shrink-0 w-4 h-4" src="https://flagcdn.com/w40/gb.png"><span>English</span></button>
+              <button class="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-full border text-xs font-semibold transition-colors border-gray-200 dark:border-gray-700 text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800"><img alt="" aria-hidden="true" class="rounded-full object-cover shrink-0 w-4 h-4" src="https://flagcdn.com/w40/ke.png"><span>Kiswahili</span></button>
+            </div>
+            <button class="flex items-center justify-center gap-2 w-full py-2.5 rounded-full border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 text-sm font-medium hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>Dark mode</button>
+          </div>
+        </div>
+        <main class="flex-1 pb-16 lg:pb-0">
+          <div class="bg-gray-50 dark:bg-gray-950 pb-24 lg:pb-8">
+            <div class="relative overflow-hidden min-h-32">
+              <img alt="" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover" src="https://images.unsplash.com/photo-1541427468627-a89a96e5ca1d?q=80&w=1200&auto=format&fit=crop">
+              <div class="absolute inset-0" style="background: linear-gradient(to top, rgba(0, 0, 0, 0.75) 0%, rgba(0, 0, 0, 0.4) 60%, rgba(0, 0, 0, 0.2) 100%);"></div>
+              <div class="absolute inset-0" style="background: linear-gradient(to right, rgba(136, 36, 48, 0.55) 0%, transparent 60%);"></div>
+              <div class="relative z-10 max-w-4xl mx-auto px-4 sm:px-0 py-10 flex flex-col md:flex-row md:items-end md:justify-between gap-5">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 mb-1">
+                    <p class="text-accent text-xs font-bold uppercase tracking-widest">Kenya Railways</p>
+                  </div>
+                  <h1 class="text-white font-bold text-2xl" style="font-family: var(--font-display);">Book a Train</h1>
+                </div>
+              </div>
+            </div>
+            <div class="max-w-4xl mx-auto px-4 sm:px-0">
+              <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800 px-4 sm:px-0 py-4 mt-6 mb-6">
+                <div class="flex items-center justify-center gap-0 overflow-x-auto py-1 no-scrollbar">
+                  <div class="flex items-center shrink-0">
+                    <div class="flex flex-col items-center gap-1">
+                      <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-black transition-all bg-primary text-white ring-4 ring-primary/20">1</div>
+                      <span class="text-2xs font-semibold whitespace-nowrap hidden sm:block text-primary dark:text-accent">Search</span>
+                    </div>
+                    <div class="h-px w-4 sm:w-20 mx-1 sm:mx-2 shrink-0 transition-colors bg-gray-200 dark:bg-gray-700"></div>
+                  </div>
+                  <div class="flex items-center shrink-0">
+                    <div class="flex flex-col items-center gap-1">
+                      <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-black transition-all bg-gray-200 dark:bg-gray-700 text-gray-400 dark:text-gray-500">2</div>
+                      <span class="text-2xs font-semibold whitespace-nowrap hidden sm:block text-gray-400">Select Train</span>
+                    </div>
+                    <div class="h-px w-4 sm:w-20 mx-1 sm:mx-2 shrink-0 transition-colors bg-gray-200 dark:bg-gray-700"></div>
+                  </div>
+                  <div class="flex items-center shrink-0">
+                    <div class="flex flex-col items-center gap-1">
+                      <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-black transition-all bg-gray-200 dark:bg-gray-700 text-gray-400 dark:text-gray-500">3</div>
+                      <span class="text-2xs font-semibold whitespace-nowrap hidden sm:block text-gray-400">Passengers</span>
+                    </div>
+                    <div class="h-px w-4 sm:w-20 mx-1 sm:mx-2 shrink-0 transition-colors bg-gray-200 dark:bg-gray-700"></div>
+                  </div>
+                  <div class="flex items-center shrink-0">
+                    <div class="flex flex-col items-center gap-1">
+                      <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-black transition-all bg-gray-200 dark:bg-gray-700 text-gray-400 dark:text-gray-500">4</div>
+                      <span class="text-2xs font-semibold whitespace-nowrap hidden sm:block text-gray-400">Seats</span>
+                    </div>
+                    <div class="h-px w-4 sm:w-20 mx-1 sm:mx-2 shrink-0 transition-colors bg-gray-200 dark:bg-gray-700"></div>
+                  </div>
+                  <div class="flex items-center shrink-0">
+                    <div class="flex flex-col items-center gap-1">
+                      <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-black transition-all bg-gray-200 dark:bg-gray-700 text-gray-400 dark:text-gray-500">5</div>
+                      <span class="text-2xs font-semibold whitespace-nowrap hidden sm:block text-gray-400">Review &amp; Pay</span>
+                    </div>
+                    <div class="h-px w-4 sm:w-20 mx-1 sm:mx-2 shrink-0 transition-colors bg-gray-200 dark:bg-gray-700"></div>
+                  </div>
+                  <div class="flex items-center shrink-0">
+                    <div class="flex flex-col items-center gap-1">
+                      <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-black transition-all bg-gray-200 dark:bg-gray-700 text-gray-400 dark:text-gray-500">6</div>
+                      <span class="text-2xs font-semibold whitespace-nowrap hidden sm:block text-gray-400">Payment</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <form novalidate>
+                <div class="grid grid-cols-3 gap-3 mb-5">
+                  <button type="button" class="flex flex-col items-start gap-1.5 p-4 sm:p-5 rounded-2xl border-2 transition-all text-left border-primary bg-primary text-white shadow-md"><span class="text-2xl leading-none ">→</span><span class="font-bold text-sm sm:text-base">One Way</span><span class="text-caption hidden sm:block leading-snug opacity-80">Single direction trip</span></button>
+                  <button type="button" class="flex flex-col items-start gap-1.5 p-4 sm:p-5 rounded-2xl border-2 transition-all text-left border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600 hover:shadow-sm"><span class="text-2xl leading-none text-teal-600">⇄</span><span class="font-bold text-sm sm:text-base">Round Trip</span><span class="text-caption hidden sm:block leading-snug text-gray-400 dark:text-gray-500">Depart and return</span></button>
+                  <button type="button" class="flex flex-col items-start gap-1.5 p-4 sm:p-5 rounded-2xl border-2 transition-all text-left border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600 hover:shadow-sm"><span class="text-2xl leading-none text-amber-500">⊕</span><span class="font-bold text-sm sm:text-base">Multi-Booking</span><span class="text-caption hidden sm:block leading-snug text-gray-400 dark:text-gray-500">Multiple bookings</span></button>
+                </div>
+                <div class="relative mb-6 overflow-hidden rounded-2xl bg-primary px-5 py-5 shadow-md sm:px-6">
+                  <div class="pointer-events-none absolute right-0 top-0 h-48 w-48 rounded-full opacity-20" style="background: radial-gradient(circle, rgb(245, 179, 0) 0%, transparent 70%); transform: translate(30%, -40%);"></div>
+                  <div class="relative flex flex-col items-center justify-center gap-4 text-center sm:flex-row sm:gap-5 sm:text-left">
+                    <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/15 text-accent">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="14" rx="2"></rect><path d="M4 11h16"></path><path d="M12 3v8"></path><path d="M8 21l2-4"></path><path d="M16 21l-2-4"></path></svg>
+                    </span>
+                    <div class="min-w-0">
+                      <p class="text-base font-bold leading-snug text-white">Travelling on Kenya Railways’ other services?</p>
+                      <p class="mt-0.5 text-xs text-white/75">First Class and Economy tickets are sold on the Kenya Railways portal.</p>
+                    </div>
+                    <a href="index.html" class="inline-flex shrink-0 items-center gap-2 rounded-xl bg-accent px-5 py-3 text-sm font-bold text-primary shadow-md transition-colors hover:bg-accent-light">Book First class or Economy<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></a>
+                  </div>
+                </div>
+                <div class="space-y-5">
+                  <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] gap-3 items-end">
+                    <div class="relative flex flex-col gap-1">
+                      <label class="text-2xs font-bold uppercase tracking-widest px-1 select-none transition-colors text-gray-600 dark:text-gray-300">From</label>
+                      <div class="flex items-center gap-2 rounded-xl px-3 py-2.5 border cursor-text transition-all duration-150
+          bg-gray-50 dark:bg-gray-800
+          border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600" role="combobox" aria-expanded="false" aria-haspopup="listbox">
+                        <span class="shrink-0 transition-colors duration-200 text-gray-300 dark:text-gray-600">
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                        </span>
+                        <input placeholder="Origin station" aria-autocomplete="list" class="flex-1 min-w-0 bg-transparent outline-none text-sm font-semibold text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500" type="text" autocomplete="off">
+                        <span class="shrink-0 text-gray-400 transition-transform duration-200 ">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </span>
+                      </div>
+                      <div class="absolute left-0 right-0 z-[200] mt-1 overflow-hidden rounded-2xl bg-white dark:bg-gray-900 shadow-2xl border border-gray-100 dark:border-gray-700 transition-all duration-200 origin-top
+          opacity-0 scale-y-95 -translate-y-1 pointer-events-none" style="top: 100%;">
+                        <ul role="listbox" class="py-1.5 max-h-52 overflow-y-auto">
+                          <li role="option" aria-selected="false">
+                            <button type="button" class="w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors
+                        hover:bg-gray-50 dark:hover:bg-gray-800"><span class="shrink-0 transition-colors text-gray-300 dark:text-gray-600">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="16" rx="2"></rect><path d="M4 11h16"></path><path d="M12 3v8"></path><path d="M8 19l-2 3"></path><path d="M18 22l-2-3"></path></svg>
+                              </span><span class="flex-1 text-sm font-medium text-gray-700 dark:text-gray-300"><span>Nairobi</span></span></button>
+                          </li>
+                          <li role="option" aria-selected="false">
+                            <button type="button" class="w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors
+                        hover:bg-gray-50 dark:hover:bg-gray-800"><span class="shrink-0 transition-colors text-gray-300 dark:text-gray-600">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="16" rx="2"></rect><path d="M4 11h16"></path><path d="M12 3v8"></path><path d="M8 19l-2 3"></path><path d="M18 22l-2-3"></path></svg>
+                              </span><span class="flex-1 text-sm font-medium text-gray-700 dark:text-gray-300"><span>Emali</span></span></button>
+                          </li>
+                          <li role="option" aria-selected="false">
+                            <button type="button" class="w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors
+                        hover:bg-gray-50 dark:hover:bg-gray-800"><span class="shrink-0 transition-colors text-gray-300 dark:text-gray-600">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="16" rx="2"></rect><path d="M4 11h16"></path><path d="M12 3v8"></path><path d="M8 19l-2 3"></path><path d="M18 22l-2-3"></path></svg>
+                              </span><span class="flex-1 text-sm font-medium text-gray-700 dark:text-gray-300"><span>Kibwezi</span></span></button>
+                          </li>
+                          <li role="option" aria-selected="false">
+                            <button type="button" class="w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors
+                        hover:bg-gray-50 dark:hover:bg-gray-800"><span class="shrink-0 transition-colors text-gray-300 dark:text-gray-600">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="16" rx="2"></rect><path d="M4 11h16"></path><path d="M12 3v8"></path><path d="M8 19l-2 3"></path><path d="M18 22l-2-3"></path></svg>
+                              </span><span class="flex-1 text-sm font-medium text-gray-700 dark:text-gray-300"><span>Mariakani</span></span></button>
+                          </li>
+                          <li role="option" aria-selected="false">
+                            <button type="button" class="w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors
+                        hover:bg-gray-50 dark:hover:bg-gray-800"><span class="shrink-0 transition-colors text-gray-300 dark:text-gray-600">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="16" rx="2"></rect><path d="M4 11h16"></path><path d="M12 3v8"></path><path d="M8 19l-2 3"></path><path d="M18 22l-2-3"></path></svg>
+                              </span><span class="flex-1 text-sm font-medium text-gray-700 dark:text-gray-300"><span>Miasenyi</span></span></button>
+                          </li>
+                          <li role="option" aria-selected="false">
+                            <button type="button" class="w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors
+                        hover:bg-gray-50 dark:hover:bg-gray-800"><span class="shrink-0 transition-colors text-gray-300 dark:text-gray-600">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="16" rx="2"></rect><path d="M4 11h16"></path><path d="M12 3v8"></path><path d="M8 19l-2 3"></path><path d="M18 22l-2-3"></path></svg>
+                              </span><span class="flex-1 text-sm font-medium text-gray-700 dark:text-gray-300"><span>Mombasa</span></span></button>
+                          </li>
+                          <li role="option" aria-selected="false">
+                            <button type="button" class="w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors
+                        hover:bg-gray-50 dark:hover:bg-gray-800"><span class="shrink-0 transition-colors text-gray-300 dark:text-gray-600">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="16" rx="2"></rect><path d="M4 11h16"></path><path d="M12 3v8"></path><path d="M8 19l-2 3"></path><path d="M18 22l-2-3"></path></svg>
+                              </span><span class="flex-1 text-sm font-medium text-gray-700 dark:text-gray-300"><span>Mtito Andei</span></span></button>
+                          </li>
+                          <li role="option" aria-selected="false">
+                            <button type="button" class="w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors
+                        hover:bg-gray-50 dark:hover:bg-gray-800"><span class="shrink-0 transition-colors text-gray-300 dark:text-gray-600">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="16" rx="2"></rect><path d="M4 11h16"></path><path d="M12 3v8"></path><path d="M8 19l-2 3"></path><path d="M18 22l-2-3"></path></svg>
+                              </span><span class="flex-1 text-sm font-medium text-gray-700 dark:text-gray-300"><span>Voi</span></span></button>
+                          </li>
+                          <li role="option" aria-selected="false">
+                            <button type="button" class="w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors
+                        hover:bg-gray-50 dark:hover:bg-gray-800"><span class="shrink-0 transition-colors text-gray-300 dark:text-gray-600">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="16" rx="2"></rect><path d="M4 11h16"></path><path d="M12 3v8"></path><path d="M8 19l-2 3"></path><path d="M18 22l-2-3"></path></svg>
+                              </span><span class="flex-1 text-sm font-medium text-gray-700 dark:text-gray-300"><span>Athi River</span></span></button>
+                          </li>
+                        </ul>
+                      </div>
+                    </div>
+                    <button type="button" class="hidden sm:flex w-10 h-10 rounded-full border-2 border-gray-200 dark:border-gray-700 items-center justify-center text-gray-400 hover:border-primary/40 hover:text-primary transition-all mb-0.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg></button>
+                    <div class="relative flex flex-col gap-1">
+                      <label class="text-2xs font-bold uppercase tracking-widest px-1 select-none transition-colors text-gray-600 dark:text-gray-300">To</label>
+                      <div class="flex items-center gap-2 rounded-xl px-3 py-2.5 border cursor-text transition-all duration-150
+          bg-gray-50 dark:bg-gray-800
+          border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600" role="combobox" aria-expanded="false" aria-haspopup="listbox">
+                        <span class="shrink-0 transition-colors duration-200 text-gray-300 dark:text-gray-600">
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                        </span>
+                        <input placeholder="Destination station" aria-autocomplete="list" class="flex-1 min-w-0 bg-transparent outline-none text-sm font-semibold text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500" type="text" autocomplete="off">
+                        <span class="shrink-0 text-gray-400 transition-transform duration-200 ">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </span>
+                      </div>
+                      <div class="absolute left-0 right-0 z-[200] mt-1 overflow-hidden rounded-2xl bg-white dark:bg-gray-900 shadow-2xl border border-gray-100 dark:border-gray-700 transition-all duration-200 origin-top
+          opacity-0 scale-y-95 -translate-y-1 pointer-events-none" style="top: 100%;">
+                        <ul role="listbox" class="py-1.5 max-h-52 overflow-y-auto">
+                          <li role="option" aria-selected="false">
+                            <button type="button" class="w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors
+                        hover:bg-gray-50 dark:hover:bg-gray-800"><span class="shrink-0 transition-colors text-gray-300 dark:text-gray-600">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="16" rx="2"></rect><path d="M4 11h16"></path><path d="M12 3v8"></path><path d="M8 19l-2 3"></path><path d="M18 22l-2-3"></path></svg>
+                              </span><span class="flex-1 text-sm font-medium text-gray-700 dark:text-gray-300"><span>Emali</span></span></button>
+                          </li>
+                          <li role="option" aria-selected="false">
+                            <button type="button" class="w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors
+                        hover:bg-gray-50 dark:hover:bg-gray-800"><span class="shrink-0 transition-colors text-gray-300 dark:text-gray-600">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="16" rx="2"></rect><path d="M4 11h16"></path><path d="M12 3v8"></path><path d="M8 19l-2 3"></path><path d="M18 22l-2-3"></path></svg>
+                              </span><span class="flex-1 text-sm font-medium text-gray-700 dark:text-gray-300"><span>Kibwezi</span></span></button>
+                          </li>
+                          <li role="option" aria-selected="false">
+                            <button type="button" class="w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors
+                        hover:bg-gray-50 dark:hover:bg-gray-800"><span class="shrink-0 transition-colors text-gray-300 dark:text-gray-600">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="16" rx="2"></rect><path d="M4 11h16"></path><path d="M12 3v8"></path><path d="M8 19l-2 3"></path><path d="M18 22l-2-3"></path></svg>
+                              </span><span class="flex-1 text-sm font-medium text-gray-700 dark:text-gray-300"><span>Mariakani</span></span></button>
+                          </li>
+                          <li role="option" aria-selected="false">
+                            <button type="button" class="w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors
+                        hover:bg-gray-50 dark:hover:bg-gray-800"><span class="shrink-0 transition-colors text-gray-300 dark:text-gray-600">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="16" rx="2"></rect><path d="M4 11h16"></path><path d="M12 3v8"></path><path d="M8 19l-2 3"></path><path d="M18 22l-2-3"></path></svg>
+                              </span><span class="flex-1 text-sm font-medium text-gray-700 dark:text-gray-300"><span>Miasenyi</span></span></button>
+                          </li>
+                          <li role="option" aria-selected="false">
+                            <button type="button" class="w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors
+                        hover:bg-gray-50 dark:hover:bg-gray-800"><span class="shrink-0 transition-colors text-gray-300 dark:text-gray-600">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="16" rx="2"></rect><path d="M4 11h16"></path><path d="M12 3v8"></path><path d="M8 19l-2 3"></path><path d="M18 22l-2-3"></path></svg>
+                              </span><span class="flex-1 text-sm font-medium text-gray-700 dark:text-gray-300"><span>Mombasa</span></span></button>
+                          </li>
+                          <li role="option" aria-selected="false">
+                            <button type="button" class="w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors
+                        hover:bg-gray-50 dark:hover:bg-gray-800"><span class="shrink-0 transition-colors text-gray-300 dark:text-gray-600">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="16" rx="2"></rect><path d="M4 11h16"></path><path d="M12 3v8"></path><path d="M8 19l-2 3"></path><path d="M18 22l-2-3"></path></svg>
+                              </span><span class="flex-1 text-sm font-medium text-gray-700 dark:text-gray-300"><span>Mtito Andei</span></span></button>
+                          </li>
+                          <li role="option" aria-selected="false">
+                            <button type="button" class="w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors
+                        hover:bg-gray-50 dark:hover:bg-gray-800"><span class="shrink-0 transition-colors text-gray-300 dark:text-gray-600">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="16" rx="2"></rect><path d="M4 11h16"></path><path d="M12 3v8"></path><path d="M8 19l-2 3"></path><path d="M18 22l-2-3"></path></svg>
+                              </span><span class="flex-1 text-sm font-medium text-gray-700 dark:text-gray-300"><span>Voi</span></span></button>
+                          </li>
+                          <li role="option" aria-selected="false">
+                            <button type="button" class="w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors
+                        hover:bg-gray-50 dark:hover:bg-gray-800"><span class="shrink-0 transition-colors text-gray-300 dark:text-gray-600">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="16" rx="2"></rect><path d="M4 11h16"></path><path d="M12 3v8"></path><path d="M8 19l-2 3"></path><path d="M18 22l-2-3"></path></svg>
+                              </span><span class="flex-1 text-sm font-medium text-gray-700 dark:text-gray-300"><span>Nairobi</span></span></button>
+                          </li>
+                          <li role="option" aria-selected="false">
+                            <button type="button" class="w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors
+                        hover:bg-gray-50 dark:hover:bg-gray-800"><span class="shrink-0 transition-colors text-gray-300 dark:text-gray-600">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="16" rx="2"></rect><path d="M4 11h16"></path><path d="M12 3v8"></path><path d="M8 19l-2 3"></path><path d="M18 22l-2-3"></path></svg>
+                              </span><span class="flex-1 text-sm font-medium text-gray-700 dark:text-gray-300"><span>Athi River</span></span></button>
+                          </li>
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="grid gap-4 grid-cols-1 sm:grid-cols-2">
+                    <div class="flex flex-col gap-1">
+                      <label class="text-2xs font-bold uppercase tracking-widest px-1 text-gray-600 dark:text-gray-300">Departure</label>
+                      <input min="2026-11-23" max="2027-01-22" class="bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white text-sm font-semibold rounded-xl px-3 py-2.5 border outline-none cursor-pointer transition-all
+          border-gray-200 dark:border-gray-700 focus:ring-2 focus:ring-primary/15 focus:border-primary/50" type="date" autocomplete="off">
+                      <p class="text-2xs text-gray-400 px-1">Tickets are on sale up to 60 days ahead</p>
+                    </div>
+                    <div class="relative flex flex-col gap-1">
+                      <label class="text-2xs font-bold text-gray-600 dark:text-gray-300 uppercase tracking-widest px-1 select-none">Passengers</label>
+                      <button type="button" class="flex items-center gap-2 rounded-xl px-3 py-2.5 border text-left transition-all duration-150
+          bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600"><span class="shrink-0 text-primary">
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                        </span><span class="flex-1 text-sm font-semibold text-gray-900 dark:text-white truncate">0 Passengers</span><span class="shrink-0 text-gray-400 transition-transform duration-200 ">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </span></button>
+                      <div class="absolute left-0 right-0 z-[200] mt-1 bg-white dark:bg-gray-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-gray-700 overflow-hidden transition-all duration-200 origin-top
+        opacity-0 scale-y-95 -translate-y-1 pointer-events-none" style="top: 100%;">
+                        <div class="p-3 flex flex-col gap-1">
+                          <div class="px-2 py-2 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
+                            <div class="flex items-center gap-3">
+                              <span class="w-7 flex justify-center shrink-0 text-primary">
+                                <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 320 512" class="text-xl" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M112 48a48 48 0 1 1 96 0 48 48 0 1 1 -96 0zm40 304l0 128c0 17.7-14.3 32-32 32s-32-14.3-32-32l0-223.1L59.4 304.5c-9.1 15.1-28.8 20-43.9 10.9s-20-28.8-10.9-43.9l58.3-97c17.4-28.9 48.6-46.6 82.3-46.6l29.7 0c33.7 0 64.9 17.7 82.3 46.6l58.3 97c9.1 15.1 4.2 34.8-10.9 43.9s-34.8 4.2-43.9-10.9L232 256.9 232 480c0 17.7-14.3 32-32 32s-32-14.3-32-32l0-128-16 0z"></path></svg>
+                              </span>
+                              <div class="flex-1 min-w-0">
+                                <p class="text-sm font-semibold text-gray-900 dark:text-white leading-tight">Adult</p>
+                                <p class="text-caption text-gray-400 leading-tight">18+ years</p>
+                              </div>
+                              <div class="flex items-center gap-2 shrink-0">
+                                <button type="button" data-enabled="true" class="w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold text-base transition-all
+                        disabled:border-gray-100 disabled:text-gray-300 dark:disabled:border-gray-700 dark:disabled:text-gray-600
+                        enabled:border-primary/40 enabled:text-primary enabled:hover:bg-primary/10">−</button>
+                                <span class="w-6 text-center text-sm font-bold text-gray-900 dark:text-white tabular-nums">0</span>
+                                <button type="button" class="w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold text-base transition-all
+                        disabled:border-gray-100 disabled:text-gray-300 dark:disabled:border-gray-700 dark:disabled:text-gray-600
+                        enabled:border-primary/40 enabled:text-primary enabled:hover:bg-primary/10">+</button>
+                              </div>
+                            </div>
+                          </div>
+                          <div class="px-2 py-2 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
+                            <div class="flex items-center gap-3">
+                              <span class="w-7 flex justify-center shrink-0 text-primary">
+                                <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 320 512" class="text-xl" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M160 48a48 48 0 1 1 96 0 48 48 0 1 1 -96 0zM126.5 199.3c-1 .4-1.9 .8-2.9 1.2l-8 3.5c-16.4 7.3-29 21.2-34.7 38.2l-2.6 7.8c-5.6 16.8-23.7 25.8-40.5 20.2s-25.8-23.7-20.2-40.5l2.6-7.8c11.4-34.1 36.6-61.9 69.4-76.5l8-3.5c20.8-9.2 43.3-14 66.1-14c44.6 0 84.8 26.8 101.9 67.9L281 232.7l21.4 10.7c15.8 7.9 22.2 27.1 14.3 42.9s-27.1 22.2-42.9 14.3L247 287.3c-10.3-5.2-18.4-13.8-22.8-24.5l-9.6-23-19.3 65.5 49.5 54c5.4 5.9 9.2 13 11.2 20.8l23 92.1c4.3 17.1-6.1 34.5-23.3 38.8s-34.5-6.1-38.8-23.3l-22-88.1-70.7-77.1c-14.8-16.1-20.3-38.6-14.7-59.7l16.9-63.5zM68.7 398l25-62.4c2.1 3 4.5 5.8 7 8.6l40.7 44.4-14.5 36.2c-2.4 6-6 11.5-10.6 16.1L54.6 502.6c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L68.7 398z"></path></svg>
+                              </span>
+                              <div class="flex-1 min-w-0">
+                                <p class="text-sm font-semibold text-gray-900 dark:text-white leading-tight">Teenager</p>
+                                <p class="text-caption text-gray-400 leading-tight">12 – 17 Years</p>
+                              </div>
+                              <div class="flex items-center gap-2 shrink-0">
+                                <button type="button" data-enabled="true" class="w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold text-base transition-all
+                        disabled:border-gray-100 disabled:text-gray-300 dark:disabled:border-gray-700 dark:disabled:text-gray-600
+                        enabled:border-primary/40 enabled:text-primary enabled:hover:bg-primary/10">−</button>
+                                <span class="w-6 text-center text-sm font-bold text-gray-900 dark:text-white tabular-nums">0</span>
+                                <button type="button" class="w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold text-base transition-all
+                        disabled:border-gray-100 disabled:text-gray-300 dark:disabled:border-gray-700 dark:disabled:text-gray-600
+                        enabled:border-primary/40 enabled:text-primary enabled:hover:bg-primary/10">+</button>
+                              </div>
+                            </div>
+                          </div>
+                          <div class="px-2 py-2 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
+                            <div class="flex items-center gap-3">
+                              <span class="w-7 flex justify-center shrink-0 text-primary">
+                                <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 320 512" class="text-xl" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M96 64a64 64 0 1 1 128 0A64 64 0 1 1 96 64zm48 320l0 96c0 17.7-14.3 32-32 32s-32-14.3-32-32l0-192.2L59.1 321c-9.4 15-29.2 19.4-44.1 10S-4.5 301.9 4.9 287l39.9-63.3C69.7 184 113.2 160 160 160s90.3 24 115.2 63.6L315.1 287c9.4 15 4.9 34.7-10 44.1s-34.7 4.9-44.1-10L240 287.8 240 480c0 17.7-14.3 32-32 32s-32-14.3-32-32l0-96-32 0z"></path></svg>
+                              </span>
+                              <div class="flex-1 min-w-0">
+                                <p class="text-sm font-semibold text-gray-900 dark:text-white leading-tight">Child</p>
+                                <p class="text-caption text-gray-400 leading-tight">3 - 11 Years</p>
+                              </div>
+                              <div class="flex items-center gap-2 shrink-0">
+                                <button type="button" data-enabled="true" class="w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold text-base transition-all
+                        disabled:border-gray-100 disabled:text-gray-300 dark:disabled:border-gray-700 dark:disabled:text-gray-600
+                        enabled:border-primary/40 enabled:text-primary enabled:hover:bg-primary/10">−</button>
+                                <span class="w-6 text-center text-sm font-bold text-gray-900 dark:text-white tabular-nums">0</span>
+                                <button type="button" class="w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold text-base transition-all
+                        disabled:border-gray-100 disabled:text-gray-300 dark:disabled:border-gray-700 dark:disabled:text-gray-600
+                        enabled:border-primary/40 enabled:text-primary enabled:hover:bg-primary/10">+</button>
+                              </div>
+                            </div>
+                          </div>
+                          <div class="px-2 py-2 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
+                            <div class="flex items-center gap-3">
+                              <span class="w-7 flex justify-center shrink-0 text-primary">
+                                <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 448 512" class="text-xl" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M152 88a72 72 0 1 1 144 0A72 72 0 1 1 152 88zM39.7 144.5c13-17.9 38-21.8 55.9-8.8L131.8 162c26.8 19.5 59.1 30 92.2 30s65.4-10.5 92.2-30l36.2-26.4c17.9-13 42.9-9 55.9 8.8s9 42.9-8.8 55.9l-36.2 26.4c-13.6 9.9-28.1 18.2-43.3 25l0 36.3-192 0 0-36.3c-15.2-6.7-29.7-15.1-43.3-25L48.5 200.3c-17.9-13-21.8-38-8.8-55.9zm89.8 184.8l60.6 53-26 37.2 24.3 24.3c15.6 15.6 15.6 40.9 0 56.6s-40.9 15.6-56.6 0l-48-48C70 438.6 68.1 417 79.2 401.1l50.2-71.8zm128.5 53l60.6-53 50.2 71.8c11.1 15.9 9.2 37.5-4.5 51.2l-48 48c-15.6 15.6-40.9 15.6-56.6 0s-15.6-40.9 0-56.6L284 419.4l-26-37.2z"></path></svg>
+                              </span>
+                              <div class="flex-1 min-w-0">
+                                <p class="text-sm font-semibold text-gray-900 dark:text-white leading-tight">Infant</p>
+                                <p class="text-caption text-gray-400 leading-tight">No seat unless paid for and booked as a Child.</p>
+                              </div>
+                              <div class="flex items-center gap-2 shrink-0">
+                                <button type="button" data-enabled="true" class="w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold text-base transition-all
+                        disabled:border-gray-100 disabled:text-gray-300 dark:disabled:border-gray-700 dark:disabled:text-gray-600
+                        enabled:border-primary/40 enabled:text-primary enabled:hover:bg-primary/10">−</button>
+                                <span class="w-6 text-center text-sm font-bold text-gray-900 dark:text-white tabular-nums">0</span>
+                                <button type="button" class="w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold text-base transition-all
+                        disabled:border-gray-100 disabled:text-gray-300 dark:disabled:border-gray-700 dark:disabled:text-gray-600
+                        enabled:border-primary/40 enabled:text-primary enabled:hover:bg-primary/10">+</button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="px-5 py-3 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between">
+                          <span class="text-xs text-gray-400">Passengers</span>
+                          <span class="text-sm font-bold text-primary dark:text-accent">0 Passengers</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="flex justify-end pt-2">
+                    <button type="submit" class="w-full sm:w-auto flex items-center justify-center gap-2 bg-accent hover:bg-accent-dark disabled:opacity-40 text-primary font-black px-10 py-4 rounded-2xl text-base transition-colors shadow-md"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg> Search Trips →</button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </main>
+        <div class="pb-16 lg:pb-0">
+          <footer class="bg-gray-900 dark:bg-black text-gray-400">
+            <div class="max-w-7xl mx-auto px-4 sm:px-0 sm:py-14 py-8">
+              <div class="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-10 sm:gap-10">
+                <div class="col-span-2 lg:col-span-1"><a class="inline-flex items-center gap-3 mb-4" href="index.html">
+                    <img alt="Madaraka Express" class="h-10 w-auto brightness-0 invert opacity-90" src="logo.svg">
+                    <div class="leading-tight">
+                      <p class="text-white font-bold text-base">Madaraka</p>
+                      <p class="text-accent text-xs font-semibold tracking-widest uppercase">Express</p>
+                    </div>
+                  </a><p class="text-sm leading-relaxed text-gray-500 max-w-xs">Kenya's premier passenger rail experience. Comfortable, reliable, and affordable journeys across the country.</p></div>
+                <div class="">
+                  <h3 class="text-white text-sm font-semibold uppercase tracking-wider mb-4">Book &amp; Travel</h3>
+                  <ul class="space-y-2.5">
+                    <li><a class="text-sm text-gray-500 hover:text-accent transition-colors" href="premium-booking.html">Book a Trip</a></li>
+                    <li><a class="text-sm text-gray-500 hover:text-accent transition-colors" href="premium-booking.html">One Way</a></li>
+                    <li><a class="text-sm text-gray-500 hover:text-accent transition-colors" href="manage/page.html">Manage Booking</a></li>
+                    <li><a class="text-sm text-gray-500 hover:text-accent transition-colors" href="stations.html">Stations</a></li>
+                    <li><a class="text-sm text-gray-500 hover:text-accent transition-colors" href="fares.html">Fares</a></li>
+                    <li><a class="text-sm text-gray-500 hover:text-accent transition-colors" href="index.html#gallery">Link Service</a></li>
+                    <li><a class="text-sm text-gray-500 hover:text-accent transition-colors" href="about.html#travel-classes">Travel Classes</a></li>
+                  </ul>
+                </div>
+                <div class="">
+                  <h3 class="text-white text-sm font-semibold uppercase tracking-wider mb-4">Company</h3>
+                  <ul class="space-y-2.5">
+                    <li><a class="text-sm text-gray-500 hover:text-accent transition-colors" href="about.html">About Us</a></li>
+                    <li><a href="latest news.HTML" rel="noopener noreferrer" class="text-sm text-gray-500 hover:text-accent transition-colors">News &amp; Updates</a></li>
+                    <li><a class="text-sm text-gray-500 hover:text-accent transition-colors" href="index.html#gallery">Gallery</a></li>
+                  </ul>
+                </div>
+                <div class="col-span-2 lg:col-span-1">
+                  <h3 class="text-white text-sm font-semibold uppercase tracking-wider mb-4">Support</h3>
+                  <ul class="space-y-2.5">
+                    <li><a class="text-sm text-gray-500 hover:text-accent transition-colors" href="terms.html">FAQ</a></li>
+                    <li><a href="#" rel="noopener noreferrer" class="text-sm text-gray-500 hover:text-accent transition-colors">Contact Support</a></li>
+                    <li><a class="text-sm text-gray-500 hover:text-accent transition-colors" href="terms.html">Terms of Service</a></li>
+                    <li><a href="#" rel="noopener noreferrer" class="text-sm text-gray-500 hover:text-accent transition-colors">Privacy Policy</a></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+            <div class="border-t border-white/10">
+              <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-600">
+                <p>© 2026 Kenya Railways Corporation. All rights reserved.</p>
+                <div class="flex items-center gap-5">
+                  <a href="#" rel="noopener noreferrer" class="hover:text-gray-400 transition-colors">Privacy Policy</a>
+                  <a class="hover:text-gray-400 transition-colors" href="terms.html">Terms of Service</a>
+                </div>
+              </div>
+            </div>
+          </footer>
+        </div>
+        <button type="button" aria-label="Back to top" title="Back to top" tabindex="-1" aria-hidden="true" class="fixed z-40 right-4 bottom-20 lg:right-6 lg:bottom-6 w-11 h-11 rounded-full
+        bg-primary text-white shadow-lg shadow-black/20 flex items-center justify-center
+        hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2
+        dark:focus-visible:ring-offset-gray-950 transition-all duration-200
+        opacity-0 translate-y-3 pointer-events-none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg></button>
+        <nav class="lg:hidden fixed bottom-0 inset-x-0 z-50 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-800 flex">
+          <a class="flex-1 flex flex-col items-center justify-center py-2.5 gap-0.5 text-2xs font-semibold transition-colors text-gray-400 dark:text-gray-500" href="index.html"><span class="transition-transform duration-200 ">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            </span>Home</a>
+          <a class="flex-1 flex flex-col items-center justify-center py-2.5 gap-0.5 text-2xs font-semibold transition-colors text-primary dark:text-accent" href="premium-booking.html"><span class="transition-transform duration-200 scale-110">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v2z"></path><line x1="9" y1="9" x2="9" y2="15"></line><line x1="15" y1="9" x2="15" y2="15"></line></svg>
+            </span>Book</a>
+          <a href="latest news.HTML" rel="noopener noreferrer" class="flex-1 flex flex-col items-center justify-center py-2.5 gap-0.5 text-2xs font-semibold transition-colors text-gray-400 dark:text-gray-500"><span>
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"></path><path d="M18 14h-8"></path><path d="M15 18h-5"></path><path d="M10 6h8v4h-8V6Z"></path></svg>
+            </span>News</a>
+          <a class="flex-1 flex flex-col items-center justify-center py-2.5 gap-0.5 text-2xs font-semibold transition-colors text-gray-400 dark:text-gray-500" href="login.html"><span class="transition-transform duration-200 ">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            </span>Profile</a>
+        </nav>
+      </div>
+    </div>
+    <!-- BROKEN IMAGE FALLBACK -->
+    <script>
+      document.querySelectorAll('img').forEach(function(img) {
+        img.addEventListener('error', function() {
+          this.src = 'logo.svg';
+          this.onerror = null;
+        });
+      });
+    </script>
+  </body>
+</html>
+

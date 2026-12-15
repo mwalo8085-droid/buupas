@@ -1,15 +1,28 @@
 import type {
+  AdminBooking,
+  AdminBookingListResponse,
   AuthSession,
   BookingDetail,
+  Bus,
   BusRoute,
   City,
+  Flight,
+  FlightSearchQuery,
+  FlightSearchResult,
   HotelDetail,
   HotelSearchResult,
+  HotelSummary,
   Operator,
   OtpChallenge,
   Payment,
   PaymentProvider,
   PublicUser,
+  Schedule,
+  Train,
+  TrainRoute,
+  TrainSchedule,
+  TrainStation,
+  TrainStatus,
   TripDetail,
   TripSearchResult,
 } from "@/types/api";
@@ -42,7 +55,7 @@ export function errorMessage(error: unknown, fallback = "Something went wrong. P
 type QueryValue = string | number | boolean | null | undefined;
 
 export type ApiRequestOptions = {
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   query?: Record<string, QueryValue>;
   signal?: AbortSignal;
@@ -192,6 +205,511 @@ export const busApi = {
     );
     return result.trip;
   },
+
+  async listBuses(filters: {
+    query?: string;
+    operatorId?: string;
+    status?: string;
+    busType?: string;
+    sortBy?: string;
+    sortDir?: string;
+    signal?: AbortSignal;
+  }): Promise<Bus[]> {
+    const result = await apiRequest<{ buses: Bus[] }>("/buses", {
+      query: {
+        query: filters.query,
+        operatorId: filters.operatorId,
+        status: filters.status,
+        busType: filters.busType,
+        sortBy: filters.sortBy,
+        sortDir: filters.sortDir,
+      },
+      signal: filters.signal,
+    });
+    return result.buses;
+  },
+
+  async getBus(id: string, signal?: AbortSignal): Promise<Bus> {
+    const result = await apiRequest<{ bus: Bus }>(`/buses/${encodeURIComponent(id)}`, {
+      signal,
+    });
+    return result.bus;
+  },
+
+  async createBus(input: {
+    registrationNumber: string;
+    name: string;
+    operatorId: string;
+    model?: string;
+    busType?: string;
+    seatCapacity?: number;
+    amenities?: string[];
+    status?: string;
+  }): Promise<Bus> {
+    const result = await apiRequest<{ bus: Bus }>("/buses", {
+      method: "POST",
+      body: input,
+    });
+    return result.bus;
+  },
+
+  async updateBus(
+    id: string,
+    input: {
+      name?: string;
+      operatorId?: string;
+      model?: string;
+      busType?: string;
+      seatCapacity?: number;
+      amenities?: string[];
+      status?: string;
+    },
+    signal?: AbortSignal,
+  ): Promise<Bus> {
+    const result = await apiRequest<{ bus: Bus }>(
+      `/buses/${encodeURIComponent(id)}`,
+      { method: "PUT", body: input, signal },
+    );
+    return result.bus;
+  },
+
+  async deleteBus(id: string): Promise<void> {
+    await apiRequest<void>(`/buses/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+  },
+
+  async listOperators(filters: {
+    query?: string;
+    status?: string;
+    sortBy?: string;
+    sortDir?: string;
+    signal?: AbortSignal;
+  }): Promise<Operator[]> {
+    const result = await apiRequest<{ operators: Operator[] }>("/operators", {
+      query: {
+        query: filters.query,
+        status: filters.status,
+        sortBy: filters.sortBy,
+        sortDir: filters.sortDir,
+      },
+      signal: filters.signal,
+    });
+    return result.operators;
+  },
+
+  async getOperator(id: string, signal?: AbortSignal): Promise<Operator> {
+    const result = await apiRequest<{ operator: Operator }>(
+      `/operators/${encodeURIComponent(id)}`,
+      { signal },
+    );
+    return result.operator;
+  },
+
+  async createOperator(input: {
+    name: string;
+    slug: string;
+    rating?: number;
+    email?: string;
+    phone?: string;
+    address?: string;
+    contactPerson?: string;
+    registrationNumber?: string;
+    logoUrl?: string;
+    status?: string;
+  }): Promise<Operator> {
+    const result = await apiRequest<{ operator: Operator }>("/operators", {
+      method: "POST",
+      body: input,
+    });
+    return result.operator;
+  },
+
+  async updateOperator(
+    id: string,
+    input: {
+      name?: string;
+      rating?: number;
+      email?: string | null;
+      phone?: string | null;
+      address?: string | null;
+      contactPerson?: string | null;
+      registrationNumber?: string | null;
+      logoUrl?: string | null;
+      status?: string;
+    },
+    signal?: AbortSignal,
+  ): Promise<Operator> {
+    const result = await apiRequest<{ operator: Operator }>(
+      `/operators/${encodeURIComponent(id)}`,
+      { method: "PUT", body: input, signal },
+    );
+    return result.operator;
+  },
+
+  async deleteOperator(id: string): Promise<void> {
+    await apiRequest<void>(`/operators/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+  },
+};
+
+export const scheduleApi = {
+  async listSchedules(filters: {
+    query?: string;
+    routeId?: string;
+    operatorId?: string;
+    busId?: string;
+    status?: string;
+    sortBy?: string;
+    sortDir?: string;
+    signal?: AbortSignal;
+  }): Promise<Schedule[]> {
+    const result = await apiRequest<{ schedules: Schedule[] }>("/schedules", {
+      query: {
+        query: filters.query,
+        routeId: filters.routeId,
+        operatorId: filters.operatorId,
+        busId: filters.busId,
+        status: filters.status,
+        sortBy: filters.sortBy,
+        sortDir: filters.sortDir,
+      },
+      signal: filters.signal,
+    });
+    return result.schedules;
+  },
+
+  async getSchedule(id: string, signal?: AbortSignal): Promise<Schedule> {
+    const result = await apiRequest<{ schedule: Schedule }>(
+      `/schedules/${encodeURIComponent(id)}`,
+      { signal },
+    );
+    return result.schedule;
+  },
+
+  async createSchedule(input: {
+    routeId: string;
+    operatorId: string;
+    departTime: string;
+    durationMin?: number;
+    priceCents?: number;
+    currency?: string;
+    busClass?: string;
+    totalSeats?: number;
+    amenities?: string[];
+    busId?: string;
+    status?: string;
+  }): Promise<Schedule> {
+    const result = await apiRequest<{ schedule: Schedule }>("/schedules", {
+      method: "POST",
+      body: input,
+    });
+    return result.schedule;
+  },
+
+  async updateSchedule(
+    id: string,
+    input: {
+      routeId?: string;
+      operatorId?: string;
+      departTime?: string;
+      durationMin?: number | null;
+      priceCents?: number | null;
+      currency?: string | null;
+      busClass?: string | null;
+      totalSeats?: number | null;
+      amenities?: string[] | null;
+      busId?: string | null;
+      status?: string;
+    },
+    signal?: AbortSignal,
+  ): Promise<Schedule> {
+    const result = await apiRequest<{ schedule: Schedule }>(
+      `/schedules/${encodeURIComponent(id)}`,
+      { method: "PUT", body: input, signal },
+    );
+    return result.schedule;
+  },
+
+  async deleteSchedule(id: string): Promise<void> {
+    await apiRequest<void>(`/schedules/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+  },
+};
+
+export const trainApi = {
+  async listStations(signal?: AbortSignal): Promise<TrainStation[]> {
+    const result = await apiRequest<{ stations: TrainStation[] }>("/trains/stations", {
+      signal,
+    });
+    return result.stations;
+  },
+
+  async getStation(id: string, signal?: AbortSignal): Promise<TrainStation> {
+    const result = await apiRequest<{ station: TrainStation }>(
+      `/trains/stations/${encodeURIComponent(id)}`,
+      { signal },
+    );
+    return result.station;
+  },
+
+  async createStation(input: {
+    code: string;
+    name: string;
+    fullName: string;
+    status?: string;
+  }, signal?: AbortSignal): Promise<TrainStation> {
+    const result = await apiRequest<{ station: TrainStation }>("/trains/stations", {
+      method: "POST",
+      body: input,
+      signal,
+    });
+    return result.station;
+  },
+
+  async updateStation(
+    id: string,
+    input: { name?: string; fullName?: string; status?: string },
+    signal?: AbortSignal,
+  ): Promise<TrainStation> {
+    const result = await apiRequest<{ station: TrainStation }>(
+      `/trains/stations/${encodeURIComponent(id)}`,
+      { method: "PUT", body: input, signal },
+    );
+    return result.station;
+  },
+
+  async deleteStation(id: string, signal?: AbortSignal): Promise<void> {
+    await apiRequest<void>(`/trains/stations/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      signal,
+    });
+  },
+
+  async listRoutes(signal?: AbortSignal): Promise<TrainRoute[]> {
+    const result = await apiRequest<{ routes: TrainRoute[] }>("/trains/routes", {
+      signal,
+    });
+    return result.routes;
+  },
+
+  async getRoute(id: string, signal?: AbortSignal): Promise<TrainRoute> {
+    const result = await apiRequest<{ route: TrainRoute }>(
+      `/trains/routes/${encodeURIComponent(id)}`,
+      { signal },
+    );
+    return result.route;
+  },
+
+  async createRoute(input: {
+    originStationId: string;
+    destinationStationId: string;
+    distanceKm?: number;
+    durationMin?: number;
+    basePriceCents?: number;
+    currency?: string;
+    status?: string;
+  }, signal?: AbortSignal): Promise<TrainRoute> {
+    const result = await apiRequest<{ route: TrainRoute }>("/trains/routes", {
+      method: "POST",
+      body: input,
+      signal,
+    });
+    return result.route;
+  },
+
+  async updateRoute(
+    id: string,
+    input: {
+      originStationId?: string;
+      destinationStationId?: string;
+      distanceKm?: number | null;
+      durationMin?: number;
+      basePriceCents?: number | null;
+      currency?: string | null;
+      status?: string;
+    },
+    signal?: AbortSignal,
+  ): Promise<TrainRoute> {
+    const result = await apiRequest<{ route: TrainRoute }>(
+      `/trains/routes/${encodeURIComponent(id)}`,
+      { method: "PUT", body: input, signal },
+    );
+    return result.route;
+  },
+
+  async deleteRoute(id: string, signal?: AbortSignal): Promise<void> {
+    await apiRequest<void>(`/trains/routes/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      signal,
+    });
+  },
+
+  async listTrains(signal?: AbortSignal): Promise<Train[]> {
+    const result = await apiRequest<{ trains: Train[] }>("/trains/trains", {
+      signal,
+    });
+    return result.trains;
+  },
+
+  async getTrain(id: string, signal?: AbortSignal): Promise<Train> {
+    const result = await apiRequest<{ train: Train }>(
+      `/trains/trains/${encodeURIComponent(id)}`,
+      { signal },
+    );
+    return result.train;
+  },
+
+  async createTrain(input: {
+    trainNumber: string;
+    name: string;
+    operatorId: string;
+    trainType?: string;
+    seatCapacity?: number;
+    amenities?: string[];
+    status?: string;
+  }, signal?: AbortSignal): Promise<Train> {
+    const result = await apiRequest<{ train: Train }>("/trains/trains", {
+      method: "POST",
+      body: input,
+      signal,
+    });
+    return result.train;
+  },
+
+  async updateTrain(
+    id: string,
+    input: {
+      name?: string;
+      operatorId?: string;
+      trainType?: string | null;
+      seatCapacity?: number | null;
+      amenities?: string[] | null;
+      status?: string;
+    },
+    signal?: AbortSignal,
+  ): Promise<Train> {
+    const result = await apiRequest<{ train: Train }>(
+      `/trains/trains/${encodeURIComponent(id)}`,
+      { method: "PUT", body: input, signal },
+    );
+    return result.train;
+  },
+
+  async deleteTrain(id: string, signal?: AbortSignal): Promise<void> {
+    await apiRequest<void>(`/trains/trains/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      signal,
+    });
+  },
+
+  async listSchedules(filters: {
+    query?: string;
+    routeId?: string;
+    operatorId?: string;
+    trainId?: string;
+    status?: string;
+    sortBy?: string;
+    sortDir?: string;
+    signal?: AbortSignal;
+  }): Promise<TrainSchedule[]> {
+    const result = await apiRequest<{ schedules: TrainSchedule[] }>("/trains/schedules", {
+      query: {
+        query: filters.query,
+        routeId: filters.routeId,
+        operatorId: filters.operatorId,
+        trainId: filters.trainId,
+        status: filters.status,
+        sortBy: filters.sortBy,
+        sortDir: filters.sortDir,
+      },
+      signal: filters.signal,
+    });
+    return result.schedules;
+  },
+
+  async getSchedule(id: string, signal?: AbortSignal): Promise<TrainSchedule> {
+    const result = await apiRequest<{ schedule: TrainSchedule }>(
+      `/trains/schedules/${encodeURIComponent(id)}`,
+      { signal },
+    );
+    return result.schedule;
+  },
+
+  async createSchedule(input: {
+    routeId: string;
+    operatorId: string;
+    departTime: string;
+    arrivalTime: string;
+    durationMin?: number;
+    priceCents?: number;
+    currency?: string;
+    trainClass?: string;
+    totalSeats?: number;
+    amenities?: string[];
+    trainId?: string;
+    status?: string;
+  }, signal?: AbortSignal): Promise<TrainSchedule> {
+    const result = await apiRequest<{ schedule: TrainSchedule }>("/trains/schedules", {
+      method: "POST",
+      body: input,
+      signal,
+    });
+    return result.schedule;
+  },
+
+  async updateSchedule(
+    id: string,
+    input: {
+      routeId?: string;
+      operatorId?: string;
+      trainId?: string | null;
+      departTime?: string;
+      arrivalTime?: string;
+      durationMin?: number | null;
+      priceCents?: number | null;
+      currency?: string | null;
+      trainClass?: string | null;
+      totalSeats?: number | null;
+      amenities?: string[] | null;
+      status?: string;
+    },
+    signal?: AbortSignal,
+  ): Promise<TrainSchedule> {
+    const result = await apiRequest<{ schedule: TrainSchedule }>(
+      `/trains/schedules/${encodeURIComponent(id)}`,
+      { method: "PUT", body: input, signal },
+    );
+    return result.schedule;
+  },
+
+  async deleteSchedule(id: string, signal?: AbortSignal): Promise<void> {
+    await apiRequest<void>(`/trains/schedules/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      signal,
+    });
+  },
+};
+
+export const flightApi = {
+  async search(
+    input: FlightSearchQuery,
+    signal?: AbortSignal,
+  ): Promise<FlightSearchResult> {
+    return apiRequest<FlightSearchResult>("/flights", {
+      query: {
+        from: input.from,
+        to: input.to,
+        departDate: input.departDate,
+        returnDate: input.returnDate,
+        travellers: input.travellers,
+        cabinClass: input.cabinClass,
+      },
+      signal,
+    });
+  },
 };
 
 export const hotelApi = {
@@ -222,6 +740,24 @@ export const hotelApi = {
         children: stay.children,
       },
       signal,
+    });
+    return result.hotel;
+  },
+
+  async createHotel(input: {
+    name: string;
+    slug?: string;
+    cityId: string;
+    address: string;
+    description: string;
+    starRating: number;
+    guestRating?: number;
+    image: string;
+    amenities?: string[];
+  }): Promise<HotelSummary> {
+    const result = await apiRequest<{ hotel: HotelSummary }>("/hotels", {
+      method: "POST",
+      body: input,
     });
     return result.hotel;
   },
@@ -288,6 +824,63 @@ export const bookingApi = {
   },
 };
 
+export const adminBookingApi = {
+  async list(filters: {
+    query?: string;
+    status?: string;
+    paymentStatus?: string;
+    routeId?: string;
+    operatorId?: string;
+    travelDate?: string;
+    sortBy?: string;
+    sortDir?: string;
+    page?: number;
+    pageSize?: number;
+    signal?: AbortSignal;
+  }): Promise<AdminBookingListResponse> {
+    const result = await apiRequest<AdminBookingListResponse>("/admin/bookings", {
+      query: {
+        query: filters.query,
+        status: filters.status,
+        paymentStatus: filters.paymentStatus,
+        routeId: filters.routeId,
+        operatorId: filters.operatorId,
+        travelDate: filters.travelDate,
+        sortBy: filters.sortBy,
+        sortDir: filters.sortDir,
+        page: filters.page,
+        pageSize: filters.pageSize,
+      },
+      signal: filters.signal,
+    });
+    return result;
+  },
+
+  async get(reference: string, signal?: AbortSignal): Promise<AdminBooking> {
+    const result = await apiRequest<{ booking: AdminBooking }>(
+      `/admin/bookings/${encodeURIComponent(reference)}`,
+      { signal },
+    );
+    return result.booking;
+  },
+
+  async cancel(reference: string, signal?: AbortSignal): Promise<AdminBooking> {
+    const result = await apiRequest<{ booking: AdminBooking }>(
+      `/admin/bookings/${encodeURIComponent(reference)}/cancel`,
+      { method: "POST", signal },
+    );
+    return result.booking;
+  },
+
+  async confirm(reference: string, signal?: AbortSignal): Promise<AdminBooking> {
+    const result = await apiRequest<{ booking: AdminBooking }>(
+      `/admin/bookings/${encodeURIComponent(reference)}/confirm`,
+      { method: "POST", signal },
+    );
+    return result.booking;
+  },
+};
+
 export const paymentApi = {
   async create(input: {
     bookingReference: string;
@@ -314,3 +907,5 @@ export const paymentApi = {
     return result.payment;
   },
 };
+
+

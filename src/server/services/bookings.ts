@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { all, isoFromNow, newId, nowIso, one, run, transaction } from "../db";
+import { all, isoFromNow, newId, nowIso, one, run, transaction, type SqlValue } from "../db";
 import { badRequest, conflict, notFound } from "../http";
 import { tripInstants } from "../time";
 import {
@@ -484,6 +484,430 @@ function buildBookingDetail(booking: BookingRow): BookingDetail {
   }));
 
   return detail;
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Admin booking domain                                                      */
+/* -------------------------------------------------------------------------- */
+
+export type AdminBookingFilters = {
+  query?: string;
+  status?: string;
+  paymentStatus?: string;
+  routeId?: string;
+  operatorId?: string;
+  travelDate?: string;
+  sortBy?: "reference" | "contactName" | "status" | "createdAt" | "totalCents";
+  sortDir?: "asc" | "desc";
+  page?: number;
+  pageSize?: number;
+};
+
+type AdminBookingRow = {
+  id: string;
+  reference: string;
+  user_id: string;
+  product_type: "bus" | "hotel";
+  status: "pending" | "confirmed" | "cancelled" | "expired";
+  currency: string;
+  total_cents: number;
+  contact_name: string;
+  contact_phone: string;
+  contact_email: string | null;
+  notes: string | null;
+  expires_at: string | null;
+  confirmed_at: string | null;
+  cancelled_at: string | null;
+  created_at: string;
+  updated_at: string;
+  payment_status: string | null;
+  latest_payment_created_at: string | null;
+  travel_date: string | null;
+  route_id: string | null;
+  route_name: string | null;
+  operator_id: string | null;
+  operator_name: string | null;
+};
+
+function toAdminBooking(row: AdminBookingRow): {
+  id: string;
+  reference: string;
+  userId: string;
+  productType: string;
+  status: string;
+  currency: string;
+  totalCents: number;
+  contactName: string;
+  contactPhone: string;
+  contactEmail: string | null;
+  notes: string | null;
+  expiresAt: string | null;
+  confirmedAt: string | null;
+  cancelledAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  paymentStatus: string | null;
+  latestPaymentCreatedAt: string | null;
+  travelDate: string | null;
+  routeId: string | null;
+  routeName: string | null;
+  operatorId: string | null;
+  operatorName: string | null;
+} {
+  return {
+    id: row.id,
+    reference: row.reference,
+    userId: row.user_id,
+    productType: row.product_type,
+    status: row.status,
+    currency: row.currency,
+    totalCents: row.total_cents,
+    contactName: row.contact_name,
+    contactPhone: row.contact_phone,
+    contactEmail: row.contact_email,
+    notes: row.notes,
+    expiresAt: row.expires_at,
+    confirmedAt: row.confirmed_at,
+    cancelledAt: row.cancelled_at,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    paymentStatus: row.payment_status,
+    latestPaymentCreatedAt: row.latest_payment_created_at,
+    travelDate: row.travel_date,
+    routeId: row.route_id,
+    routeName: row.route_name,
+    operatorId: row.operator_id,
+    operatorName: row.operator_name,
+  };
+}
+
+export function listAdminBookings(filters: AdminBookingFilters = {}): {
+  bookings: {
+    id: string;
+    reference: string;
+    userId: string;
+    productType: string;
+    status: string;
+    currency: string;
+    totalCents: number;
+    contactName: string;
+    contactPhone: string;
+    contactEmail: string | null;
+    notes: string | null;
+    expiresAt: string | null;
+    confirmedAt: string | null;
+    cancelledAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+    paymentStatus: string | null;
+    latestPaymentCreatedAt: string | null;
+    travelDate: string | null;
+    routeId: string | null;
+    routeName: string | null;
+    operatorId: string | null;
+    operatorName: string | null;
+  }[];
+  total: number;
+  page: number;
+  pageSize: number;
+} {
+  const conditions: string[] = [];
+  const params: SqlValue[] = [];
+
+  if (filters.query) {
+    const like = `%${filters.query.toLowerCase()}%`;
+    conditions.push(
+      `LOWER(b.reference) LIKE ? OR LOWER(b.contact_name) LIKE ? OR LOWER(b.contact_phone) LIKE ? OR LOWER(b.contact_email) LIKE ?`,
+    );
+    params.push(like, like, like, like);
+  }
+  if (filters.status) {
+    conditions.push("b.status = ?");
+    params.push(filters.status);
+  }
+  if (filters.paymentStatus) {
+    conditions.push("bp.status = ?");
+    params.push(filters.paymentStatus);
+  }
+  if (filters.routeId) {
+    conditions.push("bs.schedule_id IN (SELECT id FROM schedules WHERE route_id = ?)");
+    params.push(filters.routeId);
+  }
+  if (filters.operatorId) {
+    conditions.push("bs.schedule_id IN (SELECT id FROM schedules WHERE operator_id = ?)");
+    params.push(filters.operatorId);
+  }
+  if (filters.travelDate) {
+    conditions.push("bs.travel_date = ?");
+    params.push(filters.travelDate);
+  }
+
+  const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+
+  const sortColumn =
+    filters.sortBy === "contactName"
+      ? "b.contact_name"
+      : filters.sortBy === "status"
+        ? "b.status"
+        : filters.sortBy === "totalCents"
+          ? "b.total_cents"
+          : filters.sortBy === "createdAt"
+            ? "b.created_at"
+            : "b.reference";
+  const sortDir = filters.sortDir === "desc" ? "DESC" : "ASC";
+
+  const page = Math.max(1, filters.page ?? 1);
+  const pageSize = Math.max(1, Math.min(100, filters.pageSize ?? 25));
+  const offset = (page - 1) * pageSize;
+
+  const countRow = one<{ count: string }>(
+    `SELECT COUNT(DISTINCT b.id) AS count FROM bookings b
+     LEFT JOIN booking_seats bs ON bs.booking_id = b.id
+     LEFT JOIN payments bp ON bp.booking_id = b.id AND bp.created_at = (
+       SELECT MAX(created_at) FROM payments WHERE booking_id = b.id
+     )
+     ${where}`,
+    ...params,
+  );
+  const total = Number(countRow?.count ?? 0);
+
+  const rows = all<AdminBookingRow>(
+    `SELECT b.id, b.reference, b.user_id, b.product_type, b.status, b.currency,
+            b.total_cents, b.contact_name, b.contact_phone, b.contact_email, b.notes,
+            b.expires_at, b.confirmed_at, b.cancelled_at, b.created_at, b.updated_at,
+            bp.status AS payment_status,
+            bp.created_at AS latest_payment_created_at,
+            bs.travel_date,
+            sch.route_id,
+            rt.origin_city_id || ' → ' || rt.destination_city_id AS route_name,
+            sch.operator_id,
+            o.name AS operator_name
+     FROM bookings b
+     LEFT JOIN booking_seats bs ON bs.booking_id = b.id
+     LEFT JOIN schedules sch ON sch.id = bs.schedule_id
+     LEFT JOIN routes rt ON rt.id = sch.route_id
+     LEFT JOIN operators o ON o.id = sch.operator_id
+     LEFT JOIN payments bp ON bp.booking_id = b.id AND bp.created_at = (
+       SELECT MAX(created_at) FROM payments WHERE booking_id = b.id
+     )
+     ${where}
+     GROUP BY b.id
+     ORDER BY ${sortColumn} ${sortDir}
+     LIMIT ? OFFSET ?`,
+    ...params,
+    pageSize,
+    offset,
+  );
+
+  return {
+    bookings: rows.map(toAdminBooking),
+    total,
+    page,
+    pageSize,
+  };
+}
+
+export function getAdminBooking(reference: string): {
+  id: string;
+  reference: string;
+  userId: string;
+  productType: string;
+  status: string;
+  currency: string;
+  totalCents: number;
+  contactName: string;
+  contactPhone: string;
+  contactEmail: string | null;
+  notes: string | null;
+  expiresAt: string | null;
+  confirmedAt: string | null;
+  cancelledAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  paymentStatus: string | null;
+  latestPaymentCreatedAt: string | null;
+  travelDate: string | null;
+  routeId: string | null;
+  routeName: string | null;
+  operatorId: string | null;
+  operatorName: string | null;
+} | undefined {
+  const row = one<AdminBookingRow>(
+    `SELECT b.id, b.reference, b.user_id, b.product_type, b.status, b.currency,
+            b.total_cents, b.contact_name, b.contact_phone, b.contact_email, b.notes,
+            b.expires_at, b.confirmed_at, b.cancelled_at, b.created_at, b.updated_at,
+            bp.status AS payment_status,
+            bs.travel_date,
+            sch.route_id,
+            rt.origin_city_id || ' → ' || rt.destination_city_id AS route_name,
+            sch.operator_id,
+            o.name AS operator_name
+     FROM bookings b
+     LEFT JOIN booking_seats bs ON bs.booking_id = b.id
+     LEFT JOIN schedules sch ON sch.id = bs.schedule_id
+     LEFT JOIN routes rt ON rt.id = sch.route_id
+     LEFT JOIN operators o ON o.id = sch.operator_id
+     LEFT JOIN payments bp ON bp.booking_id = b.id AND bp.created_at = (
+       SELECT MAX(created_at) FROM payments WHERE booking_id = b.id
+     )
+     WHERE b.reference = ?`,
+    reference.toUpperCase(),
+  );
+  if (!row) return undefined;
+  return toAdminBooking(row);
+}
+
+export function cancelAdminBooking(reference: string): {
+  id: string;
+  reference: string;
+  userId: string;
+  productType: string;
+  status: string;
+  currency: string;
+  totalCents: number;
+  contactName: string;
+  contactPhone: string;
+  contactEmail: string | null;
+  notes: string | null;
+  expiresAt: string | null;
+  confirmedAt: string | null;
+  cancelledAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  paymentStatus: string | null;
+} {
+  const booking = ownedBookingForAdmin(reference);
+
+  if (booking.status === "cancelled") {
+    return toAdminBookingSummary(booking);
+  }
+  if (booking.status === "expired") {
+    throw conflict("booking_expired", "This booking has expired and cannot be cancelled.");
+  }
+
+  const now = nowIso();
+  transaction(() => {
+    run(
+      "UPDATE bookings SET status = 'cancelled', cancelled_at = ?, updated_at = ? WHERE id = ?",
+      now,
+      now,
+      booking.id,
+    );
+    run("DELETE FROM booking_seats WHERE booking_id = ?", booking.id);
+    run(
+      "UPDATE payments SET status = 'refunded', completed_at = ? WHERE booking_id = ? AND status = 'succeeded'",
+      now,
+      booking.id,
+    );
+    run(
+      "UPDATE payments SET status = 'failed', failure_reason = ?, completed_at = ? WHERE booking_id = ? AND status = 'pending'",
+      "Booking was cancelled by administrator.",
+      now,
+      booking.id,
+    );
+  });
+
+  const updated = ownedBookingForAdmin(reference);
+  return toAdminBookingSummary(updated);
+}
+
+export function confirmAdminBooking(reference: string): {
+  id: string;
+  reference: string;
+  userId: string;
+  productType: string;
+  status: string;
+  currency: string;
+  totalCents: number;
+  contactName: string;
+  contactPhone: string;
+  contactEmail: string | null;
+  notes: string | null;
+  expiresAt: string | null;
+  confirmedAt: string | null;
+  cancelledAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  paymentStatus: string | null;
+} {
+  const booking = ownedBookingForAdmin(reference);
+
+  if (booking.status === "confirmed") {
+    return toAdminBookingSummary(booking);
+  }
+  if (booking.status === "cancelled" || booking.status === "expired") {
+    throw conflict("booking_not_payable", `This booking is ${booking.status} and cannot be confirmed.`);
+  }
+
+  const now = nowIso();
+  transaction(() => {
+    run(
+      "UPDATE bookings SET status = 'confirmed', confirmed_at = ?, expires_at = NULL, updated_at = ? WHERE id = ?",
+      now,
+      now,
+      booking.id,
+    );
+    run(
+      "UPDATE payments SET status = 'succeeded', provider_ref = COALESCE(provider_ref, 'whatsapp'), completed_at = ? WHERE booking_id = ? AND status = 'pending'",
+      now,
+      booking.id,
+    );
+  });
+
+  const updated = ownedBookingForAdmin(reference);
+  return toAdminBookingSummary(updated);
+}
+
+function ownedBookingForAdmin(reference: string): BookingRow {
+  const booking = getBookingRow(reference);
+  if (!booking) throw notFound("Booking not found.");
+  return booking;
+}
+
+function toAdminBookingSummary(
+  booking: BookingRow,
+): {
+  id: string;
+  reference: string;
+  userId: string;
+  productType: string;
+  status: string;
+  currency: string;
+  totalCents: number;
+  contactName: string;
+  contactPhone: string;
+  contactEmail: string | null;
+  notes: string | null;
+  expiresAt: string | null;
+  confirmedAt: string | null;
+  cancelledAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  paymentStatus: string | null;
+} {
+  const latestPayment = one<{ status: string | null }>(
+    "SELECT status FROM payments WHERE booking_id = ? ORDER BY created_at DESC LIMIT 1",
+    booking.id,
+  );
+  return {
+    id: booking.id,
+    reference: booking.reference,
+    userId: booking.user_id,
+    productType: booking.product_type,
+    status: booking.status,
+    currency: booking.currency,
+    totalCents: booking.total_cents,
+    contactName: booking.contact_name,
+    contactPhone: booking.contact_phone,
+    contactEmail: booking.contact_email,
+    notes: booking.notes,
+    expiresAt: booking.expires_at,
+    confirmedAt: booking.confirmed_at,
+    cancelledAt: booking.cancelled_at,
+    createdAt: booking.created_at,
+    updatedAt: booking.updated_at,
+    paymentStatus: latestPayment?.status ?? null,
+  };
 }
 
 export { BUS_HOLD_MS, HOTEL_HOLD_MS };

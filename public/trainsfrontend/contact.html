@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en" style="background-color: #ffffff !important; color: #333333 !important; color-scheme: light !important; forced-color-adjust: none !important;">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contact Us - Kenya Railways</title>
+    <link rel="icon" href="logo.svg">
+    <meta name="color-scheme" content="light"> <!-- FORCES LIGHT MODE -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <link rel="stylesheet" href="styles/contact.css">
+
+    <style>
+    /* FORCE WHITE / LIGHT MODE - OVERRIDES EVERYTHING */
+    html, body {
+        color-scheme: light !important;
+        background-color: #ffffff !important;
+        color: #333333 !important;
+        forced-color-adjust: none !important;
+    }
+    .navbar, .page-header, .contact-main, .footer-bottom, .footer,
+    .contact-details, .contact-form-wrap,
+    .detail-item, .icon-circle, .detail-text h3, .detail-text p,
+    .form-group label, .form-group input, .form-group textarea,
+    .btn-submit, .social-links-contact a, .btn-header,
+    * {
+        color-scheme: light !important;
+        color: #333333 !important;
+        forced-color-adjust: none !important;
+    }
+    .navbar, .page-header, .contact-main, .footer-bottom, .footer {
+        background-color: #ffffff !important;
+    }
+    .navbar, .page-header, .contact-main, .footer-bottom, .footer,
+    .contact-details, .contact-form-wrap,
+    .detail-item, .icon-circle, .detail-text h3, .detail-text p,
+    .form-group label, .form-group input, .form-group textarea,
+    .btn-submit, .social-links-contact a, .btn-header {
+        color-scheme: light !important;
+        background-color: #ffffff !important;
+        color: #333333 !important;
+        forced-color-adjust: none !important;
+    }
+    .page-header { background-color: #ffffff !important; }
+    .contact-main { background-color: #ffffff !important; }
+    .footer-bottom { background-color: #ffffff !important; }
+    .navbar { background-color: #ffffff !important; }
+    .footer { background-color: #ffffff !important; }
+    </style>
+    <link rel="stylesheet" href="styles/design-system.css">
+</head>
+<body style="background-color: #ffffff !important; color: #333333 !important; color-scheme: light !important; forced-color-adjust: none !important;">
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <div class="container nav-content">
+            <div class="logo">
+                <img src="logo.svg" alt="Madaraka Express">
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html">Book a Train</a></li>
+                <li><a href="#">Stations</a></li>
+                <li><a href="#">About Us</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- HEADER BAR (Red) -->
+    <header class="page-header">
+        <div class="container header-content">
+            <h1>Contact Us</h1>
+            <a href="index.html" class="btn-header">Book a Train</a>
+        </div>
+    </header>
+
+    <!-- MAIN CONTACT SECTION (White Background with lots of space) -->
+    <main class="contact-main">
+        <div class="container contact-grid">
+            
+            <!-- Left Column: Details -->
+            <div class="contact-details">
+                <h2>Contact us</h2>
+                
+                <div class="detail-item">
+                    <div class="icon-circle"><i class="fas fa-home"></i></div>
+                    <div class="detail-text">
+                        <h3>Address</h3>
+                        <p>WORKSHOPS ROAD OFF<br>HAILLE SELASSIE AVENUE<br>OPPOSITE TECHNICAL<br>UNIVERSITY OF KENYA</p>
+                    </div>
+                </div>
+
+                <div class="detail-item">
+                    <div class="icon-circle"><i class="fas fa-phone-alt"></i></div>
+                    <div class="detail-text">
+                        <h3>Telephone / Mobiles</h3>
+                        <p>0709907000, 0709907555</p>
+                    </div>
+                </div>
+
+                <div class="detail-item">
+                    <div class="icon-circle"><i class="far fa-envelope"></i></div>
+                    <div class="detail-text">
+                        <h3>Email</h3>
+                        <p>INFO@KRC.CO.KE,<br>METICKETS@KRC.CO.KE</p>
+                    </div>
+                </div>
+
+                <div class="social-links-contact">
+                    <a href="#"><i class="fab fa-linkedin-in"></i></a>
+                    <a href="#"><i class="fab fa-twitter"></i></a>
+                    <a href="#"><i class="fab fa-facebook-f"></i></a>
+                </div>
+            </div>
+
+            <!-- Right Column: Form -->
+            <div class="contact-form-wrap">
+                <h2>Send us a Message</h2>
+                <form id="contactForm">
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>YOUR NAME</label>
+                            <input type="text" required>
+                        </div>
+                        <div class="form-group">
+                            <label>YOUR EMAIL</label>
+                            <input type="email" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>MOBILE</label>
+                            <input type="text">
+                        </div>
+                        <div class="form-group">
+                            <label>CATEGORY</label>
+                            <div class="select-wrapper">
+                                <select>
+                                    <option>Enquiry</option>
+                                    <option>Complaint</option>
+                                    <option>Feedback</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>YOUR MESSAGE</label>
+                        <textarea placeholder="write message here" required></textarea>
+                    </div>
+
+                    <button type="submit" class="btn-submit">SEND MESSAGE</button>
+                </form>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <div class="container footer-grid">
+            
+            <div class="footer-col">
+                <h4>About Kenya Railways</h4>
+                <p>The Standard Gauge Railway (SGR) is a flagship project by the Government of Kenya as a transport component aimed at delivering Vision 2030 making Kenya a middle income country by 2030... more</p>
+            </div>
+            
+            <div class="footer-col">
+                <h4>Connect with us</h4>
+                <div class="footer-contact-item">
+                    <i class="fas fa-phone-alt"></i>
+                    <p>0709 388 887 - Madaraka Express Passenger Service inquiries, complaints, lost & found.</p>
+                </div>
+                <div class="footer-contact-item">
+                    <i class="fas fa-phone-alt"></i>
+                    <p>0709 907 000, 0709 907 555 - Kenya Railways Headquarters customer care.</p>
+                </div>
+                <div class="footer-contact-item">
+                    <i class="far fa-envelope"></i>
+                    <p>info@krc.co.ke</p>
+                </div>
+            </div>
+            
+            <div class="footer-col">
+                <h4>Discover</h4>
+                <ul class="footer-links-grid">
+                    <li><a href="#">Book a Train</a></li>
+                    <li><a href="#">About us</a></li>
+                    <li><a href="#">How it works</a></li>
+                    <li><a href="#">Benefits</a></li>
+                    <li><a href="#">Payments</a></li>
+                    <li><a href="#">FAQs</a></li>
+                    <li><a href="#">Contact</a></li>
+                    <li><a href="#">Privacy</a></li>
+                    <li><a href="#">Our Fleet</a></li>
+                    <li><a href="#">Terms</a></li>
+                </ul>
+            </div>
+            
+        </div>
+        
+        <div class="footer-bottom">
+            <div class="container footer-bottom-content">
+                <img src="logo.svg" alt="Kenya Railways Logo">
+                <p>© 2026 Kenya Railways</p>
+                <div class="footer-socials">
+                    <a href="#"><i class="fab fa-twitter"></i></a>
+                    <a href="#"><i class="fab fa-facebook-f"></i></a>
+                    <a href="#"><i class="fab fa-linkedin-in"></i></a>
+                    <button class="back-to-top" onclick="scrollToTop()"><i class="fas fa-arrow-up"></i></button>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JAVASCRIPT -->
+    <script>
+        document.getElementById('contactForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            alert('Thank you! Your message has been sent successfully.');
+            this.reset(); 
+        });
+
+        function scrollToTop() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+
+    <!-- BROKEN IMAGE FALLBACK -->
+    <script>
+      document.querySelectorAll('img').forEach(function(img) {
+        img.addEventListener('error', function() {
+          this.src = 'logo.svg';
+          this.onerror = null;
+        });
+      });
+    </script>
+</body>
+</html>

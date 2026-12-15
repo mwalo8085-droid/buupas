@@ -1,0 +1,1068 @@
+<!doctype html>
+<html lang="en"><head><title>Madaraka Express - Travel Kenya - Online Booking</title>
+    <link rel="icon" href="logo.svg">
+    <link rel="stylesheet" href="styles/about.css">
+</head><body class="sp-e1">
+
+
+        
+<style>.panel {background: #f9f9f9;}</style>
+    <div id="page-wrapper" class="sp-e2">
+    <style type="text/css">
+/* Modal container */
+/* Blur effect */
+.blur-effect {
+    filter: blur(5px);
+}
+
+.overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(2px);
+    z-index: 500; /* Below the container-slider */
+    display: none; /* Hidden by default */
+}
+
+.overlay.active {
+    display: block; /* Show overlay */
+}
+
+/* Modal container */
+.modal {
+    filter: none;
+    position: fixed;
+    z-index: 1000;
+    left: 50%;
+    top: 40%;
+    width: 90%; /* Use percentage for responsive width */
+    height: auto; /* Auto height to fit content */
+    min-block-size: min-content;
+    transform: translate(-50%, -50%);
+    background-color: #FFFFFF; /* White background */
+    display: none; /* Hidden by default */
+    border-radius: 6px;
+    box-shadow: 0px 4px 4px rgba(0, 0, 0, 0.1); 
+    overflow: hidden;
+    padding: 20px; /* Add padding for content spacing */
+}
+
+@media (min-width: 990px) {
+    .modal {
+        max-width: 654px;
+    }
+   
+}
+
+/* Frame 36 */
+.frame-36 {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 24px;
+    width: 100%;
+    background: #FFFFFF;
+    border-radius: 6px;
+}
+
+/* Title in Frame 36 */
+.title-frame-36 {
+    font-family: 'Manrope', sans-serif;
+    font-weight: 200;
+    font-size: 28px;
+    line-height: 38px;
+    color: #000000;
+    text-align: left;
+    width: 100%;
+}
+
+/* Frame 65 */
+.frame-65 {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    width: 100%;
+}
+
+/* Frame 28 */
+.frame-28 {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-end;
+    padding: 0;
+    width: 100%;
+    height: auto;
+    background: #F2F2F2;
+}
+
+/* Frame 31 */
+.frame-31 {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 0;
+    width: 100%;
+}
+
+/* Frame 29 */
+.frame-29 {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    padding: 5px 24px;
+    gap: 10px;
+    width: 100%;
+    height: 50px;
+    background: #FFFFFF;
+}
+
+/* Cancel a Booking text */
+.cancel-booking-text {
+    width: 100%;
+    font-family: 'Averta', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    line-height: 17px;
+    color: #FF5624;
+}
+
+/* Frame 30 */
+.frame-30 {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    padding: 0;
+    gap: 10px;
+    width: 100%;
+    height: 3px;
+    background: #FF5624;
+}
+
+/* Frame 31 (second occurrence) */
+.frame-31-second {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 0;
+    width: 100%;
+    background: #EBEBEB;
+}
+
+/* Reschedule a Booking text */
+.reschedule-booking-text {
+    width: 100%;
+    font-family: 'Averta', sans-serif;
+    font-weight: 400;
+    font-size: 14px;
+    line-height: 17px;
+    color: #000;
+}
+
+/* Frame 30 (second occurrence) */
+.frame-30-second {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    padding: 0;
+    gap: 10px;
+    width: 100%;
+    height: 3px;
+    background: #EBEBEB;
+}
+
+/* Rectangle 342 */
+.rectangle-342 {
+    width: 100%;
+    height: 3px;
+    background: #EBEBEB;
+}
+
+/* Frame 30 (third occurrence) */
+.frame-30-third {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    padding: 0;
+    gap: 10px;
+    width: 100%;
+    height: 3px;
+}
+
+/* Rectangle 342 (second occurrence) */
+.rectangle-342-second {
+    width: 100%;
+    height: 3px;
+    background: #EBEBEB;
+}
+
+/* Send a new message text */
+.send-new-message-text {
+    width: 100%;
+    font-family: 'Manrope', sans-serif;
+    font-weight: 400;
+    font-size: 14px;
+    line-height: 19px;
+    color: #484848;
+}
+
+/* Frame 66 */
+.frame-66 {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 10px 0;
+    gap: 16px;
+    width: 100%; /* Full width */
+    background: #FFFFFF;
+}
+
+/* Title and field_short in Frame 66 */
+.title-field-short {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    width: 100%; /* Full width */
+    height: auto;
+}
+
+/* Select countries text */
+.select-countries-text {
+    width: 100%;
+    font-family: 'Manrope', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    color: #282828;
+}
+
+/* Dropdown placeholder */
+.dropdown-placeholder {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 10px 16px;
+    gap: 16px;
+    width: 100%; /* Full width */
+    border: 1px solid #ECECEC;
+    border-radius: 6px;
+}
+
+/* Select countries text (inside dropdown) */
+.select-countries-text-inside {
+    width: 100%;
+    font-family: 'Manrope', sans-serif;
+    font-weight: 400;
+    font-size: 14px;
+    color: #6C7175;
+    opacity: 0.4;
+}
+
+/* Title and field_short (second occurrence) */
+.title-field-short-second {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    width: 100%;
+    height: auto;
+}
+
+/* Select countries text (second occurrence) */
+.select-countries-text-second {
+    width: 100%;
+    font-family: 'Manrope', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    color: #282828;
+}
+
+/* Dropdown placeholder (second occurrence) */
+.dropdown-placeholder-second {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    padding: 10px 16px;
+    gap: 16px;
+    width: 100%;
+    border: 1px solid #ECECEC;
+    border-radius: 6px;
+}
+
+/* Select countries text (inside dropdown) (second occurrence) */
+.select-countries-text-inside-second {
+    width: 100%;
+    font-family: 'Manrope', sans-serif;
+    font-weight: 400;
+    font-size: 14px;
+    color: #6C7175;
+    opacity: 0.4;
+}
+
+/* Action buttons container in Frame 66 */
+.action-buttons-frame-66 {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%; /* Full width */
+    background: #FFFFFF;
+}
+
+/* Save button */
+.save-button {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 10px;
+    flex: 1;
+    background: #882430;
+    border-radius: 43px;
+    color: #FFFFFF;
+    font-family: 'Manrope', sans-serif;
+    font-weight: 600;
+    font-size: 16px;
+    line-height: 22px;
+    text-align: center;
+    cursor: pointer;
+    margin-right: 8px;
+}
+
+/* Cancel button */
+.cancel-button {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 10px;
+    flex: 1;
+    border: 2px solid #882430;
+    border-radius: 43px;
+    color: #882430;
+    font-family: 'Manrope', sans-serif;
+    font-weight: 600;
+    font-size: 16px;
+    line-height: 22px;
+    text-align: center;
+    cursor: pointer;
+    margin-left: 8px;
+}
+
+/* Close icon */
+.close-icon {
+    position: absolute;
+    width: 36px;
+    height: 33.89px;
+    top: 24px;
+    right: 24px;
+    background: #FFFFFF;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+/* Menu icon */
+.menu-icon {
+    position: absolute;
+    width: 23.31px;
+    height: 23.31px;
+    top: 24px;
+    right: 60px;
+    transform: rotate(-45deg); /* Adjusted to match icon rotation */
+}
+
+/* Add icon */
+.add-icon {
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    top: 30px;
+    right: 60px;
+    transform: rotate(45deg); /* Adjusted to match icon rotation */
+}
+
+/* Unique tab styles for manage booking */
+.manage-booking-tabs {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    margin-bottom: 20px; /* Add some spacing below the tabs */
+}
+
+.manage-booking-tab {
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    display: inline-block;
+    width: 50%; /* Make sure tabs are of equal width */
+    text-align: center; /* Center text within each tab */
+    transition: border-bottom 0.3s ease;
+    font-family: 'Averta', sans-serif;
+    font-weight: 400;
+    font-size: 14px;
+    line-height: 17px;
+    color: #AAAAAA;
+}
+
+.manage-booking-tab.active {
+    border-bottom: 2px solid #FF5624;
+    color: #FF5624;
+    font-weight: 600;
+}
+
+.manage-booking-tab-pane {
+    display: none;
+}
+
+.manage-booking-tab-pane.active {
+    display: block;
+}
+/* Manage booking tab content */
+.manage-booking-tab-content {
+    width: 100%; /* Ensure full width of the dialog */
+}
+/* Media query for responsiveness */
+@media (max-width: 600px) {
+    .modal {
+        width: 95%; /* Increase width percentage for smaller screens */
+        padding: 10px; /* Adjust padding */
+    }
+
+    .title-frame-36 {
+        font-size: 22px; /* Smaller font size for titles */
+        line-height: 30px;
+    }
+
+    .save-button,
+    .cancel-button {
+        font-size: 14px; /* Smaller font size for buttons */
+        padding: 8px;
+    }
+}
+
+.message-container {
+    margin-top: 10px;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.success-message {
+    color: green; /* Green for success */
+}
+
+.error-message {
+    color: red; /* Red for error */
+}
+
+.otp-modal {
+    position: fixed;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+.otp-frame-36 {
+    background-color: white;
+    padding: 20px;
+    border-radius: 8px;
+    width: 100%;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.otp-title-frame-36 {
+    font-size: 20px;
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+
+.otp-instruction, .otp-input-container, .otp-action-buttons {
+    margin-bottom: 20px;
+}
+
+.otp-input {
+    width: 100%;
+    padding: 10px;
+    font-size: 16px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+
+.otp-cancel-button, .otp-save-button {
+    padding: 10px 20px;
+    border-radius: 4px;
+    text-align: center;
+    cursor: pointer;
+}
+
+.otp-cancel-button {
+    background-color: #f5f5f5;
+    color: #333;
+}
+
+.otp-save-button {
+    background-color: #d64541;
+    color: white;
+}
+
+.modal-backdrop{
+    z-index: 900 !important;
+    display: none;
+}
+
+.modal-value {
+    font-weight: 600;
+    font-size: 14px;
+}
+
+/* .modal-label {
+    text-align: center;
+} */
+
+.f-info-section{
+    background-color: #FAFAFA;
+}
+
+._pr-20{
+    padding-right: 20px;
+}
+
+.wh-btn {
+    background: #fff !important;
+}
+
+
+.icon-box.style11, .icon-box.style12 {
+    display: block !important;
+}
+
+._pl-10{
+    padding-left: 10px;
+}
+
+._pt-10{
+    padding-top: 10px;
+}
+
+
+</style>
+
+<style>
+       
+
+   
+        .top-bg {
+            background-color: #FAFAFA;
+            padding-top: 20px;
+        }
+        .col-borders{
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid #c1bcbc;
+            width: 100%;
+        }
+        .info-section {
+            margin-bottom: 10px;
+        }
+
+        .scl-header {
+            border-bottom: 1px solid #e5e5e5;
+        }
+        .scl-header, .scl-footer {
+            background-color: #f8f8f8;
+        }
+
+        .menu-bar a {
+            color: black;
+            font-weight: bold;
+            margin-left: 15px;
+        }
+
+       
+
+    </style>
+    
+<header id="header" class="navbar-static-top sp-e3">
+    <div class="main-header sp-e4">
+        <a href="#mobile-menu-01" class="mobile-menu-toggle sp-e5">
+            Mobile Menu Toggle
+        </a>
+
+        <div class="container sp-e6">
+            <h1 class="logo navbar-brand sp-e7">
+                <a href="index.html" title="Buupass - home" class="sp-e8">
+                    <img src="logo.svg" alt="Kenya Railways" class="sp-e9">
+                </a>
+            </h1>
+            <nav id="main-menu" role="navigation" class="sp-e10">
+                <ul class="menu menu-bar sp-e11">
+                    <li class="sp-e12">
+                        <a href="index.html" class="sp-e13">Book a Train</a>
+                    </li>
+                    <li class="sp-e14">
+                        <a href="stations.html" class="sp-e15">Stations</a>
+                    </li>
+                    <li class="active sp-e16">
+                        <a href="about.html" class="sp-e17">About Us</a>
+                    </li>
+                    
+                </ul>
+            </nav>
+        </div>
+
+        <nav id="mobile-menu-01" class="mobile-menu collapse sp-e18">
+            <ul id="mobile-primary-menu" class="menu sp-e19">
+                <li class="sp-e20">
+                    <a href="index.html" class="sp-e21">Book a Train</a>
+                </li>
+                <li class="sp-e20">
+                    <a href="stations.html" class="sp-e22">Stations</a>
+                </li>
+                <li class="active sp-e20">
+                    <a href="about.html" class="sp-e23">About Us</a>
+                </li>
+                <li class="sp-e20">
+                    <a href="contact.html" class="sp-e24">Contact</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+</header>
+<div class="overlay sp-e25"></div>
+<div class="modal sp-e26" id="bookingModal" style="display:none;">
+    
+    <div class="frame-36 sp-e27">
+        
+        <div class="title-frame-36 sp-e28">Manage Premium booking</div>
+
+        
+        <div class="manage-booking-tabs sp-e29">
+            
+            <div class="manage-booking-tab active sp-e30" id="cancelTab">
+                <div class="frame-31 sp-e31">
+                    <div class="frame-29 sp-e32">
+                        <div class="sp-e33">Cancel a Booking</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="manage-booking-tab sp-e34" id="rescheduleTab">
+                <div class="frame-31-second sp-e35">
+                    <div class="frame-29 sp-e36">
+                        <div class="sp-e37">Reschedule a Booking</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        
+        <div class="manage-booking-tab-content sp-e38">
+            
+            <div class="manage-booking-tab-pane active sp-e38" id="cancelContent">
+                <div class="frame-66 sp-e39">
+                    <div class="title-field-short sp-e40">
+                        <p class="sp-e41">Ticket cancellation is subjected to a 30% penalty fee of the amount paid.</p>
+                    </div>
+                    <div class="title-field-short sp-e40">
+                        <label for="ticket-number" class="select-countries-text sp-e42">Enter your booking id </label>
+                        <input type="text" id="ticket-number" class="dropdown-placeholder sp-e43" placeholder="BTC......" autocomplete="off">
+                    </div>
+                    
+                    <div class="message-container sp-e44" id="cancelMessage"></div>
+                    <div class="action-buttons-frame-66 sp-e45">
+                        <div id="cancelBookingButton" class="cancel-button sp-e46">Cancel</div>
+                        <div id="continueCancelButton" class="save-button sp-e47">Continue</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="manage-booking-tab-pane sp-e48" id="rescheduleContent">
+                <div class="frame-66 sp-e39">
+                    <div class="title-field-short sp-e40">
+                        <p class="sp-e41">Ticket rescheduling will incur a 10% penalty fee of the amount paid.</p>
+                    </div>
+                    <div class="title-field-short sp-e40">
+                        <label for="reschedule-ticket-number" class="select-countries-text sp-e42">Enter your booking id</label>
+                        <input type="text" id="reschedule-ticket-number" class="dropdown-placeholder sp-e43" placeholder="BTC......" autocomplete="off">
+                    </div>
+                    <div class="message-container sp-e44" id="rescheduleMessage"></div>
+                    <div class="action-buttons-frame-66 sp-e45">
+                        <div id="cancelRescheduleButton" class="cancel-button sp-e46">Cancel</div>
+                        <div id="continueRescheduleButton" class="save-button sp-e47">Continue</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="close-icon sp-e49" id="close-icon"></div>
+</div>
+
+<div class="modal sp-e26" id="otpModal" style="display:none;">
+    <div class="frame-36 sp-e27">
+        
+        <div class="title-frame-36 sp-e28">Enter OTP</div>
+        
+        
+        <div class="instruction sp-e38">
+            We have sent an OTP code to your Phone number and email.
+        </div>
+
+        
+        <div class="input-container sp-e38">
+            <label for="otp-input" class="otp-label sp-e50">Enter OTP Code</label>
+            <input type="text" id="otp-input" class="otp-input sp-e51" placeholder="Enter code" autocomplete="off">
+                
+                
+        </div>
+
+        
+        <div class="action-buttons-frame-66 action-buttons sp-e45">
+            <div id="otpCancel" class="cancel-button sp-e46">Cancel</div>
+            <div id="otpContinue" class="save-button sp-e47">Continue</div>
+        </div>
+    </div>
+    
+    <div class="close-icon otp-close-icon sp-e49" id="otpCloseIcon"></div>
+</div>
+
+<div class="modal sp-e26" id="confirmCancelModal" style="display:none;">
+    <div class="sp-e38">
+        
+        <div class="scl-header sp-e52">
+            <h3 class="title-frame-36 sp-e53">Cancel Booking</h3>
+        </div>
+        
+        
+        <div class="frame-66 sp-e39">
+        <div class="instruction sp-e38">
+        </div>
+                    <p class="highlight ticket-number sp-e41">Ticket number: <span id="ticketNumber" class="sp-e54">BTC99246806</span></p>
+                <div class="col-borders sp-e55">
+                    <div class="row info-section sp-e56">
+                        <div class="col-md-4 _mtb top-bg sp-e57">
+                            <span class="modal-label sp-e58">Travel Date</span>
+                            <div class="modal-value sp-e59" id="travelDate">19 Jun 2024</div>
+                        </div>
+                        <div class="col-md-4 _mtb top-bg sp-e57">
+                            <span class="modal-label sp-e58">Booked by:</span>
+                            <div class="modal-value sp-e59" id="bookedBy">James Kibet</div>
+                        </div>
+                        <div class="col-md-4 _mtb top-bg sp-e57">
+                            <span class="modal-label sp-e58">Booking Status</span>
+                            <div class="modal-value highlight sp-e59" id="bookingStatus">Active</div>
+                        </div>
+                    </div>
+                    <div class="row info-section sp-e56">
+                        <div class="col-md-4 sp-e60">
+                            <span class="modal-label sp-e58">Pickup Station</span>
+                            <div class="modal-value sp-e59" id="pickupStation">Nairobi Terminus</div>
+                        </div>
+                        <div class="col-md-4 sp-e60">
+                            <span class="modal-label sp-e58">Drop-Off Points</span>
+                            <div class="modal-value sp-e59" id="dropOffPoints">Mombasa Terminus</div>
+                        </div>
+                        <div class="col-md-4 sp-e60">
+                            <span class="modal-label sp-e58">Reference:</span>
+                            <div class="modal-value sp-e59" id="bookedOn">2349672940</div>
+                        </div>
+                    </div>
+                </div>
+        </div>
+
+        
+        <div class="action-buttons-frame-66 action-buttons sp-e45">
+            <div id="otpCancel" class="cancel-button sp-e46">Cancel</div>
+             
+            <div id="confirmContinue" class="save-button sp-e47">Continue</div>
+        </div>
+    </div>
+    
+    <div class="close-icon otp-close-icon sp-e49" id="otpCloseIcon"></div>
+</div>
+
+   
+   <div id="waitListModal" class="modal sp-e26" role="dialog">
+          <div class="modal-dialog modal-dialog-center sp-e61">
+            
+            <div class="modal-content black_color sp-e62">
+              <div class="modal-header sp-e63">
+                
+                <h4 class="modal-title sp-e64">Join waiting list</h4>
+              </div>
+              <div class="modal-body sp-e65">
+                <div class="row sp-e66">
+                    <form method="post" inert="" class="sp-e38">
+                    <div class="col-md-6 sp-e60">
+                        <div class="title-field-short sp-e40">
+                            <label for="reschedule-ticket-number" class="select-countries-text sp-e67">Enter your mobile number</label>
+                            <input type="text" id="reschedule-ticket-number" class="dropdown-placeholder sp-e43" placeholder="Mobile number" required="" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="col-md-6 sp-e60">
+                        <div class="title-field-short sp-e40">
+                            <label for="reschedule-ticket-number" class="select-countries-text sp-e67">Enter your email address</label>
+                            <input type="text" id="reschedule-ticket-number" class="dropdown-placeholder sp-e43" placeholder="Email address" required="" autocomplete="off">
+                        </div>
+                    </div>
+                </form></div>
+              
+              </div>
+              <div class="modal-footer sp-e68">
+                <div class="row _pr-20 sp-e69">
+                    <div class="col-md-2 sp-e70">
+                        <button type="button" id="cancelWaiting" class="cancel-button wh-btn sp-e71">Close</button>
+                    </div>
+                    <div class="col-md-2 pull-right sp-e72">
+                            <button type="submit" id="confirmWaiting" class="save-button sp-e73">Confirm</button>
+                    </div>
+                </div>
+              </div>
+              
+            </div>
+
+          </div>
+        </div>
+
+
+
+
+
+
+        
+        <div class="page-title-container style1 sp-e74">
+            <div class="container sp-e75">
+                <div class="page-title pull-left sp-e76">
+                    <h2 class="entry-title sp-e77">About Us</h2>
+                </div>
+                <a href="index.html" class="btn-medium signupbtn sp-e78">Book a Train</a>            </div>
+        </div>
+		
+        
+        <section id="content" class="sp-e79">
+            <div class="container sp-e80">
+                <div id="main" class="sp-e81">
+                
+                
+                    <div class="image-style style1 large-block sp-e82" style="margin-bottom:20px;">
+                        <ul class="image-block column-3 pull-left clearfix sp-e83">
+                            <li class="sp-e84"><a href="#" class="middle-block middle-block-auto-height sp-e85" style="position: relative; height: 80px;"><img class="middle-item sp-e86" src="https://images.unsplash.com/photo-1541427468627-a89a96e5ca1d?q=80&w=120&auto=format&fit=crop" alt="" style="position: absolute; top: 50%; margin-top: -40px; left: 50%; margin-left: -60px;" width="120" height="80"></a></li>
+                            <li class="sp-e87"><a href="#" class="middle-block middle-block-auto-height sp-e85" style="position: relative; height: 80px;"><img class="middle-item sp-e88" src="https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?q=80&w=120&auto=format&fit=crop" alt="" style="position: absolute; top: 50%; margin-top: -40px; left: 50%; margin-left: -60px;" width="120" height="80"></a></li>
+                            <li class="sp-e87"><a href="#" class="middle-block middle-block-auto-height sp-e85" style="position: relative; height: 80px;"><img class="middle-item sp-e89" src="https://images.unsplash.com/photo-1474487548417-781cb71495f3?q=80&w=120&auto=format&fit=crop" alt="" style="position: absolute; top: 50%; margin-top: -40px; left: 50%; margin-left: -60px;" width="120" height="80"></a></li>
+                            <li class="sp-e84"><a href="#" class="middle-block middle-block-auto-height sp-e85" style="position: relative; height: 80px;"><img class="middle-item sp-e90" src="https://images.unsplash.com/photo-1557223562-6c77ef16210f?q=80&w=107&auto=format&fit=crop" alt="" style="position: absolute; top: 50%; margin-top: -40px; left: 50%; margin-left: -53.5px;" width="107" height="80"></a></li>
+                            <li class="sp-e87"><a href="#" class="middle-block middle-block-auto-height sp-e85" style="position: relative; height: 80px;"><img class="middle-item sp-e91" src="https://images.unsplash.com/photo-1496147940308-7597068dc3f0?q=80&w=117&auto=format&fit=crop" alt="" style="position: absolute; top: 50%; margin-top: -40px; left: 50%; margin-left: -58.5px;" width="117" height="80"></a></li>
+                            <li class="sp-e87"><a href="#" class="middle-block middle-block-auto-height sp-e85" style="position: relative; height: 80px;"><img class="middle-item sp-e89" src="https://images.unsplash.com/photo-1516026672322-bc52d61a55d5?q=80&w=120&auto=format&fit=crop" alt="" style="position: absolute; top: 50%; margin-top: -40px; left: 50%; margin-left: -60px;" width="120" height="80"></a></li>
+                            <li class="sp-e84"><a href="#" class="middle-block middle-block-auto-height sp-e85" style="position: relative; height: 80px;"><img class="middle-item sp-e86" src="https://images.unsplash.com/photo-1473445361085-b9a07f55608b?q=80&w=120&auto=format&fit=crop" alt="" style="position: absolute; top: 50%; margin-top: -40px; left: 50%; margin-left: -60px;" width="120" height="80"></a></li>
+                            <li class="sp-e87"><a href="#" class="middle-block middle-block-auto-height sp-e85" style="position: relative; height: 80px;"><img class="middle-item sp-e89" src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?q=80&w=120&auto=format&fit=crop" alt="" style="position: absolute; top: 50%; margin-top: -40px; left: 50%; margin-left: -60px;" width="120" height="80"></a></li>
+                            <li class="sp-e87"><a href="#" class="middle-block middle-block-auto-height sp-e85" style="position: relative; height: 80px;"><img class="middle-item sp-e89" src="https://images.unsplash.com/photo-1532105956626-9569c03602f6?q=80&w=120&auto=format&fit=crop" alt="" style="position: absolute; top: 50%; margin-top: -40px; left: 50%; margin-left: -60px;" width="120" height="80"></a></li>
+                        </ul>
+
+                        <h1 class="title sp-e92">About Madaraka Express - By Kenya Railways Corporation</h1>
+                        
+                        <p class="sp-e93"><b class="sp-e94">Kenya Railways</b> is a State Corporation established by an Act of Parliament (Cap 397) of the Laws of Kenya, and commenced operations on January 20, 1978. The mandates of the Corporation are:</p>
+
+
+
+                        <p class="sp-e95">1. Provide skills and technology for the railway sector</p>
+<p class="sp-e95">2. Provide efficient and effective railway services</p>
+<p class="sp-e95">3. Leverage our assets to grow business</p>
+<p class="sp-e95">4. Promotion, facilitation and participation in national and metropolitan railway network development<br class="sp-e96"></p>
+
+
+<p class="sp-e97">In keeping with its mandate, Kenya Railways is committed to providing the country with safe, reliable and efficient railway transport services. The railways master plan sets out to transform the national railway network through the rolling out of the mass commuter rail system for the country's metropolis and the construction of the Standard Gauge Railway (SGR) network.</p>
+                        <div class="clearfix sp-e98"></div>
+                    </div>
+                    <hr class="sp-e99">
+                    
+                    
+                    <div class="large-block sp-e100">
+                        <div class="row large-block sp-e101">
+                            <div class="col-md-6 sp-e102">
+                                <h2 class="sp-e103">Our Core Values</h2>
+                                <div class="toggle-container box sp-e104" id="accordion1">
+                                    <div class="panel style1 sp-e105">
+                                        <h4 class="panel-title sp-e106">
+                                            <a href="#customer_focus" class="sp-e107">Customer Focus</a>
+                                        </h4>
+                                        <div class="panel-collapse collapse in sp-e108" id="customer_focus">
+                                            <div class="panel-content sp-e109">
+                                                <p class="sp-e110">We are committed to achieving the highest levels of customer satisfaction through continuous improvement of our services</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="panel style1 sp-e111">
+                                        <h4 class="panel-title sp-e106">
+                                            <a class="collapsed sp-e112" href="#integrity_teamwork">Integrity &amp; Teamwork</a>
+                                        </h4>
+                                        <div class="panel-collapse collapse sp-e113" id="integrity_teamwork">
+                                            <div class="panel-content sp-e114">
+                                                <p class="sp-e115">We are guided by probity and highest business ethics in carrying out our business. We operate as a team and fully subscribe to the principles of teamwork as a key attribute to achieving our objectives.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="panel style1 sp-e116">
+                                        <h4 class="panel-title sp-e106">
+                                            <a class="collapsed sp-e112" href="#professionalism">Professionalism</a>
+                                        </h4>
+                                        <div class="panel-collapse collapse sp-e113" id="professionalism">
+                                            <div class="panel-content sp-e114">
+                                                <p class="sp-e115">We adhere to impeccable professional and personal standards while conducting the affairs of the Corporation. The Corporation’s services shall be offered in a professional manner and with expertise that ensures high quality.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6 sp-e117">
+                                <h2 class="sp-e103">Know More About Us</h2>
+                                <div class="toggle-container box sp-e118" id="accordion2">
+                                    <div class="panel style1 sp-e119">
+                                        <h4 class="panel-title sp-e106">
+                                            <a href="#vision" class="sp-e107">Our Vision</a>
+                                        </h4>
+                                        <div class="panel-collapse collapse in sp-e120" id="vision">
+                                            <div class="panel-content sp-e121">
+                                                <p class="sp-e122">To be a provider of world class
+
+rail services.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="panel style1 sp-e111">
+                                        <h4 class="panel-title sp-e106">
+                                            <a class="collapsed sp-e112" href="#mission">Our Mission</a>
+                                        </h4>
+                                        <div class="panel-collapse collapse sp-e113" id="mission">
+                                            <div class="panel-content sp-e114">
+                                                <p class="sp-e115">To develop an integrated rail network and provide
+efficient and safe rail services.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="panel style1 sp-e116">
+                                        <h4 class="panel-title sp-e106">
+                                            <a class="collapsed sp-e112" href="#mandate">Our Mandate</a>
+                                        </h4>
+                                        <div class="panel-collapse collapse sp-e113" id="mandate">
+                                            <div class="panel-content sp-e114">
+                                                <ul class="sp-e19">
+                                                    <li class="sp-e123">Provide skills and technology for the railway sector</li>
+                                                    <li class="sp-e123">Provide efficient and effective railway services</li>
+                                                    <li class="sp-e123">Leverage our assets to grow business</li>
+                                                    <li class="sp-e123">Promotion, facilitation and participation in national and metropolitan railway network development</li>
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    
+                    
+                    
+                    
+                </div> 
+            </div>
+        </section>
+        
+        
+        
+        
+		
+   <footer id="footer" class="sp-e124">
+            <div class="footer-wrapper sp-e125">
+                <div class="container sp-e126">
+                    <div class="row sp-e127">
+                        <div class="col-xs-12 col-sm-6 col-md-3 col-lg-3 sp-e128">
+                            <h2 class="sp-e129">About Kenya Railways</h2>
+ <p class="sp-e130">The Standard Gauge Railway (SGR) is a flagship project by the Government of Kenya as a transport component aimed at delivering Vision 2030 making Kenya a middle income country by 2030... <a href="about.html" class="sp-e131">more</a></p>
+                        </div>
+                        <div class="col-xs-12 col-sm-6 col-md-3 col-lg-3 sp-e132">
+                            <h2 class="sp-e129">Connect with us</h2>
+                            <address class="contact-details sp-e133">
+                                <span class="contact-phone sp-e134"><i class="soap-icon-phone sp-e135"></i> <a href="#" class="contact-email sp-e136" style="font-size: 12px;">0709 388 887 - Madaraka
+Express Passenger Service inquiries, complaints, lost &amp; found.</a></span>
+                                <br class="sp-e137">
+                                <span class="contact-phone sp-e134"><i class="soap-icon-phone sp-e135"></i> <a href="#" class="contact-email sp-e136" style="font-size: 12px;">0709 907 000 , 0709 907 555 - Kenya Railways
+
+Headquarters customer care.</a></span>
+                                <br class="sp-e137">
+
+                                <span class="contact-phone sp-e134"><i class="soap-icon-message sp-e138"></i>
+                                <a href="#" class="contact-email sp-e136" style="font-size: 12px;">info@krc.co.ke</a><br class="sp-e134">
+                                </span>
+                            </address>
+                        </div>
+                        <div class="col-xs-12 col-sm-6 col-md-3 col-lg-3 sp-e139">
+                            <h2 class="sp-e129">Discover</h2>
+                            <ul class="discover triangle hover row sp-e140">
+                                <li class="col-xs-6 sp-e141"><a href="index.html" class="sp-e142">Book a Train</a></li>
+                                <li class="col-xs-6 sp-e141"><a href="about.html" class="sp-e142">About us</a></li>
+                                <li class="col-xs-6 sp-e141"><a href="about.html#howitworks" class="sp-e142">How it works</a></li>
+                                <li class="col-xs-6 sp-e141"><a href="about.html#benefits" class="sp-e142">Benefits</a></li>
+                                <li class="col-xs-6 sp-e141"><a href="payments.html#payments" class="sp-e142">Payments</a></li>
+                                
+                            </ul>
+                        </div>
+                        <div class="col-xs-12 col-sm-6 col-md-3 col-lg-3 mbt sp-e139">
+                            <h2 class="hidden-mobile sp-e129">&nbsp;</h2>
+                            <ul class="discover triangle hover row sp-e140">
+                                <li class="col-xs-6 sp-e141"><a href="contact.html" class="sp-e142">Contact</a></li>
+                                <li class="col-xs-6 sp-e141"><a href="about.html#fleet" class="sp-e142">Our Fleet</a></li>
+                                <li class="col-xs-6 sp-e141"><a href="terms.html#faqs" class="sp-e142">FAQs</a></li>
+                                <li class="col-xs-6 sp-e141"><a href="terms.html" class="sp-e142">Terms</a></li>
+                                <li class="col-xs-6 sp-e141"><a href="terms.html" class="sp-e142">Privacy</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="bottom sp-e143">
+                <div class="container sp-e144">
+                    <div class="logo pull-left sp-e145">
+                        <a href="index.html" title="Kenya Railways" class="sp-e146">
+                            <img src="logo.svg" alt="Kenya Railways logo" class="sp-e147">
+                        </a>
+                    </div>
+                    <div class="pull-right hidden-mobile sp-e148">
+                        <a id="back-to-top" href="#" class="animated bounce sp-e149" style="animation-duration: 1s; visibility: visible;"><i class="soap-icon-longarrow-up circle sp-e150"></i></a>
+                    </div>
+
+
+                            <ul class="social-icons pull-right mt-15 clearfix sp-e151">
+<li class="twitter sp-e152"><a title="" href="#" class="sp-e153"><i class="soap-icon-twitter sp-e154"></i></a></li>
+                                
+ <li class="facebook sp-e152"><a title="" href="#" class="sp-e153"><i class="soap-icon-facebook sp-e155"></i></a></li>
+<li class="youtube sp-e152"><a title="" href="#" class="sp-e153"><i class="soap-icon-youtube sp-e156"></i></a></li>
+                            </ul>
+                    <div class="copyright pull-right sp-e157">
+                        <p class="sp-e158">© 2026 Kenya Railways</p>
+                        <br class="sp-e159"><br class="sp-e159"><br class="sp-e159">
+                    </div>
+                </div>
+            </div>
+        </footer>
+    </div>
+    <!-- BROKEN IMAGE FALLBACK -->
+    <script>
+      document.querySelectorAll('img').forEach(function(img) {
+        img.addEventListener('error', function() {
+          this.src = 'logo.svg';
+          this.onerror = null;
+        });
+      });
+    </script>
+</body></html>

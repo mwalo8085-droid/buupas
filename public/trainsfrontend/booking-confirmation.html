@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Booking Confirmed - Madaraka Express</title>
+    <link rel="icon" href="logo.svg">
+    <link rel="stylesheet" href="styles/premium-booking.css">
+    <link rel="stylesheet" href="styles/design-system.css">
+    <script src="scripts/script.js"></script>
+    <style>
+      .confirmation-container { max-width: 600px; margin: 0 auto; text-align: center; }
+      .confirmation-card { background: #ffffff; border-radius: 16px; padding: 40px 32px; border: 1px solid #e5e7e5; }
+      .success-icon {
+        width: 64px; height: 64px; border-radius: 50%;
+        background: #dcfce7; color: #15803d; display: flex;
+        align-items: center; justify-content: center;
+        font-size: 32px; margin: 0 auto 24px;
+      }
+      .confirmation-title { font-size: 1.875rem; font-weight: 800; color: #111827; margin-bottom: 8px; }
+      .confirmation-subtitle { color: #6B7280; margin-bottom: 32px; }
+      .ticket-card {
+        background: #f3f4f6; border-radius: 12px; padding: 24px;
+        margin-bottom: 32px; text-align: left;
+      }
+      .ticket-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+      .ticket-ref {
+        font-size: 0.875rem; font-weight: 700; color: #8B1E26;
+        font-family: monospace; background: #ffffff; padding: 4px 8px; border-radius: 4px;
+      }
+      .ticket-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #e5e7e5; }
+      .ticket-row:last-child { border-bottom: none; }
+      .ticket-label { color: #6B7280; font-size: 0.875rem; }
+      .ticket-value { color: #111827; font-weight: 600; }
+      .seat-badge {
+        display: inline-flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;
+      }
+      .seat-chip {
+        background: #8B1E26; color: #ffffff; padding: 4px 8px;
+        border-radius: 6px; font-size: 0.8125rem; font-weight: 600;
+      }
+      .btn-group { display: flex; gap: 12px; justify-content: center; margin-top: 24px; }
+      .btn-primary {
+        background: #8B1E26; color: #ffffff; border: none;
+        padding: 14px 32px; border-radius: 12px; font-weight: 700;
+        cursor: pointer; transition: all 0.2s;
+      }
+      .btn-primary:hover { background: #6B2129; }
+      .btn-secondary {
+        background: #f3f4f6; color: #6B7280; border: none;
+        padding: 14px 32px; border-radius: 12px; font-weight: 600;
+        cursor: pointer; transition: all 0.2s;
+      }
+      .btn-secondary:hover { background: #e5e7e5; }
+      .print-note {
+        font-size: 0.8125rem; color: #6B7280; margin-top: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <header class="bg-primary sticky top-0 z-50 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-0">
+          <div class="flex items-center justify-between h-16">
+            <a href="index.html" class="flex items-center gap-2.5 shrink-0">
+              <img alt="Madaraka Express" class="h-9 w-auto" src="logo.svg">
+              <span class="hidden sm:block text-white font-bold text-lg tracking-tight leading-none">Madaraka<br><span class="text-accent text-xs font-semibold tracking-widest uppercase">Express</span></span>
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 pb-16 lg:pb-0 max-w-5xl mx-auto px-4 sm:px-0 py-8">
+        <div class="confirmation-container">
+          <div class="confirmation-card">
+            <div class="success-icon">✓</div>
+            <h1 class="confirmation-title">Booking Confirmed!</h1>
+            <p class="confirmation-subtitle">Your Madaraka Express ticket has been reserved successfully.</p>
+
+            <div class="ticket-card">
+              <div class="ticket-header">
+                <span class="ticket-ref">Booking Ref: <span id="confirm-ref">-</span></span>
+              </div>
+              <div class="ticket-row">
+                <span class="ticket-label">Route</span>
+                <span class="ticket-value" id="confirm-route">-</span>
+              </div>
+              <div class="ticket-row">
+                <span class="ticket-label">Train</span>
+                <span class="ticket-value" id="confirm-train">-</span>
+              </div>
+              <div class="ticket-row">
+                <span class="ticket-label">Date</span>
+                <span class="ticket-value" id="confirm-date">-</span>
+              </div>
+              <div class="ticket-row">
+                <span class="ticket-label">Passenger</span>
+                <span class="ticket-value" id="confirm-passenger">-</span>
+              </div>
+              <div class="ticket-row">
+                <span class="ticket-label">Total Paid</span>
+                <span class="ticket-value" id="confirm-total">-</span>
+              </div>
+              <div class="seat-badge" id="confirm-seats">
+                <!-- Seat badges injected here -->
+              </div>
+            </div>
+
+            <div class="btn-group">
+              <button class="btn-primary" onclick="window.print()">Print Ticket</button>
+              <button class="btn-secondary" onclick="window.location.href='index.html'">Book Another</button>
+            </div>
+            <p class="print-note">Save this booking reference for checking your ticket at the station.</p>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        // Direct navigation - no dependency on external scripts
+        function navigateTo(page) {
+          const pages = {
+            'trains': 'train-selection.html',
+            'passenger-details': 'passenger-details.html',
+            'seats': 'seat-selection.html',
+            'payment': 'payment.html',
+            'confirmation': 'booking-confirmation.html'
+          };
+          window.location.href = pages[page] || page;
+        }
+
+        function saveState(s) {
+          try {
+            sessionStorage.setItem('madaraka_booking', JSON.stringify(s));
+          } catch (e) {
+            console.error('Failed to save booking state:', e);
+          }
+        }
+
+        const state = JSON.parse(sessionStorage.getItem('madaraka_booking') || '{}');
+
+        if (!state.from) state.from = null;
+        if (!state.to) state.to = null;
+        if (!state.date) state.date = null;
+        if (!state.passengers) state.passengers = { adult: 1, teenager: 0, child: 0, infant: 0 };
+        if (!state.selectedTrain) state.selectedTrain = null;
+        if (!state.selectedSeats) state.selectedSeats = [];
+        if (!state.totalAmount) state.totalAmount = 0;
+        if (!state.passengerInfo) state.passengerInfo = { fullName: '-', idNumber: '-', phone: '-' };
+
+        // Redirect if critical booking data is missing
+        if (!state.from || !state.to || !state.selectedTrain || state.selectedSeats.length === 0) {
+          navigateTo('seats');
+          return;
+        }
+
+        // Display confirmation info (null-safe)
+        document.getElementById('confirm-ref').textContent = window.madarakaBookingRef ? window.madarakaBookingRef() : `MAD${Math.random().toString(36).substr(2, 6).toUpperCase()}`;
+        document.getElementById('confirm-route').textContent = state.from && state.to ? `${state.from.name} → ${state.to.name}` : '- → -';
+        document.getElementById('confirm-train').textContent = state.selectedTrain ? state.selectedTrain.name : '-';
+        document.getElementById('confirm-date').textContent = state.date ? new Date(state.date).toLocaleDateString() : '-';
+        document.getElementById('confirm-passenger').textContent = state.passengerInfo ? state.passengerInfo.fullName : '-';
+        document.getElementById('confirm-total').textContent = `KES ${state.totalAmount ? state.totalAmount.toLocaleString() : 0}`;
+
+        // Display seat badges
+        const seatBadgeContainer = document.getElementById('confirm-seats');
+        if (state.selectedSeats && state.selectedSeats.length > 0) {
+          state.selectedSeats.forEach(seat => {
+            const chip = document.createElement('span');
+            chip.className = 'seat-chip';
+            chip.textContent = seat.label;
+            seatBadgeContainer.appendChild(chip);
+          });
+        } else {
+          seatBadgeContainer.textContent = 'No seats selected';
+        }
+
+        // Clear session after showing confirmation
+        setTimeout(() => {
+          sessionStorage.removeItem('madaraka_booking');
+        }, 60000);
+      })();
+    </script>
+
+    <!-- BROKEN IMAGE FALLBACK -->
+    <script>
+      document.querySelectorAll('img').forEach(function(img) {
+        img.addEventListener('error', function() {
+          this.src = 'logo.svg';
+          this.onerror = null;
+        });
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Select Seats - Madaraka Express</title>
+    <link rel="icon" href="logo.svg">
+    <link rel="stylesheet" href="styles/premium-booking.css">
+    <link rel="stylesheet" href="styles/design-system.css">
+    <style>
+      /* ── Seat Grid Layouts (orderly, aligned) ── */
+      .seat-grid {
+        display: grid;
+        gap: 12px;
+        max-width: 640px;
+        justify-items: center;
+      }
+
+      .carriage-vvip .seat-grid { grid-template-columns: repeat(2, 72px); }
+      .carriage-vip .seat-grid { grid-template-columns: repeat(2, 72px); }
+      .carriage-business .seat-grid { grid-template-columns: repeat(2, 72px); }
+      .carriage-economy .seat-grid { grid-template-columns: repeat(4, 72px); }
+
+      /* ── Seat Base Style: drawn "seat pictures" ── */
+      .seat {
+        width: 72px; height: 88px;
+        border-radius: 14px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.9rem; font-weight: 800;
+        cursor: pointer;
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        color: #111827;
+        position: relative;
+        border: none;
+      }
+
+      /* Seat cushion picture (CSS-drawn, no external image needed) */
+      .seat .seat-pic {
+        width: 100%; height: 100%;
+        border-radius: 14px;
+        position: relative;
+        overflow: hidden;
+        box-shadow: inset 0 2px 6px rgba(255,255,255,0.55),
+                    inset 0 -2px 10px rgba(0,0,0,0.12);
+        display: flex; align-items: center; justify-content: center;
+        flex-direction: column;
+        gap: 4px;
+        pointer-events: none;
+      }
+
+      .seat .seat-pic::before {
+        content: '';
+        position: absolute; inset: 0;
+        border-radius: 14px;
+        background: linear-gradient(135deg, rgba(255,255,255,0.7) 0%, rgba(255,255,255,0.05) 45%, rgba(0,0,0,0.08) 100%);
+      }
+
+      /* Seat number text over the picture */
+      .seat .seat-number {
+        position: relative;
+        z-index: 2;
+        font-size: 0.85rem; font-weight: 900;
+        letter-spacing: -0.01em;
+        text-shadow: 0 1px 2px rgba(0,0,0,0.25);
+      }
+
+      /* Window / aisle rounded corners on the picture */
+      .seat.window .seat-pic { border-top-left-radius: 14px; border-bottom-left-radius: 14px; }
+      .seat.aisle .seat-pic { border-top-right-radius: 14px; border-bottom-right-radius: 14px; }
+
+      .seat-type-badge {
+        position: absolute;
+        top: 6px;
+        left: 6px;
+        font-size: 0.55rem; font-weight: 800;
+        padding: 2px 6px;
+        border-radius: 4px;
+        background: rgba(0,0,0,0.35);
+        color: #ffffff;
+        pointer-events: none;
+        z-index: 3;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      /* ── Hover / lift ── */
+      .seat:hover:not(.taken) .seat-pic {
+        filter: brightness(1.08) contrast(1.05);
+      }
+      .seat:hover:not(.taken) { transform: translateY(-4px); box-shadow: 0 8px 20px rgba(0,0,0,0.10); }
+
+      /* ── Class-Specific Seat Colors (each "pic" is colored) ── */
+      /* VVIP - Gold */
+      .seat.vvip .seat-pic {
+        background: linear-gradient(135deg, #D4AF37 0%, #B8860B 55%, #8a6a1a 100%);
+      }
+      .seat.vvip .seat-number { color: #ffffff; }
+      .seat.vvip:hover:not(.taken) .seat-pic { background: linear-gradient(135deg, #E6C15A 0%, #C99A2B 55%, #8a6a1a 100%); }
+
+      /* VIP - Purple */
+      .seat.vip .seat-pic {
+        background: linear-gradient(135deg, #7C3AED 0%, #5B21B6 55%, #431857 100%);
+      }
+      .seat.vip .seat-number { color: #ffffff; }
+      .seat.vip:hover:not(.taken) .seat-pic { background: linear-gradient(135deg, #9F6BFF 0%, #7C3AED 55%, #431857 100%); }
+
+      /* Business - Blue */
+      .seat.business .seat-pic {
+        background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 55%, #154099 100%);
+      }
+      .seat.business .seat-number { color: #ffffff; }
+      .seat.business:hover:not(.taken) .seat-pic { background: linear-gradient(135deg, #4F83F0 0%, #2563EB 55%, #154099 100%); }
+
+      /* Economy - Red (brand) */
+      .seat.economy .seat-pic {
+        background: linear-gradient(135deg, #8B1E26 0%, #6B2129 55%, #4C1A20 100%);
+      }
+      .seat.economy .seat-number { color: #ffffff; }
+      .seat.economy:hover:not(.taken) .seat-pic { background: linear-gradient(135deg, #A72631 0%, #8B1E26 55%, #4C1A20 100%); }
+
+      /* ── Selected State ── */
+      .seat.selected .seat-pic {
+        filter: saturate(1.15) brightness(1.05);
+        box-shadow: inset 0 0 16px rgba(0,0,0,0.25);
+      }
+      .seat.selected .seat-number {
+        color: #ffffff;
+      }
+      .seat.selected .seat-number::after {
+        content: ' ✓';
+        font-size: 0.75rem; font-weight: 900;
+        margin-left: 2px;
+      }
+      .seat.selected { transform: translateY(-4px); box-shadow: 0 8px 20px rgba(0,0,0,0.14); }
+
+      /* ── Taken State ── */
+      .seat.taken .seat-pic {
+        background: linear-gradient(135deg, #e5e7e5 0%, #d1d5db 55%, #bdc3c7 100%);
+        box-shadow: inset 0 0 12px rgba(0,0,0,0.08);
+      }
+      .seat.taken .seat-number { color: #9CA3AF; text-shadow: none; }
+      .seat.taken { cursor: not-allowed; transform: none; box-shadow: none; opacity: 0.92; }
+      .seat.taken:hover { transform: none; box-shadow: none; filter: none; }
+
+      /* ── Legends ── */
+      .legend {
+        display: flex; gap: 16px; margin-bottom: 24px;
+        font-size: 0.875rem; flex-wrap: wrap;
+      }
+      .legend-item { display: flex; align-items: center; gap: 8px; }
+      .legend-color { width: 14px; height: 14px; border-radius: 4px; border: 1px solid #d1d5db; }
+
+      .class-legend {
+        display: flex; gap: 20px; margin-bottom: 32px;
+        font-size: 0.875rem; flex-wrap: wrap;
+      }
+      .class-legend-item { display: flex; align-items: center; gap: 8px; }
+
+      /* ── Continue Button ── */
+      .btn-continue {
+        background: #8B1E26; color: #ffffff; border: none;
+        padding: 16px 40px; border-radius: 12px; font-weight: 800;
+        cursor: pointer; transition: all 0.25s;
+        font-size: 1rem; letter-spacing: 0.02em;
+        box-shadow: 0 4px 12px rgba(139, 30, 38, 0.3);
+      }
+      .btn-continue:hover:not(:disabled) { background: #6B2129; transform: translateY(-2px); box-shadow: 0 6px 16px rgba(139, 30, 38, 0.4); }
+      .btn-continue:active:not(:disabled) { transform: translateY(0); }
+      .btn-continue:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+      .train-info-bar {
+        background: linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%);
+        border-radius: 16px; padding: 20px 24px;
+        margin-bottom: 24px; display: flex; justify-content: space-between;
+        flex-wrap: wrap; gap: 16px; border: 1px solid #f0f0f0;
+      }
+
+      .back-btn {
+        display: inline-flex; align-items: center; gap: 6px;
+        color: #8B1E26; text-decoration: none; font-weight: 700;
+        margin-bottom: 20px; font-size: 0.95rem;
+      }
+      .back-btn:hover { text-decoration: underline; }
+
+      .seat-count {
+        font-weight: 800; color: #8B1E26;
+      }
+
+      /* ── Empty / Error States ── */
+      .empty-state {
+        text-align: center; padding: 80px 20px; color: #6B7280;
+      }
+      .empty-state p { margin-top: 12px; font-size: 1rem; }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <header class="bg-primary sticky top-0 z-50 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-0">
+          <div class="flex items-center justify-between h-16">
+            <a href="index.html" class="flex items-center gap-2.5 shrink-0">
+              <img alt="Madaraka Express" class="h-9 w-auto" src="logo.svg">
+              <span class="hidden sm:block text-white font-bold text-lg tracking-tight leading-none">Madaraka<br><span class="text-accent text-xs font-semibold tracking-widest uppercase">Express</span></span>
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 pb-16 lg:pb-0 max-w-5xl mx-auto px-4 sm:px-0 py-8">
+        <a href="passenger-details.html" class="back-btn">← Back to Passenger Details</a>
+
+        <div class="train-info-bar mb-6">
+          <div>
+            <div class="route-label" style="font-size: 0.75rem; color: #6B7280; text-transform: uppercase;">Route</div>
+            <div class="route-value" id="seat-route" style="font-weight: 700; color: #111827;">-</div>
+          </div>
+          <div>
+            <div class="route-label" style="font-size: 0.75rem; color: #6B7280; text-transform: uppercase;">Train</div>
+            <div class="route-value" id="seat-train" style="font-weight: 700; color: #111827;">-</div>
+          </div>
+          <div>
+            <div class="route-label" style="font-size: 0.75rem; color: #6B7280; text-transform: uppercase;">Seats</div>
+            <div class="route-value seat-count" id="seat-count">0</div>
+          </div>
+        </div>
+
+        <h2 class="text-xl font-bold text-gray-900 mb-4">Select Your Seats</h2>
+        <p class="text-gray-600 mb-6">Select one seat per passenger. <span class="seat-count">Available</span> = open, <span class="seat-count" style="color:#8B1E26">Selected</span> = yours, <span class="seat-count" style="color:#9CA3AF">Taken</span> = unavailable</p>
+
+        <div class="class-legend mb-6">
+          <div class="class-legend-item">
+            <span class="class-badge badge-vvip">VVIP</span>
+            <span>Most exclusive</span>
+          </div>
+          <div class="class-legend-item">
+            <span class="class-badge badge-vip">VIP</span>
+            <span>Premium comfort</span>
+          </div>
+          <div class="class-legend-item">
+            <span class="class-badge badge-business">Business</span>
+            <span>Standard premium</span>
+          </div>
+          <div class="class-legend-item">
+            <span class="class-badge badge-economy">Economy</span>
+            <span>Affordable</span>
+          </div>
+        </div>
+
+        <div class="legend mb-6">
+          <div class="legend-item">
+            <div class="legend-color" style="background: #ffffff; border: 2px solid #e5e7e5;"></div>
+            <span>Available</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-color" style="background: #8B1E26;"></div>
+            <span>Selected</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-color" style="background: #e5e7e5;"></div>
+            <span>Taken</span>
+          </div>
+        </div>
+
+        <div class="seat-map" id="seat-map">
+          <!-- Seat map will be injected here -->
+        </div>
+
+        <div class="mt-8 flex justify-end">
+          <button id="continue-to-payment" class="btn-continue" disabled>Continue to Payment →</button>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        const state = JSON.parse(sessionStorage.getItem('madaraka_booking') || '{}');
+
+        // Direct navigation - no dependency on external scripts
+        function navigateTo(page) {
+          const pages = {
+            'trains': 'train-selection.html',
+            'passenger-details': 'passenger-details.html',
+            'seats': 'seat-selection.html',
+            'payment': 'payment.html',
+            'confirmation': 'booking-confirmation.html'
+          };
+          window.location.href = pages[page] || page;
+        }
+
+        function saveState(s) {
+          try {
+            sessionStorage.setItem('madaraka_booking', JSON.stringify(s));
+          } catch (e) {
+            console.error('Failed to save booking state:', e);
+          }
+        }
+
+        const save = function() { saveState(state); };
+
+        // Initialize state defaults
+        if (!state.from) state.from = null;
+        if (!state.to) state.to = null;
+        if (!state.date) state.date = null;
+        if (!state.passengers) state.passengers = { adult: 1, teenager: 0, child: 0, infant: 0 };
+        if (!state.selectedTrain) state.selectedTrain = null;
+        if (!state.selectedSeats) state.selectedSeats = [];
+
+        // Redirect if critical booking data is missing
+        if (!state.from || !state.to || !state.selectedTrain) {
+          navigateTo('trains');
+          return;
+        }
+
+        const train = state.selectedTrain;
+        const passengers = state.passengers || { adult: 0, teenager: 0, child: 0, infant: 0 };
+        const totalPassengers = passengers.adult + passengers.teenager + passengers.child + passengers.infant;
+
+        // Display info (null-safe)
+        const seatRouteEl = document.getElementById('seat-route');
+        const seatTrainEl = document.getElementById('seat-train');
+        const seatCountEl = document.getElementById('seat-count');
+
+        if (seatRouteEl && state.from && state.to) {
+          seatRouteEl.textContent = `${state.from.name} → ${state.to.name}`;
+        } else if (seatRouteEl) {
+          seatRouteEl.textContent = '- → -';
+        }
+        if (seatTrainEl && train) {
+          seatTrainEl.textContent = train.name;
+        } else if (seatTrainEl) {
+          seatTrainEl.textContent = '-';
+        }
+        if (seatCountEl) {
+          seatCountEl.textContent = `0 / ${totalPassengers}`;
+        }
+
+        // ── Seat class definitions ──
+        // Each class has its own carriage layout, price multiplier, and color
+        const SEAT_CLASSES = [
+          {
+            key: 'vvip',
+            name: 'VVIP Class',
+            priceMultiplier: 3.0,
+            rows: 2,
+            seatsPerRow: 2,
+            color: '#D4AF37',
+          },
+          {
+            key: 'vip',
+            name: 'VIP Class',
+            priceMultiplier: 2.0,
+            rows: 4,
+            seatsPerRow: 2,
+            color: '#7C3AED',
+          },
+          {
+            key: 'business',
+            name: 'Business Class',
+            priceMultiplier: 1.5,
+            rows: 6,
+            seatsPerRow: 2,
+            color: '#2563EB',
+          },
+          {
+            key: 'economy',
+            name: 'Economy Class',
+            priceMultiplier: 1.0,
+            rows: 10,
+            seatsPerRow: 4,
+            color: '#8B1E26',
+          },
+        ];
+
+        const seatMap = document.getElementById('seat-map');
+        const continueBtn = document.getElementById('continue-to-payment');
+
+        let selectedCount = 0;
+        const selectedSeats = new Set(); // stores keys like "vvip-0", "economy-5"
+
+        // Generate seat map for each class carriage
+        SEAT_CLASSES.forEach(cls => {
+          const carriage = document.createElement('div');
+          carriage.className = `seat-carriage carriage-${cls.key}`;
+
+          const totalSeats = cls.rows * cls.seatsPerRow;
+
+          // Randomly mark ~30% of seats as taken (simulates already-booked seats)
+          const takenSeats = new Set();
+          for (let i = 0; i < Math.floor(totalSeats * 0.3); i++) {
+            takenSeats.add(Math.floor(Math.random() * totalSeats));
+          }
+
+          // Build row letters: A, B, C...
+          const rowLetters = [];
+          for (let r = 0; r < cls.rows; r++) {
+            rowLetters.push(String.fromCharCode(65 + r));
+          }
+
+          const pricePerSeat = train ? Math.round(train.price * cls.priceMultiplier) : 0;
+
+          carriage.innerHTML = `
+            <div class="carriage-header">
+              <div>
+                <div class="carriage-title">${cls.name}</div>
+                <div class="carriage-class">${cls.seatsPerRow === 4 ? '2-2 Layout' : '2-2 Layout'} • ${totalSeats} seats</div>
+              </div>
+              <div style="text-align: right;">
+                <div class="carriage-price">KES ${pricePerSeat.toLocaleString()}/passenger</div>
+                <div class="carriage-seat-count">${totalSeats - takenSeats.size} available</div>
+              </div>
+            </div>
+            <div class="seat-grid" id="${cls.key}-seats"></div>
+          `;
+
+          const seatGrid = carriage.querySelector(`#${cls.key}-seats`);
+          seatMap.appendChild(carriage);
+
+          for (let i = 0; i < totalSeats; i++) {
+            const row = rowLetters[Math.floor(i / cls.seatsPerRow)];
+            const col = (i % cls.seatsPerRow) + 1;
+            const seatLabel = `${cls.key.toUpperCase()}-${row}${col}`;
+            const isTaken = takenSeats.has(i);
+            const seatType = col === 1 ? 'window' : col === cls.seatsPerRow ? 'aisle' : '';
+
+            const seat = document.createElement('div');
+            seat.className = `seat ${cls.key} ${isTaken ? 'taken' : ''} ${seatType}`;
+            seat.dataset.index = i;
+            seat.dataset.label = seatLabel;
+            seat.dataset.class = cls.key;
+            seat.dataset.classKey = cls.key;
+
+            // Seat "picture" container
+            const seatPic = document.createElement('div');
+            seatPic.className = 'seat-pic';
+
+            // Seat number (properly written on the seat)
+            const seatNumber = document.createElement('span');
+            seatNumber.className = 'seat-number';
+            seatNumber.textContent = seatLabel;
+
+            seatPic.appendChild(seatNumber);
+            seat.appendChild(seatPic);
+
+            if (!isTaken) {
+              const typeBadge = document.createElement('span');
+              typeBadge.className = 'seat-type-badge';
+              if (seatType === 'window') typeBadge.textContent = 'Window';
+              if (seatType === 'aisle') typeBadge.textContent = 'Aisle';
+
+              seat.appendChild(typeBadge);
+
+              seat.addEventListener('click', () => {
+                const seatKey = `${cls.key}-${i}`;
+
+                if (selectedSeats.has(seatKey)) {
+                  // Deselect
+                  selectedSeats.delete(seatKey);
+                  selectedCount--;
+                  seat.classList.remove('selected');
+                } else {
+                  // Select (only if we still need more seats)
+                  if (selectedCount >= totalPassengers) {
+                    alert(`You can only select ${totalPassengers} seat(s) for your ${totalPassengers} passenger(s).`);
+                    return;
+                  }
+                  selectedSeats.add(seatKey);
+                  selectedCount++;
+                  seat.classList.add('selected');
+                }
+
+                document.getElementById('seat-count').textContent = `${selectedCount} / ${totalPassengers}`;
+                continueBtn.disabled = selectedCount < totalPassengers;
+
+                // Save selected seats to state
+                state.selectedSeats = Array.from(selectedSeats).map(key => {
+                  const [classKey, idx] = key.split('-');
+                  const seatEl = document.querySelector(`.seat[data-index='${idx}'][data-class-key='${classKey}']`);
+                  return {
+                    label: seatEl ? seatEl.dataset.label : key,
+                    class: classKey,
+                    index: parseInt(idx),
+                  };
+                });
+                save();
+              });
+            }
+
+            seatGrid.appendChild(seat);
+          }
+        });
+
+        // Continue to payment
+        continueBtn.addEventListener('click', () => {
+          if (selectedCount < totalPassengers) {
+            alert(`Please select ${totalPassengers - selectedCount} more seat(s) before continuing.`);
+            return;
+          }
+          save();
+          navigateTo('payment');
+        });
+
+        continueBtn.disabled = true;
+      })();
+    </script>
+
+    <!-- BROKEN IMAGE FALLBACK -->
+    <script>
+      document.querySelectorAll('img').forEach(function(img) {
+        img.addEventListener('error', function() {
+          this.src = 'logo.svg';
+          this.onerror = null;
+        });
+      });
+    </script>
+  </body>
+</html>

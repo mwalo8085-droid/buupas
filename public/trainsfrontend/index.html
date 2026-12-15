@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Madaraka Express - Kenya Railways</title>
+    <link rel="icon" href="logo.svg">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- GLOBAL STYLES --- */
+        :root {
+            --primary-red: #8B1E26;
+            --dark-red: #6a131a;
+            --accent-orange: #F26C22;
+            --text-dark: #333;
+            --text-light: #fff;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Open Sans', sans-serif;
+        }
+
+        body { color: var(--text-dark); }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+
+        /* --- NAVBAR (Made transparent to blend with hero) --- */
+        .navbar {
+            background-color: transparent;
+            position: absolute;
+            top: 40px; /* Sits right below top bar */
+            left: 0;
+            width: 100%;
+            padding: 15px 0;
+            z-index: 10;
+        }
+        .nav-content { display: flex; justify-content: space-between; align-items: center; }
+        .logo img { height: 50px; }
+        .nav-links { list-style: none; display: flex; gap: 40px; }
+        .nav-links a { 
+            text-decoration: none; 
+            color: var(--text-light); /* White text */
+            font-weight: 600; 
+            font-size: 16px; 
+        }
+
+        /* --- HERO SECTION --- */
+        .hero {
+            position: relative;
+            /* Using a high-quality train station image from Unsplash */
+            background-image: url('https://images.unsplash.com/photo-1541427468627-a89a96e5ca1d?q=80&w=2000&auto=format&fit=crop'); 
+            background-size: cover;
+            background-position: center;
+            padding-top: 200px;
+            padding-bottom: 100px;
+            text-align: center;
+            color: var(--text-light);
+        }
+        .hero-overlay { 
+            position: absolute; top: 0; left: 0; right: 0; bottom: 0; 
+            background: rgba(0, 0, 0, 0.4); /* Darkens the background image slightly */
+        }
+        .hero-content { position: relative; z-index: 1; }
+        .hero h1 { font-size: 55px; font-weight: 800; margin-bottom: 10px; text-transform: uppercase; }
+        .hero h2 { font-size: 32px; font-weight: 600; margin-bottom: 10px; }
+        .hero p { font-size: 20px; font-weight: 400; }
+
+        /* --- BOOKING WIDGET (FORCED TO BE WHITE) --- */
+        .booking-widget { 
+            background-color: #ffffff !important; /* Forces white background */
+            border-radius: 8px; 
+            margin-top: 50px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2); 
+            position: relative; 
+            z-index: 2; 
+            text-align: left;
+            overflow: hidden;
+        }
+        .booking-tabs { display: flex; background: #f1f1f1; }
+        .tab { 
+            padding: 15px 30px; 
+            border: none; 
+            font-size: 16px; 
+            font-weight: 700; 
+            cursor: pointer; 
+            background: transparent;
+            color: #666;
+        }
+        .tab.active { 
+            background: #ffffff; 
+            color: var(--primary-red); 
+            border-top: 4px solid var(--accent-orange); 
+        }
+        .tab.premium { 
+            background: var(--primary-red); 
+            color: var(--text-light); 
+        }
+        .booking-form-container { padding: 30px; background: #ffffff; }
+        .booking-form-container h3 { margin-bottom: 20px; color: var(--text-dark); font-size: 22px; }
+        .booking-form { display: flex; gap: 15px; align-items: flex-end; }
+        
+        .form-group { flex: 1; display: flex; flex-direction: column; }
+        .form-group label { font-size: 12px; font-weight: 700; color: var(--primary-red); margin-bottom: 5px; }
+        
+        /* Forces the select boxes and date input to be white */
+        .form-group select, .form-group input { 
+            padding: 12px; 
+            border: 1px solid #ccc; 
+            border-radius: 4px; 
+            outline: none; 
+            background-color: #ffffff !important; /* White inputs */
+            color: #333;
+            font-size: 15px;
+        }
+        
+        .btn-book { 
+            background: var(--accent-orange); 
+            color: var(--text-light); 
+            border: none; 
+            padding: 14px 30px; 
+            border-radius: 4px; 
+            font-weight: 700; 
+            cursor: pointer; 
+            font-size: 16px; 
+        }
+
+        /* Rest of the page styling (kept simple and clean) */
+        .experience-section { background-color: var(--primary-red); padding: 60px 0; }
+        .experience-section h2 { color: var(--text-light); text-align: center; margin-bottom: 40px; font-size: 32px;}
+        .experience-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+        .exp-card { background: var(--text-light); border-radius: 8px; overflow: hidden; text-align: center; padding-bottom: 15px; }
+        .exp-card img { width: 100%; height: 150px; object-fit: cover; margin-bottom: 15px; }
+        .exp-card a { text-decoration: none; color: var(--primary-red); font-weight: 600; }
+
+        .features-section { padding: 80px 0; background: #f9f9f9; }
+        .features-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+        .feature-box { background: var(--text-light); padding: 30px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .feature-box h3 { color: var(--primary-red); margin-bottom: 15px; font-size: 24px;}
+        .feature-box p { color: #666; line-height: 1.6; margin-bottom: 20px; }
+        .feature-box img { width: 100%; border-radius: 8px; height: 250px; object-fit: cover; }
+
+        .news-section { background: var(--primary-red); color: var(--text-light); padding: 60px 0; }
+        .news-section .subtitle { font-size: 14px; font-weight: 700; letter-spacing: 1px; color: #f1c40f;}
+        .news-section h2 { margin: 10px 0 30px; font-size: 32px;}
+        .news-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+        .news-grid img { width: 100%; height: 250px; object-fit: cover; border-radius: 12px; }
+
+        .gallery-section { padding: 60px 0; text-align: center; background: #fff;}
+        .gallery-section h2 { font-size: 36px; margin-bottom: 30px; color: var(--text-dark);}
+        .gallery-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+        .gallery-grid img { width: 100%; height: 220px; object-fit: cover; border-radius: 12px; }
+
+        .footer { background-color: var(--primary-red); color: var(--text-light); padding-top: 60px; }
+        .footer-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 40px; margin-bottom: 40px; }
+        .footer-col h4 { color: #f1c40f; margin-bottom: 20px; }
+        .footer-col p, .footer-col ul { font-size: 14px; line-height: 1.8; color: #eee; }
+        .footer-col ul { list-style: none; }
+        .footer-col ul a { color: #eee; text-decoration: none; }
+        .footer-bottom { background-color: var(--text-light); color: var(--text-dark); padding: 20px 0; }
+        .footer-bottom-content { display: flex; justify-content: space-between; align-items: center; }
+        .footer-bottom-content img { height: 40px; }
+
+        /* TERMS AND CONDITIONS MODAL */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-content {
+            background-color: #ffffff !important;
+            margin: auto;
+            padding: 30px;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        .close-btn {
+            position: absolute;
+            right: 20px;
+            top: 15px;
+            font-size: 28px;
+            font-weight: bold;
+            color: var(--primary-red);
+            cursor: pointer;
+            line-height: 1;
+        }
+        .close-btn:hover {
+            color: var(--dark-red);
+        }
+        .modal-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .modal-logo {
+            height: 120px;
+            width: auto;
+        }
+        .modal-body h2 {
+            color: var(--primary-red);
+            font-size: 28px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .modal-body h3 {
+            color: var(--primary-red);
+            font-size: 18px;
+            margin-top: 20px;
+            margin-bottom: 10px;
+        }
+        .modal-body p {
+            color: var(--text-dark);
+            line-height: 1.6;
+            margin-bottom: 15px;
+            font-size: 15px;
+        }
+        .modal-body strong {
+            color: var(--primary-red);
+        }
+    </style>
+
+    <link href="https://d1azc1qln24ryf.cloudfront.net/114779/Socicon/style-cf.css" rel="stylesheet">
+    <style>
+        .bar-3,
+        .bar-3 * {
+            box-sizing: border-box;
+        }
+
+        .bar-3 {
+            background: rgb(134, 35, 48) !important;
+            color: rgb(102, 102, 102) !important;
+            font-family: "Open Sans", Helvetica, Arial, sans-serif;
+            font-size: 12px;
+            line-height: 26px;
+            padding: 11.1429px 0;
+        }
+
+        .bar-3 .container {
+            width: 1170px;
+            max-width: 1170px;
+            margin-right: auto;
+            margin-left: auto;
+            padding-right: 15px;
+            padding-left: 15px;
+        }
+
+        .bar-3 .container::before,
+        .bar-3 .container::after,
+        .bar-3 .row::before,
+        .bar-3 .row::after {
+            content: " ";
+            display: table;
+        }
+
+        .bar-3 .container::after,
+        .bar-3 .row::after {
+            clear: both;
+        }
+
+        .bar-3 .row {
+            margin-right: -15px;
+            margin-left: -15px;
+        }
+
+        .bar-3 .col-md-6 {
+            position: relative;
+            float: left;
+            width: 50%;
+            min-height: 1px;
+            padding-right: 15px;
+            padding-left: 15px;
+        }
+
+        .bar-3 .bar__module {
+            display: block;
+        }
+
+        .bar-3 .top-bar-blurb {
+            display: inline;
+            color: rgb(255, 255, 255) !important;
+            opacity: 0.5;
+        }
+
+        .bar-3 .text-right {
+            text-align: right;
+        }
+
+        .bar-3 .menu-horizontal {
+            display: inline-block;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+            position: relative;
+            color: rgb(255, 255, 255) !important;
+            line-height: 22.2857px;
+        }
+
+        .bar-3 .menu-horizontal > li {
+            display: inline-block;
+            margin: 0 14.8571px 0 0;
+            font-family: "Open Sans", Roboto, Helvetica, sans-serif;
+        }
+
+        .bar-3 .menu-horizontal > li:last-child {
+            margin-right: 0;
+        }
+
+        .bar-3 .menu-horizontal > li > a {
+            color: rgb(255, 255, 255) !important;
+            font-weight: 500;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .bar-3 .menu-horizontal > li > a:hover,
+        .bar-3 .menu-horizontal > li > a:focus,
+        .bar-3 .menu-horizontal > li > a:active {
+            color: rgb(255, 255, 255) !important;
+            text-decoration: none;
+            outline: none;
+        }
+
+        .bar-3 .socicon {
+            position: relative;
+            display: inline-block;
+            width: 12px;
+            font-size: 12px;
+            line-height: 12px;
+            font-family: Socicon;
+            font-weight: 400;
+            text-align: center;
+        }
+
+        .bar-3 .socicon-facebook::before {
+            content: "";
+        }
+
+        .bar-3 .socicon-twitter::before {
+            content: "";
+        }
+
+        .bar-3 .socicon-instagram::before {
+            content: "";
+        }
+
+        .bar-3 .socicon-youtube::before {
+            content: "";
+        }
+
+        .bar-3 .stack-search {
+            font-style: normal;
+        }
+
+        .bar-3 .stack-search::before {
+            content: "";
+            display: inline-block;
+            font-family: stack-interface;
+            font-weight: 400;
+            line-height: 12px;
+            text-align: center;
+            margin-right: 2.4px;
+            margin-left: 2.4px;
+        }
+
+        @media (min-width: 768px) and (max-width: 1199px) {
+            .bar-3 .container {
+                width: 100%;
+                max-width: 1170px;
+            }
+        }
+
+        @media (max-width: 991px) {
+            .bar-3 .col-md-6 {
+                text-align: left;
+            }
+
+            .bar-3 .col-md-6:last-child {
+                text-align: left;
+            }
+        }
+
+        @media (max-width: 767px) {
+            .bar-3 {
+                padding: 8px 0;
+            }
+
+            .bar-3 .container {
+                width: 100%;
+                max-width: none;
+            }
+
+            .bar-3 .col-md-6 {
+                float: none;
+                width: 100%;
+            }
+
+            .bar-3 .col-md-6:last-child {
+                margin-top: 4px;
+                text-align: left;
+            }
+
+            .bar-3 .bar__module {
+                margin-bottom: 0;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="styles/design-system.css">
+    <link rel="stylesheet" href="styles/style.css">
+</head>
+<body>
+
+    <!-- TOP BAR -->
+    <section class="bar bar-3 bar--sm bg--primary header--top-bar sp-e1">
+        <div class="container sp-e2">
+            <div class="row sp-e3">
+                <div class="col-md-6 sp-e4">
+                    <div class="bar__module">
+                        <span class="type--fade top-bar-blurb sp-e5">Kenya Railways | Right on Track</span>
+                    </div>
+                </div>
+                <div class="col-md-6 text-right text-left-xs text-left-sm sp-e6">
+                    <div class="bar__module">
+                        <ul class="menu-horizontal sp-e7">
+                            <li class="sp-e8">
+                                <a href="#" title="Kenya Railways Facebook Page" class="sp-e9">
+                                    <i class="socicon icon--xs socicon-facebook sp-e10"></i>
+                                </a>
+                            </li>
+                            <li class="sp-e8">
+                                <a href="#" title="Kenya Railways Twitter Page" class="sp-e9">
+                                    <i class="socicon icon--xs socicon-twitter sp-e11"></i>
+                                </a>
+                            </li>
+                            <li class="sp-e8">
+                                <a href="#" title="Kenya Railways Instagram Page" class="sp-e9">
+                                    <i class="socicon icon--xs socicon-instagram"></i>
+                                </a>
+                            </li>
+                            <li class="sp-e8">
+                                <a href="#" title="Kenya Railways YouTube Page" class="sp-e9">
+                                    <i class="socicon icon--xs socicon-youtube"></i>
+                                </a>
+                            </li>
+                            <li class="stack-search-menu sp-e8">
+                                <a href="#" class="sp-e9" title="Search">
+                                    <i class="stack-search sp-e12"></i>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- HERO SECTION (Contains the Navbar & Booking Widget) -->
+    <section class="hero">
+        <div class="hero-overlay"></div>
+        
+        <!-- NAVIGATION (Inside Hero so it overlays the image) -->
+        <nav class="navbar">
+            <div class="container nav-content">
+                <div class="logo">
+                    <!-- I used an online placeholder logo. You can replace this link with your local logo file later -->
+                    <img src="logo.svg" alt="Logo" style="height: 60px;">
+                </div>
+                <ul class="nav-links">
+                    <li><a href="#">Book a Train</a></li>
+                    <li><a href="stations.html">Stations</a></li>
+                    <li><a href="about.html">About Us</a></li>
+                </ul>
+            </div>
+        </nav>
+
+        <div class="container hero-content">
+            <h1>MADARAKA EXPRESS PASSENGER SERVICE</h1>
+            <h2>Elevate your rail travel experience</h2>
+            <p>comfort. convenience. elegance</p>
+        </div>
+
+        <!-- BOOKING WIDGET -->
+        <div class="container" style="position: relative; z-index: 2;">
+            <div class="booking-widget">
+                <div class="booking-tabs">
+                    <button class="tab active">🎫 Madaraka Express</button>
+                    <button class="tab premium" onclick="window.location.href='premium-booking.html'">
+    👑 Book Premium
+</button>
+                </div>
+                <div class="booking-form-container">
+                    <h3>Madaraka Express - Online Booking 🎫</h3>
+                    <form class="booking-form">
+                        <div class="form-group">
+                            <label>TRAIN TYPE</label>
+                            <select id="trainType">
+                                <option value="">Select....</option>
+                                <option value="Inter-County">Inter-County</option>
+                                <option value="Express">Express</option>
+                                <option value="Suswa train">Suswa train</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>FROM</label>
+                            <select id="fromStation">
+                                <option value="">Select...</option>
+                                <option value="Nairobi">Nairobi</option>
+                                <option value="Mombasa">Mombasa</option>
+                                <option value="Syokimau">Syokimau</option>
+                                <option value="Athi River">Athi River</option>
+                                <option value="Mariakani">Mariakani</option>
+                                <option value="Mtito Andei">Mtito Andei</option>
+                                <option value="Voi">Voi</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>TO</label>
+                            <select id="toStation">
+                                <option value="">Select...</option>
+                                <option value="Nairobi">Nairobi</option>
+                                <option value="Mombasa">Mombasa</option>
+                                <option value="Syokimau">Syokimau</option>
+                                <option value="Athi River">Athi River</option>
+                                <option value="Mariakani">Mariakani</option>
+                                <option value="Mtito Andei">Mtito Andei</option>
+                                <option value="Voi">Voi</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>DEPARTURE DATE</label>
+                            <input type="date" id="departureDate">
+                        </div>
+                        <button type="submit" class="btn-book" disabled>Book a Train</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ULTIMATE EXPERIENCE SECTION -->
+    <section class="experience-section">
+        <div class="container">
+            <h2>We provide you with ultimate travel experience</h2>
+            <div class="experience-grid">
+                <div class="exp-card">
+                    <img src="https://images.unsplash.com/photo-1541427468627-a89a96e5ca1d?q=80&w=500&auto=format&fit=crop" alt="Corporate">
+                    <a href="#">Corporate Information</a>
+                </div>
+                <div class="exp-card">
+                    <img src="https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?q=80&w=500&auto=format&fit=crop" alt="Terms">
+                    <a href="terms.html">Terms and Conditions</a>
+                </div>
+                <div class="exp-card">
+                    <img src="https://images.unsplash.com/photo-1474487548417-781cb71495f3?q=80&w=500&auto=format&fit=crop" alt="Fares">
+                    <a href="#">Fares and Schedules</a>
+                </div>
+                <div class="exp-card">
+                    <img src="https://images.unsplash.com/photo-1557223562-6c77ef16210f?q=80&w=500&auto=format&fit=crop" alt="Prohibited">
+                    <a href="prohibited.html">Prohibited Items</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FEATURES GRID -->
+    <section class="features-section">
+        <div class="container features-grid">
+            <div class="feature-box">
+                <h3>Personalized Service</h3>
+                <p>Experience a journey where every detail is tailor-made for you. Onboard are attentive staff ready to cater to your preferences. We ensure that your journey is as unique and comfortable as possible.</p>
+                <img src="https://images.unsplash.com/photo-1549277513-f1b32fe1f8f5?q=80&w=800&auto=format&fit=crop" alt="Service">
+            </div>
+            <div class="feature-box">
+                <h3>Magnificent Scenery</h3>
+                <p>Prepare to be captivated by breathtaking views as you travel through the Tsavo National Park. Our route is designed to showcase stunning scenery, and every window offers exciting views.</p>
+                <img src="https://images.unsplash.com/photo-1516026672322-bc52d61a55d5?q=80&w=800&auto=format&fit=crop" alt="Scenery">
+            </div>
+            <div class="feature-box">
+                <h3>Destinations</h3>
+                <p>Embark on a voyage that takes you to a diverse range of destinations, each offering its own charm and allure. Our extensive network of routes covers Nairobi, Athi River, Mombasa, and more.</p>
+                <img src="https://images.unsplash.com/photo-1473445361085-b9a07f55608b?q=80&w=800&auto=format&fit=crop" alt="Destinations">
+            </div>
+            <div class="feature-box">
+                <h3>Splendid Moments</h3>
+                <p>Delight in splendid moments that transform your journey into a memorable experience. Whether it's an exceptional meal or celebrating a birthday, enjoy the little things.</p>
+                <img src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?q=80&w=800&auto=format&fit=crop" alt="Moments">
+            </div>
+        </div>
+    </section>
+
+    <!-- LATEST NEWS -->
+    <section class="news-section">
+        <div class="container">
+            <span class="subtitle">LATEST NEWS</span>
+            <h2>Get to Learn more about our travel experiences</h2>
+            <div class="news-grid">
+                <img src="https://images.unsplash.com/photo-1496147940308-7597068dc3f0?q=80&w=500&auto=format&fit=crop" alt="News 1">
+                <img src="https://images.unsplash.com/photo-1516939884455-1445c8652f83?q=80&w=500&auto=format&fit=crop" alt="News 2">
+                <img src="https://images.unsplash.com/photo-1532105956626-9569c03602f6?q=80&w=500&auto=format&fit=crop" alt="News 3">
+            </div>
+        </div>
+    </section>
+
+    <!-- GALLERY -->
+    <section class="gallery-section">
+        <div class="container">
+            <h2>Gallery</h2>
+            <div class="gallery-grid">
+                <div class="gallery-item" onclick="openLightbox(0, this.querySelector('img').alt)">
+                    <img src="https://images.unsplash.com/photo-1541427468627-a89a96e5ca1d?q=80&w=600&auto=format&fit=crop" alt="Madaraka Express Train Station" data-src="https://images.unsplash.com/photo-1541427468627-a89a96e5ca1d?q=80&w=1200&auto=format&fit=crop">
+                </div>
+                <div class="gallery-item" onclick="openLightbox(1, this.querySelector('img').alt)">
+                    <img src="https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?q=80&w=600&auto=format&fit=crop" alt="Train Interior" data-src="https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?q=80&w=1200&auto=format&fit=crop">
+                </div>
+                <div class="gallery-item" onclick="openLightbox(2, this.querySelector('img').alt)">
+                    <img src="https://images.unsplash.com/photo-1474487548417-781cb71495f3?q=80&w=600&auto=format&fit=crop" alt="Railway Track" data-src="https://images.unsplash.com/photo-1474487548417-781cb71495f3?q=80&w=1200&auto=format&fit=crop">
+                </div>
+                <div class="gallery-item" onclick="openLightbox(3, this.querySelector('img').alt)">
+                    <img src="https://images.unsplash.com/photo-1557223562-6c77ef16210f?q=80&w=600&auto=format&fit=crop" alt="Passenger Train" data-src="https://images.unsplash.com/photo-1557223562-6c77ef16210f?q=80&w=1200&auto=format&fit=crop">
+                </div>
+                <div class="gallery-item" onclick="openLightbox(4, this.querySelector('img').alt)">
+                    <img src="https://images.unsplash.com/photo-1496147940308-7597068dc3f0?q=80&w=600&auto=format&fit=crop" alt="Train Journey" data-src="https://images.unsplash.com/photo-1496147940308-7597068dc3f0?q=80&w=1200&auto=format&fit=crop">
+                </div>
+                <div class="gallery-item" onclick="openLightbox(5, this.querySelector('img').alt)">
+                    <img src="https://images.unsplash.com/photo-1516026672322-bc52d61a55d5?q=80&w=600&auto=format&fit=crop" alt="Scenic Railway" data-src="https://images.unsplash.com/photo-1516026672322-bc52d61a55d5?q=80&w=1200&auto=format&fit=crop">
+                </div>
+            </div>
+
+            <!-- Lightbox Modal -->
+            <div id="lightbox" class="lightbox" onclick="closeLightbox()">
+                <span class="lightbox-close" onclick="event.stopPropagation(); closeLightbox();">&times;</span>
+                <div class="lightbox-content" onclick="event.stopPropagation()">
+                    <img id="lightbox-img" src="" alt="">
+                    <p id="lightbox-caption" class="lightbox-caption"></p>
+                </div>
+                <div class="lightbox-nav">
+                    <button class="prev" onclick="changeImage(-1); event.stopPropagation;">&#10094;</button>
+                    <button class="next" onclick="changeImage(1); event.stopPropagation;">&#10095;</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- TERMS AND CONDITIONS MODAL -->
+    <div id="termsModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" id="closeTerms">&times;</span>
+            <div class="modal-header">
+                <img src="logo.svg" alt="Kenya Railways" class="modal-logo">
+            </div>
+            <div class="modal-body">
+                <h2>Terms and Conditions</h2>
+                <p><strong>Welcome to Kenya Railways Madaraka Express</strong></p>
+                <p>By using our booking services, you agree to the following terms and conditions:</p>
+                
+                <h3>1. Booking</h3>
+                <p>All bookings are subject to availability. Once confirmed, your ticket is non-transferable unless otherwise stated.</p>
+                
+                <h3>2. Payment</h3>
+                <p>Payment must be made at the time of booking. We accept M-Pesa, credit cards, and other approved payment methods.</p>
+                
+                <h3>3. Cancellation</h3>
+                <p>Cancellations made 24 hours before departure are eligible for a full refund. Cancellations within 24 hours may incur a fee.</p>
+                
+                <h3>4. Boarding</h3>
+                <p>Passengers must arrive at the station at least 30 minutes before departure with a valid ID and booking reference.</p>
+                
+                <h3>5. Conduct</h3>
+                <p>Passengers are expected to behave respectfully. Any disruptive behavior may result in removal from the train without refund.</p>
+                
+                <h3>6. Liability</h3>
+                <p>Kenya Railways is not responsible for lost or damaged personal belongings during travel.</p>
+                
+                <p><em>For inquiries, contact us at 0709 388 887 or info@krc.co.ke</em></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <div class="container footer-grid">
+            <div class="footer-col">
+                <h4>About Kenya Railways</h4>
+                <p>The Standard Gauge Railway (SGR) is a flagship project by the Government of Kenya as a transport component aimed at delivering Vision 2030... more</p>
+            </div>
+            <div class="footer-col">
+                <h4>Connect with us</h4>
+                <p>📞 0709 388 887 - Madaraka Express</p>
+                <p>✉️ info@krc.co.ke</p>
+            </div>
+            <div class="footer-col">
+                <h4>Discover</h4>
+                <ul>
+                    <li><a href="#">▶ Book a Train</a></li>
+                    <li><a href="#">▶ How it works</a></li>
+                    <li><a href="payments.html">▶ Payments</a></li>
+                    <li><a href="terms.html" id="termsLink">▶ Terms and Conditions</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <div class="container footer-bottom-content">
+                <img src="logo.svg" alt="Kenya Railways">
+                <p>© 2026 Kenya Railways</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- BOOKING FORM JAVASCRIPT -->
+    <script>
+    (function () {
+      'use strict';
+
+      const STATIONS = [
+        { code: 'NBO', name: 'Nairobi', full: 'Nairobi Terminus' },
+        { code: 'MBA', name: 'Mombasa', full: 'Mombasa Terminus' },
+        { code: 'SYK', name: 'Syokimau', full: 'Syokimau Railway Station' },
+        { code: 'ATH', name: 'Athi River', full: 'Athi River Railway Station' },
+        { code: 'MRK', name: 'Mariakani', full: 'Mariakani Railway Station' },
+        { code: 'MTA', name: 'Mtito Andei', full: 'Mtito Andei Railway Station' },
+        { code: 'VOI', name: 'Voi', full: 'Voi Railway Station' },
+        { code: 'EML', name: 'Emali', full: 'Emali Railway Station' },
+        { code: 'KBZ', name: 'Kibwezi', full: 'Kibwezi Railway Station' },
+      ];
+
+      const state = {
+        trainType: '',
+        from: null,
+        to: null,
+        date: null,
+        passengers: { adult: 1, teenager: 0, child: 0, infant: 0 },
+      };
+
+      const els = {};
+
+      function cacheElements() {
+        els.trainTypeSelect = document.getElementById('trainType');
+        els.fromSelect = document.getElementById('fromStation');
+        els.toSelect = document.getElementById('toStation');
+        els.dateInput = document.getElementById('departureDate');
+        els.bookingForm = document.querySelector('.booking-form');
+        els.bookBtn = document.querySelector('.btn-book');
+      }
+
+      function initDatePicker() {
+        if (!els.dateInput) return;
+        const today = new Date();
+        const minDate = today.toISOString().split('T')[0];
+        const maxDate = new Date(today.getTime() + 60 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+        els.dateInput.min = minDate;
+        els.dateInput.max = maxDate;
+
+        els.dateInput.addEventListener('change', () => {
+          state.date = els.dateInput.value;
+          validateForm();
+        });
+      }
+
+      function initSelects() {
+        if (els.trainTypeSelect) {
+          els.trainTypeSelect.addEventListener('change', (e) => {
+            state.trainType = e.target.value;
+            validateForm();
+          });
+        }
+        if (els.fromSelect) {
+          els.fromSelect.addEventListener('change', (e) => {
+            const selected = els.fromSelect.options[e.target.selectedIndex];
+            state.from = { code: e.target.value, name: selected.text, full: selected.text };
+            validateForm();
+          });
+        }
+        if (els.toSelect) {
+          els.toSelect.addEventListener('change', (e) => {
+            const selected = els.toSelect.options[e.target.selectedIndex];
+            state.to = { code: e.target.value, name: selected.text, full: selected.text };
+            validateForm();
+          });
+        }
+      }
+
+      function validateForm() {
+        const hasTrainType = !!state.trainType;
+        const hasFrom = !!state.from;
+        const hasTo = !!state.to;
+        const hasDate = !!state.date;
+        const sameStation = state.from && state.to && state.from.code === state.to.code;
+        const hasPassengers = true;
+
+        const isValid = hasTrainType && hasFrom && hasTo && hasDate && hasPassengers && !sameStation;
+
+        if (els.bookBtn) {
+          if (isValid) {
+            els.bookBtn.removeAttribute('disabled');
+            els.bookBtn.classList.remove('opacity-40', 'cursor-not-allowed', 'bg-gray-300');
+            els.bookBtn.classList.add('bg-accent', 'hover:bg-accent-dark');
+            els.bookBtn.style.opacity = '1';
+            els.bookBtn.style.cursor = 'pointer';
+          } else {
+            els.bookBtn.setAttribute('disabled', '');
+            els.bookBtn.classList.add('opacity-40', 'cursor-not-allowed', 'bg-gray-300');
+            els.bookBtn.classList.remove('bg-accent', 'hover:bg-accent-dark');
+            els.bookBtn.style.opacity = '0.5';
+            els.bookBtn.style.cursor = 'not-allowed';
+          }
+        }
+
+        highlightField(els.trainTypeSelect, !hasTrainType);
+        highlightField(els.fromSelect, !hasFrom);
+        highlightField(els.toSelect, !hasTo);
+        highlightField(els.dateInput, !hasDate);
+
+        if (state.from && state.to && state.from.code === state.to.code) {
+          showSameStationError();
+        } else {
+          hideSameStationError();
+        }
+      }
+
+      function highlightField(input, highlight) {
+        if (!input) return;
+        if (highlight) {
+          input.classList.add('border-red-500', 'dark:border-red-500', 'focus-within:ring-red-500/20');
+          input.classList.remove('border-gray-200', 'dark:border-gray-700');
+        } else {
+          input.classList.remove('border-red-500', 'dark:border-red-500', 'focus-within:ring-red-500/20');
+          input.classList.add('border-gray-200', 'dark:border-gray-700');
+        }
+      }
+
+      function showSameStationError() {
+        let existing = document.querySelector('.same-station-error');
+        if (!existing) {
+          const hint = document.createElement('p');
+          hint.className = 'same-station-error text-xs text-red-500 dark:text-red-400 mt-1 px-1';
+          hint.textContent = 'FROM and TO stations cannot be the same.';
+          if (els.toSelect && els.toSelect.parentElement) {
+            els.toSelect.parentElement.appendChild(hint);
+          }
+        }
+      }
+
+      function hideSameStationError() {
+        const existing = document.querySelector('.same-station-error');
+        if (existing) existing.remove();
+      }
+
+      function initFormSubmission() {
+        if (!els.bookingForm) return;
+        els.bookingForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          if (!state.trainType || !state.from || !state.to || !state.date) {
+            alert('Please fill in all fields before booking.');
+            return;
+          }
+          if (state.from.code === state.to.code) {
+            alert('FROM and TO stations cannot be the same.');
+            return;
+          }
+          window.madarakaState = state;
+          sessionStorage.setItem('madaraka_booking', JSON.stringify(state));
+          window.location.href = 'train-selection.html';
+        });
+      }
+
+      window.madarakaSave = function () {
+        sessionStorage.setItem('madaraka_booking', JSON.stringify(state));
+      };
+
+      window.madarakaNavigate = function (page) {
+        if (page === 'trains') {
+          window.location.href = 'train-selection.html';
+        } else if (page === 'passenger-details') {
+          window.location.href = 'passenger-details.html';
+        } else if (page === 'seats') {
+          window.location.href = 'seat-selection.html';
+        } else if (page === 'payment') {
+          window.location.href = 'payment.html';
+        } else if (page === 'confirmation') {
+          window.location.href = 'booking-confirmation.html';
+        }
+      };
+
+      function init() {
+        cacheElements();
+        initDatePicker();
+        initSelects();
+        initFormSubmission();
+        validateForm();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+    </script>
+
+    <!-- TERMS AND CONDITIONS MODAL JAVASCRIPT -->
+    <script>
+        const termsLink = document.getElementById('termsLink');
+        const termsModal = document.getElementById('termsModal');
+        const closeBtn = document.getElementById('closeTerms');
+
+        // Open modal when Terms link is clicked
+        termsLink.addEventListener('click', function(e) {
+            e.preventDefault();
+            termsModal.style.display = 'flex';
+        });
+
+        // Close modal when X button is clicked
+        closeBtn.addEventListener('click', function() {
+            termsModal.style.display = 'none';
+        });
+
+        // Close modal when clicking outside the content
+        window.addEventListener('click', function(e) {
+            if (e.target === termsModal) {
+                termsModal.style.display = 'none';
+            }
+        });
+
+        // Close modal with Escape key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && termsModal.style.display === 'flex') {
+                termsModal.style.display = 'none';
+            }
+        });
+
+    </script>
+
+    <!-- GALLERY LIGHTBOX JAVASCRIPT -->
+    <script>
+        const galleryImages = document.querySelectorAll('.gallery-grid img');
+        const lightbox = document.getElementById('lightbox');
+        const lightboxImg = document.getElementById('lightbox-img');
+        const lightboxCaption = document.getElementById('lightbox-caption');
+        let currentIndex = 0;
+
+        function openLightbox(index, caption) {
+            currentIndex = index;
+            const img = galleryImages[currentIndex];
+            lightboxImg.src = img.getAttribute('data-src') || img.src;
+            lightboxCaption.textContent = caption;
+            lightbox.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeLightbox() {
+            lightbox.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        function changeImage(direction) {
+            currentIndex += direction;
+            if (currentIndex < 0) currentIndex = galleryImages.length - 1;
+            if (currentIndex >= galleryImages.length) currentIndex = 0;
+            const img = galleryImages[currentIndex];
+            lightboxImg.src = img.getAttribute('data-src') || img.src;
+            lightboxCaption.textContent = img.alt;
+        }
+
+        // Close lightbox with Escape key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && lightbox.classList.contains('active')) {
+                closeLightbox();
+            }
+            // Navigate with arrow keys
+            if (lightbox.classList.contains('active')) {
+                if (e.key === 'ArrowLeft') changeImage(-1);
+                if (e.key === 'ArrowRight') changeImage(1);
+            }
+        });
+    </script>
+
+    
+    <!-- BROKEN IMAGE FALLBACK -->
+    <script>
+      document.querySelectorAll('img').forEach(function(img) {
+        img.addEventListener('error', function() {
+          this.src = 'logo.svg';
+          this.onerror = null;
+        });
+      });
+    </script>
+
+</body>
+</html>

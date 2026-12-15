@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 120" preserveAspectRatio="xMidYMid meet">
+  <defs>
+    <linearGradient id="logoArrow" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F5B300"/>
+      <stop offset="60%" stop-color="#E8A000"/>
+      <stop offset="100%" stop-color="#D49700"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Speed lines -->
+  <g stroke="#F5B300" stroke-width="6" stroke-linecap="round" fill="none">
+    <line x1="30" y1="30" x2="130" y2="30"/>
+    <line x1="30" y1="50" x2="160" y2="50"/>
+    <line x1="30" y1="70" x2="140" y2="70"/>
+    <line x1="30" y1="90" x2="120" y2="90"/>
+  </g>
+
+  <!-- Yellow arrow pointing right -->
+  <path d="M190 20 L360 60 L190 100 Z" fill="url(#logoArrow)"/>
+
+  <!-- "EXPRESS" text -->
+  <text x="135" y="62" font-family="'Plus Jakarta Sans', 'Open Sans', sans-serif" font-size="22" font-weight="800" fill="#F26C22" letter-spacing="1">EXPRESS</text>
+
+  <!-- "ME" letters inside arrow -->
+  <text x="220" y="72" font-family="'Plus Jakarta Sans', 'Open Sans', sans-serif" font-size="52" font-weight="900" fill="#5a141d">M</text>
+  <text x="275" y="72" font-family="'Plus Jakarta Sans', 'Open Sans', sans-serif" font-size="52" font-weight="900" fill="#F26C22">E</text>
+</svg>

@@ -6,7 +6,7 @@ import { ChevronDownIcon } from "@/components/icons";
 
 export interface AvailableBusTrip {
   scheduleId: string;
-  operator: { id: string; name: string; rating: number };
+  operator: { id: string; name: string; rating: number; logoUrl: string | null };
   route: {
     id: string;
     from: { id: string; name: string };
@@ -33,7 +33,7 @@ interface AvailableBusCardProps {
 const OPERATOR_LOGOS: Record<string, string> = {
   Greenline: "/images/partners/greenline.webp",
   "Easy Coach": "/images/partners/easycoach.webp",
-  "MashPoa": "/images/partners/teamswat.webp",
+  "MashPoa": "https://buupassclientlogos.blob.core.windows.net/logo/mashpoa.webp",
   "Teamswat Shuttle": "/images/partners/teamswat.webp",
   Climax: "/images/partners/climax.webp",
   Mozaico: "/images/partners/easycoach.webp",
@@ -78,13 +78,16 @@ export default function AvailableBusCard({ trip, bookingHref }: AvailableBusCard
         <div>
           <div className="grid items-center gap-4 px-5 py-4 sm:grid-cols-[112px_auto_1fr_auto]">
             <div className="flex flex-col gap-2">
-              <span className="grid h-16 w-[108px] place-items-center overflow-hidden rounded-xl border border-line bg-[#f8fafc] px-2">
-                {OPERATOR_LOGOS[trip.operator.name] ? (
+              <span className="grid h-16 w-[90px] place-items-center overflow-hidden rounded-xl border border-line bg-white">
+                {trip.operator.logoUrl ?? OPERATOR_LOGOS[trip.operator.name] ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={OPERATOR_LOGOS[trip.operator.name]}
+                    src={trip.operator.logoUrl ?? OPERATOR_LOGOS[trip.operator.name]}
                     alt={trip.operator.name}
-                    className="max-h-12 max-w-full object-contain"
+                    className="h-auto w-[90px] object-contain"
+                    onError={(event) => {
+                      event.currentTarget.style.display = "none";
+                    }}
                   />
                 ) : (
                   <span className="text-center text-[12px] font-extrabold text-brand">
@@ -92,7 +95,7 @@ export default function AvailableBusCard({ trip, bookingHref }: AvailableBusCard
                   </span>
                 )}
               </span>
-              <span className="max-w-[108px] truncate text-[13px] font-bold text-ink-strong">
+              <span className="max-w-[90px] truncate text-[13px] font-bold text-ink-strong">
                 {trip.operator.name}
               </span>
             </div>

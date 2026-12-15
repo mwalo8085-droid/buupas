@@ -3,15 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/auth-context";
-import { bookingApi, errorMessage, isApiError, paymentApi } from "@/lib/api";
+import { bookingApi, errorMessage, isApiError } from "@/lib/api";
 import { formatDate, formatDateTime, formatMoney, formatTime } from "@/lib/format";
-import type { BookingDetail, Payment, PaymentProvider } from "@/types/api";
-
-const PROVIDERS: { id: PaymentProvider; label: string; hint: string }[] = [
-  { id: "mpesa", label: "M-Pesa", hint: "Pay with your M-Pesa wallet" },
-  { id: "airtel", label: "Airtel Money", hint: "Pay with Airtel Money" },
-  { id: "card", label: "Card", hint: "Visa or Mastercard" },
-];
+import type { BookingDetail } from "@/types/api";
 
 function statusClass(status: BookingDetail["status"]) {
   if (status === "confirmed") return "bg-[#dcfce7] text-[#15803d]";
@@ -25,12 +19,10 @@ export default function BookingPayment({ reference }: { reference: string }) {
   const [loading, setLoading] = useState(true);
   const [unauthorized, setUnauthorized] = useState(false);
   const [error, setError] = useState("");
-  const [provider, setProvider] = useState<PaymentProvider>("mpesa");
-  const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState("");
-  const [instructions, setInstructions] = useState("");
-  const [payment, setPayment] = useState<Payment | null>(null);
+  const [whatsappNumber, setWhatsappNumber] = useState("");
+  const [whatsappLoading, setWhatsappLoading] = useState(true);
 
   const load = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -78,46 +70,11 @@ export default function BookingPayment({ reference }: { reference: string }) {
     return () => controller.abort();
   }, [authLoading, user, reference]);
 
-  const mobilePhone = phone || booking?.contact.phone || "";
-
-  const startPayment = async () => {
-    if (!booking || busy) return;
-    if (provider !== "card" && mobilePhone.trim().length < 7) {
-      setActionError("Enter the mobile number that will pay for this booking.");
-      return;
-    }
-
-    setBusy(true);
-    setActionError("");
-    try {
-      const result = await paymentApi.create({
-        bookingReference: booking.reference,
-        provider,
-        phone: provider === "card" ? undefined : mobilePhone.trim(),
-      });
-      setPayment(result.payment);
-      setInstructions(result.instructions);
-    } catch (cause) {
-      setActionError(errorMessage(cause, "We could not start the payment."));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const simulatePayment = async () => {
-    if (!payment || busy) return;
-    setBusy(true);
-    setActionError("");
-    try {
-      const updated = await paymentApi.simulate(payment.id, "succeeded");
-      setPayment(updated);
-      await load();
-    } catch (cause) {
-      setActionError(errorMessage(cause, "The sandbox payment could not be completed."));
-    } finally {
-      setBusy(false);
-    }
-  };
+  useEffect(() => {
+    const number = process.env.NEXT_PUBLIC_PAYMENT_WHATSAPP_NUMBER ?? "";
+    setWhatsappNumber(number);
+    setWhatsappLoading(false);
+  }, []);
 
   const cancelBooking = async () => {
     if (!booking || busy) return;
@@ -133,6 +90,8 @@ export default function BookingPayment({ reference }: { reference: string }) {
       setBusy(false);
     }
   };
+
+  const showWhatsappPayment = booking?.status === "pending" && whatsappNumber;
 
   if (loading) {
     return (
@@ -198,7 +157,9 @@ export default function BookingPayment({ reference }: { reference: string }) {
             </h1>
             <p className="mt-1 text-[13px] font-semibold text-muted-txt">
               {booking.status === "pending"
-                ? `Complete payment before ${booking.expiresAt ? formatDateTime(booking.expiresAt) : "the hold expires"}.`
+                ? showWhatsappPayment
+                  ? `Pay via WhatsApp: message ${whatsappNumber} with your booking reference ${booking.reference}.`
+                  : `Complete payment before ${booking.expiresAt ? formatDateTime(booking.expiresAt) : "the hold expires"}.`
                 : booking.status === "confirmed"
                   ? "Your booking is confirmed. Have a great trip!"
                   : "This booking is no longer active."}
@@ -303,76 +264,103 @@ export default function BookingPayment({ reference }: { reference: string }) {
                 </span>
               </div>
 
-              {booking.status === "pending" ? (
-                <div className="mt-4 space-y-3">
-                  <div className="grid grid-cols-3 gap-2">
-                    {PROVIDERS.map((option) => (
-                      <button
-                        key={option.id}
-                        type="button"
-                        onClick={() => {
-                          setProvider(option.id);
-                          setPayment(null);
-                          setInstructions("");
-                          setActionError("");
-                        }}
-                        className={`rounded-xl border px-2 py-3 text-[11px] font-extrabold transition ${
-                          provider === option.id
-                            ? "border-brand bg-[#fdf2f6] text-brand"
-                            : "border-line text-[#475569] hover:border-brand"
-                        }`}
-                      >
-                        {option.label}
-                      </button>
-                    ))}
-                  </div>
+              {showWhatsappPayment ? (
+                <div className="mt-4 space-y-3 rounded-xl border border-[#2dd4bf] bg-[#ecfdf5] p-3">
+                  <p className="text-[12px] font-semibold text-[#065f46]">
+                    Pay via WhatsApp. Message <b className="font-mono">{whatsappNumber}</b> with your booking reference:{" "}
+                    <b className="font-mono capitalize">{booking.reference}</b>
+                  </p>
+                  <p className="text-[12px] font-semibold text-[#065f46]">
+                    Amount: <b className="font-mono">{formatMoney(booking.totalCents, booking.currency)}</b>
+                  </p>
+                  <p className="text-[11px] font-medium text-[#065f46]">
+                    Once you&apos;ve paid, we&apos;ll confirm your booking and your seats will be secured.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const phone = String(whatsappNumber).replace(/[^+\d]/g, "");
+                      const seats = booking.bus?.seats
+                        ? booking.bus.seats.map((s) => s.seatNumber).join(", ")
+                        : "";
 
-                  {provider !== "card" && (
-                    <input
-                      value={mobilePhone}
-                      onChange={(event) => setPhone(event.target.value)}
-                      inputMode="tel"
-                      placeholder="Mobile number, e.g. 0712345678"
-                      className="h-11 w-full rounded-xl border border-line px-3 text-[13px] font-semibold outline-none focus:border-brand"
-                    />
-                  )}
+                      let message = "";
+                      if (booking.productType === "bus" && booking.bus) {
+                        message =
+`*━━━━━━━━━━━━━━━━━━━━━*
+   *BUSCAR COACH*
+   _Comfort in Motion Across East Africa_
+*━━━━━━━━━━━━━━━━━━━━━*
 
-                  {actionError && (
-                    <p role="alert" className="rounded-lg bg-[#fef2f2] px-3 py-2 text-[12px] font-semibold text-[#b91c1c]">
-                      {actionError}
-                    </p>
-                  )}
+*OFFICIAL BOOKING REQUEST*
+---------------------------------------------
+*Reference:* _${booking.reference}_
+*Route:* _${booking.bus.route.from} to ${booking.bus.route.to}_
+*Trip Type:* _One-Way_
+*Date of Travel:* _${booking.bus.travelDate}_
+*Scheduled Departure:* _${booking.bus.departureAt} – ${booking.bus.arrivalAt}_
+*Service Class:* _${booking.bus.busClass} ${booking.bus.operatorName}_
 
-                  {payment?.status === "pending" ? (
-                    <div className="space-y-3 rounded-xl border border-[#fde68a] bg-[#fffbeb] p-3">
-                      <p className="text-[12px] font-semibold text-[#92400e]">{instructions}</p>
-                      <p className="font-mono text-[11px] text-[#92400e]">Ref: {payment.providerRef}</p>
-                      <button
-                        type="button"
-                        onClick={simulatePayment}
-                        disabled={busy}
-                        className="h-10 w-full rounded-lg bg-[#b45309] text-[12px] font-extrabold text-white disabled:opacity-60"
-                      >
-                        {busy ? "Completing…" : "Simulate successful payment"}
-                      </button>
-                      <p className="text-[10px] font-medium text-[#92400e]">
-                        Sandbox only. Real provider callbacks replace this in production.
-                      </p>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={startPayment}
-                      disabled={busy}
-                      className="h-11 w-full rounded-xl bg-brand text-[13px] font-extrabold text-white hover:bg-brand-dark disabled:cursor-not-allowed disabled:bg-[#f4b89a]"
-                    >
-                      {busy ? "Starting payment…" : `Pay with ${PROVIDERS.find((item) => item.id === provider)?.label}`}
-                    </button>
-                  )}
+*PASSENGER INFORMATION:*
+• *Name:* _${booking.contact.name}_
+• *Contact Phone:* _${booking.contact.phone}_
+
+*SEAT RESERVATION:*
+• *Selected Seat(s):* *${seats}*
+• *Total Payable Fare:* *${formatMoney(booking.totalCents, booking.currency)}_
+
+*ADDITIONAL SPECIFICATIONS:*
+• *Notes:* _${booking.notes ?? "None specified"}_
+
+*━━━━━━━━━━━━━━━━━━━━━*
+_Thank you for choosing Buscar Coach. This request has been pre-validated and formatted via the official online booking engine._`;
+                      } else if (booking.productType === "hotel" && booking.hotel) {
+                        message =
+`*━━━━━━━━━━━━━━━━━━━━━*
+   *BUSCAR COACH*
+   _Comfort in Motion Across East Africa_
+*━━━━━━━━━━━━━━━━━━━━━*
+
+*OFFICIAL BOOKING REQUEST*
+---------------------------------------------
+*Reference:* _${booking.reference}_
+*Hotel:* _${booking.hotel.hotel.name} (${booking.hotel.hotel.city})_
+*Check-in:* _${booking.hotel.checkIn}_
+*Check-out:* _${booking.hotel.checkOut}_
+*Nights:* _${booking.hotel.nights}_
+*Rooms:* _${booking.hotel.rooms}_
+*Guests:* _${booking.hotel.adults} adult${booking.hotel.adults === 1 ? "" : "s"}, ${booking.hotel.children} child${booking.hotel.children === 1 ? "" : "ren"}_
+*Room Type:* _${booking.hotel.roomType.name}_
+
+*PASSENGER INFORMATION:*
+• *Name:* _${booking.contact.name}_
+• *Contact Phone:* _${booking.contact.phone}_
+
+*TOTAL PAYABLE FARE:* *${formatMoney(booking.totalCents, booking.currency)}_
+
+*ADDITIONAL SPECIFICATIONS:*
+• *Notes:* _${booking.notes ?? "None specified"}_
+
+*━━━━━━━━━━━━━━━━━━━━━*
+_Thank you for choosing Buscar Coach. This request has been pre-validated and formatted via the official online booking engine._`;
+                      } else {
+                        message = `Hello, I'd like to pay for my booking ${booking.reference}. Amount: ${formatMoney(booking.totalCents, booking.currency)}`;
+                      }
+
+                      window.location.href = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+                    }}
+                    className="mt-3 w-full h-10 rounded-xl bg-[#2dd4bf] text-[12px] font-extrabold text-[#065f46] hover:bg-[#34d399] transition-colors"
+                  >
+                    Open WhatsApp to pay
+                  </button>
+                </div>
+              ) : booking.status === "pending" ? (
+                <div className="mt-4 rounded-xl bg-[#fef3c7] p-3 text-[12px] font-semibold text-[#b45309]">
+                  Payment instructions will appear here once a WhatsApp contact number is configured.
                 </div>
               ) : booking.status === "confirmed" ? (
                 <p className="mt-4 rounded-xl bg-[#f0fdf4] px-3 py-3 text-[12px] font-semibold text-[#15803d]">
-                  Payment received. Your seats are confirmed.
+                  Payment received. Your booking is confirmed.
                 </p>
               ) : (
                 <p className="mt-4 rounded-xl bg-[#f1f5f9] px-3 py-3 text-[12px] font-semibold text-[#64748b]">
