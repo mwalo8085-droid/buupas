@@ -7,4 +7,15 @@ export default defineConfig({
     exclude: ["node_modules", ".next", "out", "dist", "docs/research/extract"],
     globals: true,
   },
+  server: {
+    deps: {
+      external: ["sqlite"],
+    },
+  },
+  optimizeDeps: {
+    exclude: ["node:sqlite", "sqlite"],
+  },
+  resolve: {
+    conditions: ["node"],
+  },
 });
