@@ -282,6 +282,11 @@ export function authenticate(request: NextRequest): SessionContext | null {
   return token ? authenticateToken(token) : null;
 }
 
+/** Returns the session if a valid token is present, otherwise null (no auth required). */
+export function optionalUser(request: NextRequest): SessionContext | null {
+  return authenticate(request);
+}
+
 export function requireUser(request: NextRequest): SessionContext {
   const session = authenticate(request);
   if (!session) throw unauthorized();

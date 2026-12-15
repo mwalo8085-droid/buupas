@@ -3,7 +3,7 @@ import { dirname, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { seedDatabase } from "./seed";
 
-const SCHEMA_VERSION = 9;
+const SCHEMA_VERSION = 10;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
@@ -442,6 +442,42 @@ function migrate(db: DatabaseSync): void {
       db.exec("ALTER TABLE payments_new RENAME TO payments");
       db.exec("CREATE INDEX IF NOT EXISTS idx_payments_booking ON payments(booking_id, created_at DESC)");
       db.exec("CREATE INDEX IF NOT EXISTS idx_payments_status ON payments(status)");
+    }
+
+    // Version 9 → 10: make bookings.user_id nullable to support guest checkout.
+    // A booking can now exist without a linked user account; the reference
+    // number is used to access it instead of a session.
+    if (currentVersion < 10) {
+      db.exec("PRAGMA foreign_keys = OFF");
+      try {
+        db.exec(`
+          CREATE TABLE bookings_new (
+            id TEXT PRIMARY KEY,
+            reference TEXT NOT NULL UNIQUE,
+            user_id TEXT REFERENCES users(id),
+            product_type TEXT NOT NULL CHECK (product_type IN ('bus', 'hotel')),
+            status TEXT NOT NULL CHECK (status IN ('pending', 'confirmed', 'cancelled', 'expired')),
+            currency TEXT NOT NULL,
+            total_cents INTEGER NOT NULL,
+            contact_name TEXT NOT NULL,
+            contact_phone TEXT NOT NULL,
+            contact_email TEXT,
+            notes TEXT,
+            expires_at TEXT,
+            confirmed_at TEXT,
+            cancelled_at TEXT,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+          );
+        `);
+        db.exec("INSERT INTO bookings_new SELECT * FROM bookings");
+        db.exec("DROP TABLE bookings");
+        db.exec("ALTER TABLE bookings_new RENAME TO bookings");
+        db.exec("CREATE INDEX IF NOT EXISTS idx_bookings_user ON bookings(user_id, created_at DESC)");
+        db.exec("CREATE INDEX IF NOT EXISTS idx_bookings_status_expiry ON bookings(status, expires_at)");
+      } finally {
+        db.exec("PRAGMA foreign_keys = ON");
+      }
     }
 
     db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);

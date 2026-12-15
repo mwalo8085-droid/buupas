@@ -149,11 +149,11 @@ export default function Tours() {
           <form className="t-plan w-[440px] max-w-full bg-white text-[#0f172a]" onSubmit={(e) => e.preventDefault()}>
             <div className="t-plan__products">
               <nav aria-label="Products" className="mh-products">
-                <a className="mh-product" href="/"><ProductIcon name="bus" /><span className="mh-product__label">Buses</span></a>
-                <a className="mh-product" href="/hotels"><ProductIcon name="hotel" /><span className="mh-product__label">Hotels</span></a>
-                <a className="mh-product" href="/flights"><ProductIcon name="flight" /><span className="mh-product__label">Flights</span></a>
-                <a className="mh-product" href="/trains"><ProductIcon name="train" /><span className="mh-product__label">Trains</span></a>
-                <a className="mh-product is-active" href="/tours" aria-current="page"><ProductIcon name="tour" /><span className="mh-product__label">Tours</span></a>
+                <Link className="mh-product" href="/"><ProductIcon name="bus" /><span className="mh-product__label">Buses</span></Link>
+                <Link className="mh-product" href="/hotels"><ProductIcon name="hotel" /><span className="mh-product__label">Hotels</span></Link>
+                <Link className="mh-product" href="/flights"><ProductIcon name="flight" /><span className="mh-product__label">Flights</span></Link>
+                <Link className="mh-product" href="/trains"><ProductIcon name="train" /><span className="mh-product__label">Trains</span></Link>
+                <Link className="mh-product is-active" href="/tours" aria-current="page"><ProductIcon name="tour" /><span className="mh-product__label">Tours</span></Link>
               </nav>
             </div>
             <div className="t-plan__head flex items-center justify-between">

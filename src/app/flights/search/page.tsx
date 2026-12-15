@@ -53,7 +53,7 @@ export default async function FlightSearchPage({
         departDate={departDate}
         returnDate={returnDate}
         travellers={travellers}
-        children={children}
+        childCount={children}
         infants={infants}
         cabinClass={cabinClass}
         tripType={tripType}

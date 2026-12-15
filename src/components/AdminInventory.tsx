@@ -92,6 +92,7 @@ export default function AdminInventory({ kind }: { kind: InventoryKind }) {
           if (!controller.signal.aborted) setLoadingCities(false);
         });
     } else {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setLoadingCities(false);
     }
 

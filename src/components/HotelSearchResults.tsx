@@ -19,7 +19,7 @@ type Props = {
   checkOut: string;
   rooms: number;
   adults: number;
-  children: number;
+  childCount: number;
 };
 
 function formatPrice(cents: number | null, currency: string) {
@@ -148,7 +148,7 @@ function hotelDetailsUrl(hotel: HotelSummary, props: Props) {
   if (props.checkOut) params.set("checkOut", props.checkOut);
   params.set("rooms", String(props.rooms));
   params.set("adults", String(props.adults));
-  params.set("children", String(props.children));
+  params.set("children", String(props.childCount));
   return `/hotels/${hotel.slug}?${params.toString()}`;
 }
 
@@ -200,7 +200,7 @@ export default function HotelSearchResults(props: Props) {
             checkOut: props.checkOut || undefined,
             rooms: props.rooms,
             adults: props.adults,
-            children: props.children,
+            children: props.childCount,
           },
           controller.signal,
         );
@@ -214,7 +214,7 @@ export default function HotelSearchResults(props: Props) {
     }
     loadHotels();
     return () => controller.abort();
-  }, [props.destination, props.checkIn, props.checkOut, props.rooms, props.adults, props.children]);
+  }, [props.destination, props.checkIn, props.checkOut, props.rooms, props.adults, props.childCount]);
 
   const hotels = result?.hotels ?? [];
 
@@ -234,7 +234,7 @@ export default function HotelSearchResults(props: Props) {
   });
 
   const nights = result?.stay?.nights ?? 1;
-  const guestSummary = `${props.adults} adult${props.adults !== 1 ? "s" : ""}, ${props.children} child${props.children !== 1 ? "s" : ""}, ${props.rooms} room${props.rooms !== 1 ? "s" : ""}`;
+  const guestSummary = `${props.adults} adult${props.adults !== 1 ? "s" : ""}, ${props.childCount} child${props.childCount !== 1 ? "s" : ""}, ${props.rooms} room${props.rooms !== 1 ? "s" : ""}`;
 
   return (
     <section className="min-h-screen bg-gray-50">
@@ -256,7 +256,7 @@ export default function HotelSearchResults(props: Props) {
               {props.rooms} {props.rooms === 1 ? "room" : "rooms"}
               {" · "}
               {props.adults} {props.adults === 1 ? "adult" : "adults"}
-              {props.children > 0 ? ` · ${props.children} child${props.children !== 1 ? "s" : ""}` : ""}
+              {props.childCount > 0 ? ` · ${props.childCount} child${props.childCount !== 1 ? "s" : ""}` : ""}
             </p>
           </div>
           <button

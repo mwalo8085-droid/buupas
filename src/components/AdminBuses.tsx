@@ -96,29 +96,31 @@ export default function AdminBuses({
   const maintenanceCount = buses.filter((b) => b.status === "maintenance").length;
   const operatingCount = buses.filter((b) => b.status === "active" && b.scheduleCount > 0).length;
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const fetched = await busApi.listBuses({
-        query: query || undefined,
-        operatorId: operatorFilter || undefined,
-        status: statusFilter || undefined,
-        busType: typeFilter || undefined,
-        sortBy,
-        sortDir,
-      });
-      setBuses(fetched);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to load buses.");
-    } finally {
-      setLoading(false);
-    }
-  }, [query, operatorFilter, statusFilter, typeFilter, sortBy, sortDir]);
-
   useEffect(() => {
-    refresh();
-  }, [refresh]);
+    let cancelled = false;
+    (async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const fetched = await busApi.listBuses({
+          query: query || undefined,
+          operatorId: operatorFilter || undefined,
+          status: statusFilter || undefined,
+          busType: typeFilter || undefined,
+          sortBy,
+          sortDir,
+        });
+        if (!cancelled) setBuses(fetched);
+      } catch (err: unknown) {
+        if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load buses.");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [query, operatorFilter, statusFilter, typeFilter, sortBy, sortDir]);
 
   const handleToggleStatus = async (id: string, currentStatus: string) => {
     const next: "active" | "inactive" | "maintenance" =

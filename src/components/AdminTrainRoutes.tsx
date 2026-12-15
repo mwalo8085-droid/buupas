@@ -44,22 +44,24 @@ export default function AdminTrainRoutes({
   const activeCount = routes.filter((r) => r.status === "active").length;
   const inactiveCount = routes.filter((r) => r.status === "inactive").length;
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const fetched = await trainApi.listRoutes();
-      setRoutes(fetched);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to load routes.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    refresh();
-  }, [refresh]);
+    let cancelled = false;
+    (async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const fetched = await trainApi.listRoutes();
+        if (!cancelled) setRoutes(fetched);
+      } catch (err: unknown) {
+        if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load routes.");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleToggleStatus = async (id: string, currentStatus: string) => {
     const next: "active" | "inactive" = currentStatus === "active" ? "inactive" : "active";

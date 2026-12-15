@@ -43,13 +43,11 @@ const steps = ["Your trip", "Travellers", "Contact", "Budget", "Review"];
 export default function TourRequestPage() {
   const [form, setForm] = useState<FormState>(initialForm);
   const [step, setStep] = useState(0);
-  const [minDate, setMinDate] = useState("");
+  const [minDate, setMinDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [errors, setErrors] = useState<string[]>([]);
   const [submitted, setSubmitted] = useState(false);
 
   useEffect(() => {
-    // Read the current date only after hydration to avoid Next.js prerender warnings.
-    setMinDate(new Date().toISOString().slice(0, 10));
     const packageSlug = new URLSearchParams(window.location.search).get("package");
     if (packageSlug) {
       const readable = packageSlug.split("-").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
@@ -171,7 +169,7 @@ export default function TourRequestPage() {
             {step === 2 && (
               <section className="tr-step-content">
                 <h2>How can we reach you?</h2>
-                <p className="tr-step-intro">We'll use these details to send your personalised proposal.</p>
+                <p className="tr-step-intro">We&apos;ll use these details to send your personalised proposal.</p>
                 <label className="tr-field"><span>Full name</span><input required autoComplete="name" placeholder="Your full name" value={form.name} onChange={(event) => update("name", event.target.value)} /></label>
                 <div className="tr-fields-2">
                   <label className="tr-field"><span>Email address</span><input type="email" autoComplete="email" placeholder="you@example.com" value={form.email} onChange={(event) => update("email", event.target.value)} /></label>
@@ -215,7 +213,7 @@ export default function TourRequestPage() {
                 ? <button type="button" className="tr-continue" onClick={nextStep}>Continue</button>
                 : <button type="submit" className="tr-continue">Send my request</button>}
             </div>
-            {submitted && <p className="tr-mail-note" role="status">Your email app should open with your request. If it doesn't, email help@buupass.com directly.</p>}
+            {submitted && <p className="tr-mail-note" role="status">Your email app should open with your request. If it does&apos;n't, email help@buupass.com directly.</p>}
           </div>
 
           <aside className="tr-summary">

@@ -18,7 +18,7 @@ interface HotelSearchHeaderProps {
   checkOut: string;
   rooms: number;
   adults: number;
-  children: number;
+  childCount: number;
   nationality?: string;
 }
 
@@ -46,7 +46,7 @@ export default function HotelSearchHeader({
   checkOut,
   rooms,
   adults,
-  children,
+  childCount,
   nationality,
 }: HotelSearchHeaderProps) {
   const router = useRouter();
@@ -72,7 +72,7 @@ export default function HotelSearchHeader({
     checkOut ?? addDaysValue(todayValue(), 1),
   );
   const [formAdults, setFormAdults] = useState(adults);
-  const [formChildren, setFormChildren] = useState(children);
+  const [formChildren, setFormChildren] = useState(childCount);
   const [formRooms, setFormRooms] = useState(rooms);
   const [formNationality, setFormNationality] = useState(nationality);
   const [searchError, setSearchError] = useState("");

@@ -46,22 +46,24 @@ export default function AdminTrains({
   const inactiveCount = trains.filter((t) => t.status === "inactive").length;
   const maintenanceCount = trains.filter((t) => t.status === "maintenance").length;
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const fetched = await trainApi.listTrains();
-      setTrains(fetched);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to load trains.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    refresh();
-  }, [refresh]);
+    let cancelled = false;
+    (async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const fetched = await trainApi.listTrains();
+        if (!cancelled) setTrains(fetched);
+      } catch (err: unknown) {
+        if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load trains.");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleToggleStatus = async (id: string, currentStatus: string) => {
     const next: "active" | "inactive" | "maintenance" =

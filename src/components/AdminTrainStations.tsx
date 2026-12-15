@@ -44,22 +44,24 @@ export default function AdminTrainStations({
   const activeCount = stations.filter((s) => s.status === "active").length;
   const inactiveCount = stations.filter((s) => s.status === "inactive").length;
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const fetched = await trainApi.listStations();
-      setStations(fetched);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to load stations.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    refresh();
-  }, [refresh]);
+    let cancelled = false;
+    (async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const fetched = await trainApi.listStations();
+        if (!cancelled) setStations(fetched);
+      } catch (err: unknown) {
+        if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load stations.");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleToggleStatus = async (id: string, currentStatus: string) => {
     const next: "active" | "inactive" = currentStatus === "active" ? "inactive" : "active";

@@ -59,11 +59,15 @@ interface BusesBookingDockProps {
 export default function BusesBookingDock({ children, className }: BusesBookingDockProps) {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const [departureDate, setDepartureDate] = useState("");
+  const today = todayValue();
+  const [departureDate, setDepartureDate] = useState(today);
   const [stuck, setStuck] = useState(false);
   const [swapCount, setSwapCount] = useState(0);
   const [datePickerOpen, setDatePickerOpen] = useState(false);
-  const [calendarMonth, setCalendarMonth] = useState<Date | null>(null);
+  const [calendarMonth, setCalendarMonth] = useState<Date | null>(() => {
+    const date = dateFromValue(today);
+    return new Date(date.getFullYear(), date.getMonth(), 1, 12);
+  });
   const [activeCityField, setActiveCityField] = useState<"from" | "to" | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const datePickerRef = useRef<HTMLDivElement>(null);
@@ -102,13 +106,6 @@ export default function BusesBookingDock({ children, className }: BusesBookingDo
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [datePickerOpen]);
-
-  useEffect(() => {
-    const today = todayValue();
-    setDepartureDate(today);
-    const date = dateFromValue(today);
-    setCalendarMonth(new Date(date.getFullYear(), date.getMonth(), 1, 12));
-  }, []);
 
   const swap = () => {
     setFrom(to);

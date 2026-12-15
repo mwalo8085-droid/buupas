@@ -62,27 +62,29 @@ export default function AdminTrainSchedules({
     return result;
   }, [schedules, query, routeFilter, operatorFilter, statusFilter]);
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const fetched = await trainApi.listSchedules({
-        query: query || undefined,
-        routeId: routeFilter || undefined,
-        operatorId: operatorFilter || undefined,
-        status: statusFilter || undefined,
-      });
-      setSchedules(fetched);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to load schedules.");
-    } finally {
-      setLoading(false);
-    }
-  }, [query, routeFilter, operatorFilter, statusFilter]);
-
   useEffect(() => {
-    refresh();
-  }, [refresh]);
+    let cancelled = false;
+    (async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const fetched = await trainApi.listSchedules({
+          query: query || undefined,
+          routeId: routeFilter || undefined,
+          operatorId: operatorFilter || undefined,
+          status: statusFilter || undefined,
+        });
+        if (!cancelled) setSchedules(fetched);
+      } catch (err: unknown) {
+        if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load schedules.");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [query, routeFilter, operatorFilter, statusFilter]);
 
   const handleToggleStatus = async (id: string, currentStatus: string) => {
     const next: "active" | "inactive" | "cancelled" =

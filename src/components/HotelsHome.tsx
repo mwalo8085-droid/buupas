@@ -446,7 +446,7 @@ export default function HotelsHome() {
         <div className={styles.heroShade} aria-hidden="true" />
 
         <header className={styles.header}>
-          <a href="/hotels/home" className={styles.logoLink} aria-label="BuuPass Hotels home">
+          <Link href="/hotels/home" className={styles.logoLink} aria-label="BuuPass Hotels home">
             <img
               src="/images/brand/buupass-lg.webp"
               alt="BuuPass"
@@ -454,11 +454,11 @@ export default function HotelsHome() {
               height={29}
             />
             <span>Hotels</span>
-          </a>
+          </Link>
           <nav className={styles.headerLinks} aria-label="Hotel navigation">
             <Link href="/">Buses</Link>
-            <a href="/flights/">Flights</a>
-            <a href="/tours">Tours</a>
+            <Link href="/flights/">Flights</Link>
+            <Link href="/tours">Tours</Link>
           </nav>
           <button
             type="button"
@@ -735,10 +735,10 @@ export default function HotelsHome() {
       <footer className={styles.footer}>
         <div className={styles.footerInner}>
           <div className={styles.footerBrand}>
-            <a href="/hotels/home">
+            <Link href="/hotels/home">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/images/brand/buupass-lg.webp" alt="BuuPass" width={128} height={29} />
-            </a>
+            </Link>
             <p>Better stays. Better journeys.</p>
             <a className={styles.supportLink} href="mailto:support@buupass.com">
               <HeadsetIcon className={styles.supportIcon} />
@@ -772,9 +772,9 @@ export default function HotelsHome() {
           <div className={styles.footerColumn}>
             <h2>Our products</h2>
             <Link href="/">Bus</Link>
-            <a href="/flights/">Flights</a>
+            <Link href="/flights/">Flights</Link>
             <a href="https://metickets.krc.co.ke/">Trains</a>
-            <a href="/tours">Tours</a>
+            <Link href="/tours">Tours</Link>
           </div>
         </div>
         <div className={styles.footerBottom}>
@@ -793,10 +793,10 @@ export default function HotelsHome() {
       </a>
 
       <nav className={styles.mobileNav} aria-label="Hotel account navigation">
-        <a className={styles.mobileNavActive} href="/hotels/home">
+        <Link href="/hotels/home" className={styles.mobileNavActive}>
           <span className={styles.mobileHomeIcon}>⌂</span>
           Home
-        </a>
+        </Link>
         <button type="button" onClick={openAuth}>
           <span className={styles.mobileTripIcon}>▤</span>
           My Trips

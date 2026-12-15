@@ -145,8 +145,38 @@ export default function AdminBookings({
   }, [query, statusFilter, paymentFilter, routeFilter, operatorFilter, travelDateFilter, sortBy, sortDir, page, pageSize]);
 
   useEffect(() => {
-    refresh();
-  }, [refresh]);
+    let cancelled = false;
+    (async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const result = await adminBookingApi.list({
+          query: query || undefined,
+          status: statusFilter === "all" ? undefined : statusFilter,
+          paymentStatus: paymentFilter === "all" ? undefined : paymentFilter,
+          routeId: routeFilter || undefined,
+          operatorId: operatorFilter || undefined,
+          travelDate: travelDateFilter || undefined,
+          sortBy,
+          sortDir,
+          page,
+          pageSize,
+        });
+        if (!cancelled) {
+          setBookings(result.bookings);
+          setPage(result.page);
+          setPageSize(result.pageSize);
+        }
+      } catch (err: unknown) {
+        if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load bookings.");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [query, statusFilter, paymentFilter, routeFilter, operatorFilter, travelDateFilter, sortBy, sortDir, page, pageSize]);
 
   const handleCancel = async (reference: string) => {
     setCancelling(reference);

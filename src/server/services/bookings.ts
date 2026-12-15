@@ -97,7 +97,7 @@ function ownedBooking(reference: string, userId: string): BookingRow {
   return booking;
 }
 
-export function createBusBooking(userId: string, body: Record<string, unknown>) {
+export function createBusBooking(userId: string | null, body: Record<string, unknown>) {
   const scheduleId = requiredString(body, "scheduleId", { max: 100 });
   const travelDate = requireTravelDate(requiredString(body, "travelDate", { max: 10 }), "travelDate");
   const contact = parseContact(body);
@@ -176,7 +176,7 @@ export function createBusBooking(userId: string, body: Record<string, unknown>) 
   return getBooking(reference, userId);
 }
 
-export function createHotelBooking(userId: string, body: Record<string, unknown>) {
+export function createHotelBooking(userId: string | null, body: Record<string, unknown>) {
   const roomTypeId = requiredString(body, "roomTypeId", { max: 100 });
   const stay = validateStay(
     requiredString(body, "checkIn", { max: 10 }),
@@ -293,12 +293,27 @@ export function listAllBookings(status?: string) {
   return rows.map((row) => buildBookingDetail(row));
 }
 
-export function getBooking(reference: string, userId: string) {
-  return buildBookingDetail(ownedBooking(reference, userId));
+export function getBooking(reference: string, userId?: string | null) {
+  let booking: BookingRow;
+  if (userId) {
+    booking = ownedBooking(reference, userId);
+  } else {
+    const row = getBookingRow(reference);
+    if (!row) throw notFound("Booking not found.");
+    booking = row;
+  }
+  return buildBookingDetail(booking);
 }
 
-export function cancelBooking(reference: string, userId: string) {
-  const booking = ownedBooking(reference, userId);
+export function cancelBooking(reference: string, userId?: string | null) {
+  let booking: BookingRow;
+  if (userId) {
+    booking = ownedBooking(reference, userId);
+  } else {
+    const row = getBookingRow(reference);
+    if (!row) throw notFound("Booking not found.");
+    booking = row;
+  }
 
   if (booking.status === "cancelled") {
     return buildBookingDetail(booking);

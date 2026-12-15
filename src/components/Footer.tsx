@@ -1,4 +1,5 @@
 import type { FooterColumn } from "@/types";
+import Link from "next/link";
 import { FacebookIcon, InstagramIcon, XIcon } from "@/components/icons";
 
 const COLUMNS: FooterColumn[] = [
@@ -43,7 +44,7 @@ export default function Footer() {
       <div className="mx-auto w-full max-w-[1200px] px-4">
         <div className="flex flex-col gap-8 lg:flex-row lg:gap-0">
           <div className="w-full lg:w-[200px]">
-            <a href="/" className="inline-block">
+            <Link href="/" className="inline-block">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/images/brand/buupass-lg.webp"
@@ -52,7 +53,7 @@ export default function Footer() {
                 height={34}
                 className="h-[34px] w-[150px]"
               />
-            </a>
+            </Link>
             <div className="mt-5 flex items-center gap-4 text-[#a81950]">
               <a href="https://www.instagram.com/buupass/?hl=en" aria-label="BuuPass on Instagram">
                 <InstagramIcon className="h-6 w-6" />

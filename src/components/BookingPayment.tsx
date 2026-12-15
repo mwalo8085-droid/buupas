@@ -21,8 +21,10 @@ export default function BookingPayment({ reference }: { reference: string }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState("");
-  const [whatsappNumber, setWhatsappNumber] = useState("");
-  const [whatsappLoading, setWhatsappLoading] = useState(true);
+  const [whatsappNumber, setWhatsappNumber] = useState(
+    () => process.env.NEXT_PUBLIC_PAYMENT_WHATSAPP_NUMBER ?? "",
+  );
+  const [whatsappLoading, setWhatsappLoading] = useState(false);
 
   const load = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -69,12 +71,6 @@ export default function BookingPayment({ reference }: { reference: string }) {
 
     return () => controller.abort();
   }, [authLoading, user, reference]);
-
-  useEffect(() => {
-    const number = process.env.NEXT_PUBLIC_PAYMENT_WHATSAPP_NUMBER ?? "";
-    setWhatsappNumber(number);
-    setWhatsappLoading(false);
-  }, []);
 
   const cancelBooking = async () => {
     if (!booking || busy) return;

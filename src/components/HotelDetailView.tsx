@@ -3,8 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/components/auth-context";
-import { hotelApi, errorMessage } from "@/lib/api";
+import { errorMessage, hotelApi } from "@/lib/api";
 import { addDaysValue, formatDate, formatMoney, plural, todayValue } from "@/lib/format";
 import type { HotelDetail, HotelRoom } from "@/types/api";
 
@@ -62,7 +61,6 @@ export default function HotelDetailView({
   childGuests,
 }: HotelDetailViewProps) {
   const router = useRouter();
-  const { user, openAuth } = useAuth();
   const [hotel, setHotel] = useState<HotelDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");

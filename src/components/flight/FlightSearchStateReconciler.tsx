@@ -9,7 +9,7 @@ interface FlightSearchStateReconcilerProps {
   departDate: string;
   returnDate: string;
   travellers: number;
-  children: number;
+  childCount: number;
   infants: number;
   cabinClass: string;
   tripType: "one-way" | "round-trip";
@@ -21,7 +21,7 @@ export function FlightSearchStateReconciler({
   departDate,
   returnDate,
   travellers,
-  children,
+  childCount,
   infants,
   cabinClass,
   tripType,
@@ -47,7 +47,7 @@ export function FlightSearchStateReconciler({
     departDate,
     returnDate,
     travellers,
-    children,
+    childCount,
     infants,
     cabinClass,
     tripType,
@@ -64,7 +64,7 @@ export function FlightSearchStateReconciler({
     if (departDate) setDepartDate(departDate);
     if (returnDate) setReturnDate(returnDate);
     if (travellers) setAdults(travellers);
-    setChildren(children);
+    setChildren(childCount);
     setInfants(infants);
     if (cabinClass) setCabinClass(cabinClass);
     setTripType(tripType);
@@ -84,7 +84,7 @@ export function FlightSearchStateReconciler({
     departDate,
     returnDate,
     travellers,
-    children,
+    childCount,
     infants,
     cabinClass,
     tripType,

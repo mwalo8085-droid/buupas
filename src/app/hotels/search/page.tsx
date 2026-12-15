@@ -50,7 +50,7 @@ export default async function HotelSearchPage({
         checkOut={checkOut}
         rooms={rooms}
         adults={adults}
-        children={children}
+        childCount={children}
       />
       <div className="bg-gray-50 py-4">
     <main className="min-h-screen bg-gray-50">
@@ -61,7 +61,7 @@ export default async function HotelSearchPage({
           checkOut={checkOut}
           rooms={rooms}
           adults={adults}
-          children={Number.isInteger(children) && children >= 0 ? children : 0}
+          childCount={Number.isInteger(children) && children >= 0 ? children : 0}
         />
       </div>
     </main>

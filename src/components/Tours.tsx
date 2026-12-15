@@ -171,7 +171,7 @@ export default function Tours() {
             </div>
           </div>
           <nav aria-label="Main" className="mh-tabbar fixed inset-x-0 bottom-0 z-1040 mx-0 my-0 block grid grid-cols-3 border-t border-[#e2e8f0] bg-white px-6 py-[calc(6px+env(safe-area-inset-bottom))] md:hidden">
-            <a
+            <Link
               href="/"
               aria-current="page"
               className="mh-tabbar__item flex flex-col items-center gap-3 px-2 py-[4px] rounded-10 text-brand font-semibold text-[11px] leading-[14px] no-underline"
@@ -180,7 +180,7 @@ export default function Tours() {
                 🏠
               </span>
               Home
-            </a>
+            </Link>
             <a
               href="#manageBooking"
               className="mh-tabbar__item flex flex-col items-center gap-3 px-2 py-[4px] rounded-10 text-[#64748b] text-[11px] font-medium leading-[14px] no-underline"

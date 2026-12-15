@@ -65,27 +65,29 @@ const inactiveCount = operators.filter((o) => o.status === "inactive").length;
 const totalBuses = operators.reduce((sum, o) => sum + o.busCount, 0);
 const totalSchedules = operators.reduce((sum, o) => sum + o.scheduleCount, 0);
 
-const refresh = useCallback(async () => {
-  setLoading(true);
-  setError(null);
-  try {
-    const fetched = await busApi.listOperators({
-      query: query || undefined,
-      status: statusFilter || undefined,
-      sortBy,
-      sortDir,
-    });
-    setOperators(fetched);
-  } catch (err: unknown) {
-    setError(err instanceof Error ? err.message : "Failed to load operators.");
-  } finally {
-    setLoading(false);
-  }
-}, [query, statusFilter, sortBy, sortDir]);
-
 useEffect(() => {
-  refresh();
-}, [refresh]);
+  let cancelled = false;
+  (async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const fetched = await busApi.listOperators({
+        query: query || undefined,
+        status: statusFilter || undefined,
+        sortBy,
+        sortDir,
+      });
+      if (!cancelled) setOperators(fetched);
+    } catch (err: unknown) {
+      if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load operators.");
+    } finally {
+      if (!cancelled) setLoading(false);
+    }
+  })();
+  return () => {
+    cancelled = true;
+  };
+}, [query, statusFilter, sortBy, sortDir]);
 
 const handleToggleStatus = async (id: string, currentStatus: string) => {
   const next: "active" | "inactive" = currentStatus === "active" ? "inactive" : "active";
