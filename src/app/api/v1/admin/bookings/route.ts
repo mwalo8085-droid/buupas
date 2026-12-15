@@ -1,4 +1,4 @@
-import type { NextRequest } from "next/server";
+﻿import type { NextRequest } from "next/server";
 import { api, json, readJson } from "@/server/http";
 import { requireAdmin } from "@/server/auth";
 import {
@@ -51,3 +51,4 @@ export const POST = api(async (_request: NextRequest) => {
   await requireAdmin(_request);
   return json({ error: { code: "method_not_allowed", message: "POST not supported on this endpoint." } }, 405);
 });
+

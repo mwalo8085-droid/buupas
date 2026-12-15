@@ -1,4 +1,4 @@
-/** Shared response shapes for the BuuPass v1 API (see docs/api.md). */
+﻿/** Shared response shapes for the BuuPass v1 API (see docs/api.md). */
 
 export type City = {
   id: string;
@@ -430,3 +430,4 @@ export type FlightSearchQuery = {
   travellers?: number;
   cabinClass?: string;
 };
+

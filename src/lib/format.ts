@@ -1,4 +1,4 @@
-/** Display helpers shared by the API-connected screens. */
+﻿/** Display helpers shared by the API-connected screens. */
 
 export function formatMoney(cents: number, currency = "KES") {
   const prefix = currency === "KES" ? "KES" : currency;
@@ -65,3 +65,4 @@ export function nightsBetween(checkIn: string, checkOut: string) {
 export function plural(count: number, singular: string, pluralForm?: string) {
   return `${count} ${count === 1 ? singular : pluralForm ?? `${singular}s`}`;
 }
+

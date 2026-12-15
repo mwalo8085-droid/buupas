@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Canonical hotel-search domain layer.
  *
  * Pure functions only: types, URL parameter parsing, URL parameter
@@ -23,15 +23,15 @@ export interface HotelSearchState {
   destination: HotelSearchDestination;
   checkIn: string; // YYYY-MM-DD or ""
   checkOut: string; // YYYY-MM-DD or ""
-  adults: number; // 1–10
-  children: number; // 0–10
-  rooms: number; // 1–5
+  adults: number; // 1â€“10
+  children: number; // 0â€“10
+  rooms: number; // 1â€“5
   nationality: string; // ISO 3166-1 alpha-2, e.g. "KE"
   page: number; // >= 1
-  pageSize: number; // 1–100 (serialized as page_size)
+  pageSize: number; // 1â€“100 (serialized as page_size)
 }
 
-/** Defaults for a fresh, empty search. Dates default to "" — the caller or API layer decides today/tomorrow. */
+/** Defaults for a fresh, empty search. Dates default to "" â€” the caller or API layer decides today/tomorrow. */
 export const DEFAULT_HOTEL_SEARCH: HotelSearchState = {
   destination: { id: undefined, name: "" },
   checkIn: "",
@@ -243,7 +243,7 @@ function isValidDate(value: string): boolean {
 /**
  * Normalize and validate a partial hotel-search input into a complete,
  * canonical HotelSearchState. Invalid values fall back to defaults rather
- * than throwing — callers use validateHotelSearch for error reporting.
+ * than throwing â€” callers use validateHotelSearch for error reporting.
  */
 export function normalizeHotelSearch(
   input: PartialHotelSearchInput,
@@ -339,7 +339,7 @@ export interface HotelSearchErrors {
 
 /**
  * Validate a HotelSearchState and return field-keyed error messages.
- * Pure — no side effects, no UI rendering.
+ * Pure â€” no side effects, no UI rendering.
  */
 export function validateHotelSearch(
   state: HotelSearchState,

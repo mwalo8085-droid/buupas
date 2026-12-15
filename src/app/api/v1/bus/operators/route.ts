@@ -1,4 +1,4 @@
-import type { NextRequest } from "next/server";
+﻿import type { NextRequest } from "next/server";
 import { api, json } from "@/server/http";
 import { listOperators } from "@/server/services/bus";
 
@@ -9,3 +9,4 @@ export const GET = api(async (request: NextRequest) => {
   );
   return json({ operators });
 });
+

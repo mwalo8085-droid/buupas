@@ -1,4 +1,4 @@
-import { badRequest } from "./http";
+﻿import { badRequest } from "./http";
 
 type StringOptions = {
   min?: number;
@@ -165,3 +165,4 @@ export function requiredCurrencyAmount(value: number, field: string): number {
   }
   return value;
 }
+

@@ -1,11 +1,11 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import { loginAdmin } from "@/server/auth";
 import { api, readJson } from "@/server/http";
 import { requiredString } from "@/server/validate";
 
 export const POST = api(async (request) => {
   const body = await readJson(request);
-  const session = loginAdmin(
+  const session = await loginAdmin(
     requiredString(body, "email", { max: 254 }),
     requiredString(body, "password", { min: 1, max: 200 }),
   );
@@ -19,3 +19,4 @@ export const POST = api(async (request) => {
   });
   return response;
 });
+

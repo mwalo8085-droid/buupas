@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -110,3 +110,4 @@ export function useHotelSearch(initialState: HotelSearchState) {
 
 export type UseHotelSearchReturn = ReturnType<typeof useHotelSearch>;
 export type { HotelSearchDestination, HotelSearchState, HotelSearchErrors };
+

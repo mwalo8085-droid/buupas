@@ -1,4 +1,4 @@
-export const NAIROBI_TIMEZONE = "Africa/Nairobi";
+﻿export const NAIROBI_TIMEZONE = "Africa/Nairobi";
 
 const DAY_MS = 86_400_000;
 
@@ -31,3 +31,4 @@ export function tripInstants(
   const arrival = new Date(departure.getTime() + durationMin * 60_000);
   return { departureAt: departure.toISOString(), arrivalAt: arrival.toISOString() };
 }
+

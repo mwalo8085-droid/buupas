@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+﻿import { NextResponse, type NextRequest } from "next/server";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -101,3 +101,4 @@ export async function readJson(request: Request): Promise<Record<string, unknown
   }
   return body as Record<string, unknown>;
 }
+

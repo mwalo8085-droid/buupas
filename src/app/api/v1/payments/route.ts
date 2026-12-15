@@ -1,4 +1,4 @@
-import type { NextRequest } from "next/server";
+﻿import type { NextRequest } from "next/server";
 
 export async function POST(_request: NextRequest) {
   return new Response(
@@ -6,3 +6,4 @@ export async function POST(_request: NextRequest) {
     { status: 200, headers: { "Content-Type": "application/json" } },
   );
 }
+

@@ -1,4 +1,4 @@
-export type Partner = {
+﻿export type Partner = {
   file: string;
   alt: string;
   /** Rendered logo height in px, as set on the source site. */
@@ -24,3 +24,4 @@ export type FooterColumn = {
   title: string;
   links: { label: string; href: string }[];
 };
+

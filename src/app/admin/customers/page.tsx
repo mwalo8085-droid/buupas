@@ -1,6 +1,6 @@
 import AdminCustomers from "@/components/AdminCustomers";
 import { listAllUsers } from "@/server/auth";
 
-export default function AdminCustomersPage() {
-  return <AdminCustomers customers={listAllUsers()} />;
+export default async function AdminCustomersPage() {
+  return <AdminCustomers customers={await listAllUsers()} />;
 }

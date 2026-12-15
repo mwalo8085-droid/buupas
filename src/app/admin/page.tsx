@@ -56,11 +56,11 @@ function StatIcon({ tone, Icon }: { tone: string; Icon: (props: { className?: st
   );
 }
 
-export default function AdminPage() {
-  const bookings = listAllBookings();
-  const customers = listAllUsers();
-  const routes = searchRoutes({});
-  const hotels = searchHotels({ rooms: 1, adults: 1, children: 0 }).hotels;
+export default async function AdminPage() {
+  const bookings: BookingDetail[] = await listAllBookings();
+  const customers = await listAllUsers();
+  const routes = await searchRoutes({});
+  const hotels = (await searchHotels({ rooms: 1, adults: 1, children: 0 })).hotels;
 
   const confirmed = bookings.filter((booking) => booking.status === "confirmed");
   const pending = bookings.filter((booking) => booking.status === "pending");

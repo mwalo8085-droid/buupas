@@ -1,4 +1,4 @@
-import type { NextRequest } from "next/server";
+﻿import type { NextRequest } from "next/server";
 import { api, json } from "@/server/http";
 import { listCities } from "@/server/services/bus";
 
@@ -10,3 +10,4 @@ export const GET = api(async (request: NextRequest) => {
   const cities = listCities(query, 100);
   return json({ cities });
 });
+

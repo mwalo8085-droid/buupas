@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+﻿import { NextResponse, type NextRequest } from "next/server";
 import { verifyOtp } from "@/server/auth";
 import { api, readJson } from "@/server/http";
 import { requiredString } from "@/server/validate";
@@ -11,7 +11,7 @@ export const POST = api(async (request: NextRequest) => {
     patternMessage: '"code" must be the 6-digit code sent to you.',
   });
 
-  const session = verifyOtp(challengeId, code);
+  const session = await verifyOtp(challengeId, code);
   const response = NextResponse.json({ tokenType: "Bearer", ...session });
   response.cookies.set("buupass_session", session.token, {
     httpOnly: true,
@@ -22,3 +22,4 @@ export const POST = api(async (request: NextRequest) => {
   });
   return response;
 });
+

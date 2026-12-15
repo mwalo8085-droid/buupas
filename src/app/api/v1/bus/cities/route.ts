@@ -1,4 +1,4 @@
-import type { NextRequest } from "next/server";
+﻿import type { NextRequest } from "next/server";
 import { api, json, queryInt } from "@/server/http";
 import { listCities } from "@/server/services/bus";
 
@@ -8,3 +8,4 @@ export const GET = api(async (request: NextRequest) => {
   const limit = queryInt(params, "limit", 20);
   return json({ cities: listCities(query, Number.isNaN(limit) ? 20 : limit) });
 });
+

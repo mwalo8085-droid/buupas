@@ -1,4 +1,4 @@
-import type { Flight, FlightSearchQuery } from "@/types/api";
+﻿import type { Flight, FlightSearchQuery } from "@/types/api";
 
 /**
  * Demonstration-only mock flight data.
@@ -6,7 +6,7 @@ import type { Flight, FlightSearchQuery } from "@/types/api";
  * Results are clearly marked as sample data.
  */
 export const MOCK_FLIGHTS: Flight[] = [
-  // Nairobi (NBO) → Mombasa (MBA) — three distinct flights
+  // Nairobi (NBO) â†’ Mombasa (MBA) â€” three distinct flights
   {
     id: "mock-flight-qh231-nbo-mba",
     flightNumber: "QH 231",
@@ -62,7 +62,7 @@ export const MOCK_FLIGHTS: Flight[] = [
     image: "/images/cities/mombasa.webp",
   },
 
-  // Nairobi (NBO) → Kisumu (KIS)
+  // Nairobi (NBO) â†’ Kisumu (KIS)
   {
     id: "mock-flight-qh101-nbo-kis",
     flightNumber: "QH 101",
@@ -100,7 +100,7 @@ export const MOCK_FLIGHTS: Flight[] = [
     image: "/images/cities/kisumu.webp",
   },
 
-  // Nairobi (NBO) → Eldoret (EDL) — using Eldoret image, not Kitale
+  // Nairobi (NBO) â†’ Eldoret (EDL) â€” using Eldoret image, not Kitale
   {
     id: "mock-flight-qh151-nbo-edl",
     flightNumber: "QH 151",
@@ -120,7 +120,7 @@ export const MOCK_FLIGHTS: Flight[] = [
     image: null,
   },
 
-  // Mombasa (MBA) → Nairobi (NBO)
+  // Mombasa (MBA) â†’ Nairobi (NBO)
   {
     id: "mock-flight-kq302-mba-nbo",
     flightNumber: "KQ 302",
@@ -140,7 +140,7 @@ export const MOCK_FLIGHTS: Flight[] = [
     image: "/images/cities/mombasa.webp",
   },
 
-  // Kisumu (KIS) → Nairobi (NBO)
+  // Kisumu (KIS) â†’ Nairobi (NBO)
   {
     id: "mock-flight-qh102-kis-nbo",
     flightNumber: "QH 102",
@@ -160,7 +160,7 @@ export const MOCK_FLIGHTS: Flight[] = [
     image: "/images/cities/kisumu.webp",
   },
 
-  // Nairobi (NBO) → Dubai (DXB) — no local image asset; falls back to placeholder
+  // Nairobi (NBO) â†’ Dubai (DXB) â€” no local image asset; falls back to placeholder
   {
     id: "mock-flight-ek721-nbo-dxb",
     flightNumber: "EK 721",
@@ -191,7 +191,7 @@ function matchValue(queryValue: string | undefined, target: string): boolean {
 /**
  * Filters the mock flight set by a FlightSearchQuery.
  * Supports case-insensitive matching on airport codes and city names.
- * Returns an empty array for unsupported routes — never substitutes unrelated flights.
+ * Returns an empty array for unsupported routes â€” never substitutes unrelated flights.
  */
 export function getMockFlights(query: FlightSearchQuery): Flight[] {
   const from = query.from;
@@ -206,3 +206,4 @@ export function getMockFlights(query: FlightSearchQuery): Flight[] {
     return fromMatch && toMatch;
   });
 }
+

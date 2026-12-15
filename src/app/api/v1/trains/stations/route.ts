@@ -1,4 +1,4 @@
-import type { NextRequest } from "next/server";
+﻿import type { NextRequest } from "next/server";
 import { api, json, created, readJson } from "@/server/http";
 import { requireAdmin } from "@/server/auth";
 import {
@@ -20,3 +20,4 @@ export const POST = api(async (request: NextRequest) => {
   const station = createTrainStation(body as { code: string; name: string; fullName: string; status?: string });
   return created({ station });
 });
+

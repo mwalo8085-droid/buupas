@@ -1,4 +1,4 @@
-export function parseJsonArray(value: string | null | undefined): string[] {
+﻿export function parseJsonArray(value: string | null | undefined): string[] {
   if (!value) return [];
   try {
     const parsed: unknown = JSON.parse(value);
@@ -7,3 +7,4 @@ export function parseJsonArray(value: string | null | undefined): string[] {
     return [];
   }
 }
+

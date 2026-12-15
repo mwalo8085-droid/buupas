@@ -1,4 +1,4 @@
-import type { NextRequest } from "next/server";
+﻿import type { NextRequest } from "next/server";
 import { api, json, created, queryInt, readJson } from "@/server/http";
 import { requireAdmin } from "@/server/auth";
 import { searchHotels, createHotel, type CreateHotelInput } from "@/server/services/hotels";
@@ -25,3 +25,4 @@ export const POST = api(async (request: NextRequest) => {
   const hotel = createHotel(body as CreateHotelInput);
   return created({ hotel });
 });
+

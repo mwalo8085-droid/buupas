@@ -1,8 +1,8 @@
-import { one } from "@/server/db";
+﻿import { one } from "@/server/db";
 import { api, json } from "@/server/http";
 
 export const GET = api(async () => {
-  const db = one<{ ok: number }>("SELECT 1 AS ok");
+  const db = await one<{ ok: number }>("SELECT 1 AS ok");
   return json({
     status: db?.ok === 1 ? "ok" : "degraded",
     service: "buupass-api",
@@ -11,3 +11,4 @@ export const GET = api(async () => {
     time: new Date().toISOString(),
   });
 });
+
