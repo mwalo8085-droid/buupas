@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useAuth } from "@/components/auth-context";
-import { bookingApi, errorMessage, isApiError } from "@/lib/api";
+import { bookingApi, errorMessage } from "@/lib/api";
 import { formatDate, formatDateTime, formatMoney, formatTime } from "@/lib/format";
 import type { BookingDetail } from "@/types/api";
 
@@ -14,10 +13,8 @@ function statusClass(status: BookingDetail["status"]) {
 }
 
 export default function BookingPayment({ reference }: { reference: string }) {
-  const { user, loading: authLoading, openAuth } = useAuth();
   const [booking, setBooking] = useState<BookingDetail | null>(null);
   const [loading, setLoading] = useState(true);
-  const [unauthorized, setUnauthorized] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState("");
@@ -31,15 +28,10 @@ export default function BookingPayment({ reference }: { reference: string }) {
       const result = await bookingApi.get(reference, signal);
       setBooking(result);
       setError("");
-      setUnauthorized(false);
       return result;
     } catch (cause) {
       if (signal?.aborted) return null;
-      if (isApiError(cause) && cause.status === 401) {
-        setUnauthorized(true);
-      } else {
-        setError(errorMessage(cause, "We could not load this booking."));
-      }
+      setError(errorMessage(cause, "We could not load this booking."));
       return null;
     } finally {
       if (!signal?.aborted) setLoading(false);
@@ -47,7 +39,6 @@ export default function BookingPayment({ reference }: { reference: string }) {
   }, [reference]);
 
   useEffect(() => {
-    if (authLoading) return;
     const controller = new AbortController();
 
     bookingApi
@@ -55,22 +46,17 @@ export default function BookingPayment({ reference }: { reference: string }) {
       .then((result) => {
         setBooking(result);
         setError("");
-        setUnauthorized(false);
       })
       .catch((cause) => {
         if (controller.signal.aborted) return;
-        if (isApiError(cause) && cause.status === 401) {
-          setUnauthorized(true);
-        } else {
-          setError(errorMessage(cause, "We could not load this booking."));
-        }
+        setError(errorMessage(cause, "We could not load this booking."));
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
 
     return () => controller.abort();
-  }, [authLoading, user, reference]);
+  }, [reference]);
 
   const cancelBooking = async () => {
     if (!booking || busy) return;
@@ -94,31 +80,6 @@ export default function BookingPayment({ reference }: { reference: string }) {
       <main className="min-h-screen bg-[#f8fafc] pb-16 pt-24">
         <div className="bp-container rounded-2xl border border-line bg-white px-6 py-16 text-center text-[14px] text-muted-txt">
           Loading booking…
-        </div>
-      </main>
-    );
-  }
-
-  if (unauthorized || !user) {
-    return (
-      <main className="min-h-screen bg-[#f8fafc] pb-16 pt-24">
-        <div className="bp-container max-w-[520px]">
-          <div className="rounded-2xl border border-line bg-white p-8 text-center">
-            <h1 className="text-[22px] font-extrabold text-ink-strong">Sign in to view this booking</h1>
-            <p className="mt-2 text-[13px] font-semibold text-muted-txt">
-              Booking {reference} is linked to your BuuPass account.
-            </p>
-            <button
-              type="button"
-              onClick={openAuth}
-              className="mt-5 h-11 rounded-xl bg-brand px-5 text-[13px] font-extrabold text-white hover:bg-brand-dark"
-            >
-              Sign in
-            </button>
-            <Link href="/" className="mt-3 block text-[12px] font-bold text-muted-txt hover:text-brand">
-              Back to home
-            </Link>
-          </div>
         </div>
       </main>
     );
@@ -198,12 +159,11 @@ export default function BookingPayment({ reference }: { reference: string }) {
                   </p>
                   <p className="font-semibold text-muted-txt">
                     {formatDate(booking.hotel.checkIn)} → {formatDate(booking.hotel.checkOut)} ·{" "}
-                    {booking.hotel.nights} night{booking.hotel.nights === 1 ? "" : "s"} · {booking.hotel.rooms} room
-                    {booking.hotel.rooms === 1 ? "" : "s"}
+                    {booking.hotel.nights} night{booking.hotel.nights === 1 ? "" : "s"} · {booking.hotel.rooms} room{booking.hotel.rooms === 1 ? "" : "s"}
                   </p>
                   <p className="font-semibold text-muted-txt">
                     {booking.hotel.adults} adult{booking.hotel.adults === 1 ? "" : "s"}
-                    {booking.hotel.children > 0 ? ` · ${booking.hotel.children} child${booking.hotel.children === 1 ? "" : "ren"}` : ""}
+                    {booking.hotel.children > 0 ? ` · ${booking.hotel.children} child{booking.hotel.children === 1 ? "" : "ren"}` : ""}
                   </p>
                 </div>
               ) : null}

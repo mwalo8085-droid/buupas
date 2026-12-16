@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import type { OtpChallenge, PublicUser } from "@/types/api";
+import type { AuthCredentials, PublicUser } from "@/types/api";
 
 export type AuthContextValue = {
   user: PublicUser | null;
@@ -9,8 +9,8 @@ export type AuthContextValue = {
   openAuth: () => void;
   closeAuth: () => void;
   refresh: () => Promise<void>;
-  requestOtp: (identifier: string) => Promise<OtpChallenge>;
-  verifyOtp: (challengeId: string, code: string) => Promise<PublicUser>;
+  register: (credentials: AuthCredentials) => Promise<PublicUser>;
+  login: (credentials: AuthCredentials) => Promise<PublicUser>;
   logout: () => Promise<void>;
 };
 

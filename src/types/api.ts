@@ -185,20 +185,16 @@ export type PublicUser = {
   createdAt: string;
 };
 
-export type OtpChallenge = {
-  challengeId: string;
-  channel: "email" | "sms";
-  sentTo: string;
-  expiresAt: string;
-  /** Present outside production so the sandbox flow can be completed. */
-  devCode?: string;
-};
-
 export type AuthSession = {
   tokenType: "Bearer";
   token: string;
   expiresAt: string;
   user: PublicUser;
+};
+
+export type AuthCredentials = {
+  email: string;
+  password: string;
 };
 
 export type BookingSeat = {

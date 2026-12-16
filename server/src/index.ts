@@ -1,6 +1,6 @@
+import "dotenv/config"; // must be first so env vars are loaded before ./db runs
 import express from "express";
 import cors from "cors";
-import dotenv from "dotenv";
 import { pool } from "./db";
 import { runMigrations } from "./schema";
 import authRoutes from "./routes/auth";
@@ -13,8 +13,6 @@ import operatorsRoutes from "./routes/operators";
 import paymentsRoutes from "./routes/payments";
 import schedulesRoutes from "./routes/schedules";
 import trainsRoutes from "./routes/trains";
-
-dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -70,7 +68,8 @@ async function start() {
       await runMigrations();
       console.log("Database migrations completed");
     } catch (error) {
-      console.warn("Database migration failed (will retry on first request):", error.message);
+      const message = error instanceof Error ? error.message : String(error);
+      console.warn("Database migration failed (will retry on first request):", message);
     }
 
     app.listen(PORT, () => {

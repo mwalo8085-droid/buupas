@@ -11,8 +11,8 @@ import type { TripDetail } from "@/types/api";
 const MAX_SEATS = 6;
 
 export default function BusBooking({ scheduleId, travelDate }: { scheduleId: string; travelDate: string }) {
-  const router = useRouter();
   const { user, openAuth } = useAuth();
+  const router = useRouter();
   const [trip, setTrip] = useState<TripDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -39,9 +39,9 @@ export default function BusBooking({ scheduleId, travelDate }: { scheduleId: str
     return () => controller.abort();
   }, [scheduleId, travelDate]);
 
-  const contactName = contact.name || user?.name || "";
-  const contactPhone = contact.phone || user?.phone || "";
-  const contactEmail = contact.email || user?.email || "";
+  const contactName = contact.name;
+  const contactPhone = contact.phone;
+  const contactEmail = contact.email;
 
   const toggleSeat = (seatNumber: number) => {
     if (!trip || trip.bookedSeats.includes(seatNumber)) return;
@@ -89,13 +89,7 @@ export default function BusBooking({ scheduleId, travelDate }: { scheduleId: str
     event.preventDefault();
     if (!trip || selected.length === 0 || submitting) return;
 
-    if (!user) {
-      setError("Sign in to confirm this booking.");
-      openAuth();
-      return;
-    }
-
-    if (contactName.trim().length < 2 || contactPhone.trim().length < 7) {
+    if (!contactName.trim() || !contactPhone.trim()) {
       setError("Enter the lead passenger's full name and mobile number.");
       return;
     }
@@ -270,22 +264,6 @@ export default function BusBooking({ scheduleId, travelDate }: { scheduleId: str
               </div>
 
               <aside className="space-y-4">
-                {!user && (
-                  <div className="rounded-2xl border border-[#f2c7d8] bg-[#fff7fa] p-4">
-                    <p className="text-[13px] font-bold text-[#9d174d]">Sign in to confirm your seats</p>
-                    <p className="mt-1 text-[12px] text-[#6b7280]">
-                      We hold your seats for 15 minutes while you pay.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={openAuth}
-                      className="mt-3 h-10 w-full rounded-xl bg-brand text-[13px] font-extrabold text-white hover:bg-brand-dark"
-                    >
-                      Sign in or create an account
-                    </button>
-                  </div>
-                )}
-
                 <section className="rounded-2xl border border-line bg-white p-5">
                   <h2 className="mb-3 text-[15px] font-extrabold text-ink-strong">Contact details</h2>
                   <div className="space-y-3">

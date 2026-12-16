@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { Pool, type PoolClient } from "pg";
 import dotenv from "dotenv";
 
@@ -9,6 +10,8 @@ if (!process.env.DATABASE_URL) {
 
 export const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
+  // Fail after 5s instead of waiting forever when the database is unreachable
+  connectionTimeoutMillis: 5000,
   ...(process.env.DATABASE_SSL === "true"
     ? { ssl: { rejectUnauthorized: false } }
     : {}),
@@ -19,8 +22,8 @@ pool.on("connect", () => {
 });
 
 pool.on("error", (err) => {
+  // pg removes the broken idle client from the pool itself, so just log it
   console.error("Unexpected error on idle client", err);
-  process.exit(-1);
 });
 
 export async function query<T = any>(text: string, params?: any[]): Promise<T[]> {
@@ -56,5 +59,5 @@ export function nowIso(): string {
 }
 
 export function newId(): string {
-  return crypto.randomUUID();
+  return randomUUID();
 }

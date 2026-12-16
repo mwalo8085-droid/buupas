@@ -1,6 +1,7 @@
 ﻿import type {
   AdminBooking,
   AdminBookingListResponse,
+  AuthCredentials,
   AuthSession,
   BookingDetail,
   Bus,
@@ -13,7 +14,6 @@
   HotelSearchResult,
   HotelSummary,
   Operator,
-  OtpChallenge,
   Payment,
   PaymentProvider,
   PublicUser,
@@ -134,17 +134,17 @@ export type StayQuery = {
 };
 
 export const authApi = {
-  async requestOtp(identifier: string): Promise<OtpChallenge> {
-    return apiRequest<OtpChallenge>("/auth/otp/request", {
+  async register(credentials: AuthCredentials): Promise<AuthSession> {
+    return apiRequest<AuthSession>("/auth/register", {
       method: "POST",
-      body: { identifier },
+      body: credentials,
     });
   },
 
-  async verifyOtp(challengeId: string, code: string): Promise<AuthSession> {
-    return apiRequest<AuthSession>("/auth/otp/verify", {
+  async login(credentials: AuthCredentials): Promise<AuthSession> {
+    return apiRequest<AuthSession>("/auth/login", {
       method: "POST",
-      body: { challengeId, code },
+      body: credentials,
     });
   },
 

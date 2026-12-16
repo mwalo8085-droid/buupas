@@ -1,18 +1,20 @@
-import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { promisify } from "node:util";
 import type { NextRequest } from "next/server";
 import { all, isoFromNow, newId, nowIso, one, run } from "./db";
-import { badRequest, forbidden, tooManyRequests, unauthorized } from "./http";
+import { badRequest, conflict, forbidden, tooManyRequests, unauthorized } from "./http";
+
+const scryptAsync = promisify(scrypt);
 
 export type UserRow = {
   id: string;
   name: string | null;
   email: string | null;
   phone: string | null;
+  password_hash: string | null;
   created_at: string;
   updated_at: string;
 };
-
-export type Channel = "email" | "sms";
 
 export type PublicUser = {
   id: string;
@@ -27,23 +29,19 @@ export type SessionContext = {
   tokenHash: string;
 };
 
-const OTP_TTL_MS = 10 * 60 * 1000;
-const OTP_MAX_ATTEMPTS = 5;
-const OTP_WINDOW_MS = 15 * 60 * 1000;
-const OTP_MAX_PER_WINDOW = 5;
 const SESSION_TTL_MS =
   Math.max(1, Number(process.env.SESSION_TTL_DAYS ?? 30) || 30) * 24 * 60 * 60 * 1000;
 
-const isProduction = process.env.NODE_ENV === "production";
+const PASSWORD_MIN_LENGTH = 8;
+const PASSWORD_MAX_LENGTH = 128;
+
+function isProduction(): boolean {
+  return process.env.NODE_ENV === "production";
+}
 
 /** Validates that required auth configuration is present in production. */
 function validateAuthConfig(): void {
-  if (!isProduction) return;
-
-  const otpSecret = process.env.OTP_SECRET;
-  if (!otpSecret || otpSecret === "buupass-development-otp-secret") {
-    throw new Error("OTP_SECRET must be set to a secure value in production.");
-  }
+  if (!isProduction()) return;
 
   const adminEmail = process.env.ADMIN_EMAIL;
   if (!adminEmail || adminEmail === "marcellomaria10733@gmail.com") {
@@ -56,69 +54,57 @@ function validateAuthConfig(): void {
   }
 }
 
-function otpSecret(): string {
-  validateAuthConfig();
-  return process.env.OTP_SECRET ?? "buupass-development-otp-secret";
-}
-
 function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
-function hashOtp(challengeId: string, code: string): string {
-  return createHmac("sha256", otpSecret()).update(`${challengeId}:${code}`).digest("hex");
+async function hashPassword(password: string): Promise<string> {
+  const salt = randomBytes(16).toString("hex");
+  const derived = (await scryptAsync(password, salt, 64)) as Buffer;
+  return `${salt}:${derived.toString("hex")}`;
 }
 
-function safeEqualHex(a: string, b: string): boolean {
+async function verifyPassword(password: string, hash: string): Promise<boolean> {
+  const [salt, key] = hash.split(":");
+  if (!salt || !key) return false;
+  const derived = (await scryptAsync(password, salt, 64)) as Buffer;
+  const keyBuffer = Buffer.from(key, "hex");
+  if (derived.length !== keyBuffer.length) return false;
+  return timingSafeEqual(derived, keyBuffer);
+}
+
+function safeEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
-  return timingSafeEqual(Buffer.from(a, "hex"), Buffer.from(b, "hex"));
+  return timingSafeEqual(Buffer.from(a, "utf8"), Buffer.from(b, "utf8"));
 }
 
-/** Normalises an email address or phone number to the stored identifier form. */
-export function normalizeIdentifier(raw: string): {
-  identifier: string;
-  channel: Channel;
-  email: string | null;
-  phone: string | null;
-} {
+function normalizeIdentifier(raw: string): { identifier: string; channel: "email" | "sms" } {
   const value = raw.trim();
-  if (!value) throw badRequest("Enter your mobile number or email address.");
-
+  if (!value) throw new Error("Enter your mobile number or email address.");
   if (value.includes("@")) {
     const email = value.toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
-      throw badRequest("Enter a valid email address.", { field: "identifier" });
+      throw new Error("Enter a valid email address.");
     }
-    return { identifier: email, channel: "email", email, phone: null };
+    return { identifier: email, channel: "email" };
   }
-
   let phone = value.replace(/[\s()\-.]/g, "");
   if (phone.startsWith("00")) phone = `+${phone.slice(2)}`;
   if (phone.startsWith("0")) phone = `+254${phone.slice(1)}`;
   else if (phone.startsWith("254")) phone = `+${phone}`;
   else if (/^[17]\d{8}$/.test(phone)) phone = `+254${phone}`;
-
   if (!/^\+[1-9]\d{7,14}$/.test(phone)) {
-    throw badRequest("Enter a valid mobile number, for example 0712345678.", { field: "identifier" });
+    throw new Error("Enter a valid mobile number.");
   }
-  return { identifier: phone, channel: "sms", email: null, phone };
+  return { identifier: phone, channel: "sms" };
 }
 
 export function normalizePhone(raw: string, field = "phone"): string {
   const result = normalizeIdentifier(raw);
   if (result.channel !== "sms") {
-    throw badRequest(`"${field}" must be a valid mobile number.`, { field });
+    throw new Error(`"${field}" must be a valid mobile number.`);
   }
   return result.identifier;
-}
-
-function maskIdentifier(identifier: string, channel: Channel): string {
-  if (channel === "email") {
-    const [local, domain] = identifier.split("@");
-    const visible = local.slice(0, 1);
-    return `${visible}${"*".repeat(Math.max(2, local.length - 1))}@${domain}`;
-  }
-  return `${identifier.slice(0, 5)}***${identifier.slice(-3)}`;
 }
 
 function serializeUser(user: UserRow): PublicUser {
@@ -131,131 +117,101 @@ function serializeUser(user: UserRow): PublicUser {
   };
 }
 
-function findOrCreateUser(identifier: {
-  channel: Channel;
-  email: string | null;
-  phone: string | null;
-}): UserRow {
-  const existing =
-    identifier.channel === "email"
-      ? one<UserRow>("SELECT * FROM users WHERE email = ?", identifier.email)
-      : one<UserRow>("SELECT * FROM users WHERE phone = ?", identifier.phone);
-
-  if (existing) return existing;
-
-  const id = newId();
-  const now = nowIso();
-  run(
-    "INSERT INTO users (id, name, email, phone, created_at, updated_at) VALUES (?, NULL, ?, ?, ?, ?)",
-    id,
-    identifier.email,
-    identifier.phone,
-    now,
-    now,
-  );
-
-  const created = one<UserRow>("SELECT * FROM users WHERE id = ?", id);
-  if (!created) throw new Error("Failed to create user");
-  return created;
+async function findUserByEmail(email: string): Promise<UserRow | undefined> {
+  return one<UserRow>("SELECT * FROM users WHERE email = ?", email);
 }
 
-export function requestOtp(rawIdentifier: string): {
-  challengeId: string;
-  channel: Channel;
-  sentTo: string;
-  expiresAt: string;
-  devCode?: string;
-} {
-  const identifier = normalizeIdentifier(rawIdentifier);
-  const windowStart = new Date(Date.now() - OTP_WINDOW_MS).toISOString();
-  const recent = one<{ count: number }>(
-    "SELECT COUNT(*) AS count FROM otp_challenges WHERE identifier = ? AND created_at > ?",
-    identifier.identifier,
-    windowStart,
-  );
-
-  if ((recent?.count ?? 0) >= OTP_MAX_PER_WINDOW) {
-    throw tooManyRequests("Too many codes requested. Try again in a few minutes.", {
-      retryAfterSeconds: Math.round(OTP_WINDOW_MS / 1000),
-    });
-  }
-
-  const user = findOrCreateUser(identifier);
-  const challengeId = newId();
-  const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
-  const now = nowIso();
-  const expiresAt = isoFromNow(OTP_TTL_MS);
-
-  // Only the most recent code should be usable.
-  run(
-    "UPDATE otp_challenges SET consumed_at = ? WHERE identifier = ? AND consumed_at IS NULL",
-    now,
-    identifier.identifier,
-  );
-  run(
-    `INSERT INTO otp_challenges
-       (id, user_id, identifier, channel, code_hash, attempts, expires_at, consumed_at, created_at)
-     VALUES (?, ?, ?, ?, ?, 0, ?, NULL, ?)`,
-    challengeId,
-    user.id,
-    identifier.identifier,
-    identifier.channel,
-    hashOtp(challengeId, code),
-    expiresAt,
-    now,
-  );
-
-  const isProduction = process.env.NODE_ENV === "production";
-  if (!isProduction) {
-    console.info(`[auth] OTP for ${identifier.identifier}: ${code}`);
-  }
-
-  return {
-    challengeId,
-    channel: identifier.channel,
-    sentTo: maskIdentifier(identifier.identifier, identifier.channel),
-    expiresAt,
-    ...(isProduction ? {} : { devCode: code }),
-  };
+async function findUserById(id: string): Promise<UserRow | undefined> {
+  return one<UserRow>("SELECT * FROM users WHERE id = ?", id);
 }
 
-export function verifyOtp(challengeId: string, code: string): {
+/** Register a new customer account with email and password. Registration is optional. */
+export async function registerCustomer(email: string, password: string): Promise<{
   token: string;
   expiresAt: string;
   user: PublicUser;
-} {
-  const challenge = one<{
-    id: string;
-    user_id: string;
-    code_hash: string;
-    attempts: number;
-    expires_at: string;
-    consumed_at: string | null;
-  }>("SELECT id, user_id, code_hash, attempts, expires_at, consumed_at FROM otp_challenges WHERE id = ?", challengeId);
+}> {
+  validateAuthConfig();
 
-  if (!challenge || challenge.consumed_at) {
-    throw unauthorized("This code is no longer valid. Request a new one.");
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    throw badRequest("Enter a valid email address.", { field: "email" });
   }
-  if (new Date(challenge.expires_at).getTime() <= Date.now()) {
-    throw unauthorized("This code has expired. Request a new one.");
+  if (normalizedEmail.length > 254) {
+    throw badRequest("Email address is too long.", { field: "email" });
   }
-  if (challenge.attempts >= OTP_MAX_ATTEMPTS) {
-    throw tooManyRequests("Too many incorrect attempts. Request a new code.");
+  if (typeof password !== "string" || password.length < PASSWORD_MIN_LENGTH) {
+    throw badRequest(
+      `Password must be at least ${PASSWORD_MIN_LENGTH} characters.`,
+      { field: "password" },
+    );
   }
-  if (!safeEqualHex(challenge.code_hash, hashOtp(challengeId, code))) {
-    run("UPDATE otp_challenges SET attempts = attempts + 1 WHERE id = ?", challengeId);
-    throw unauthorized("That code is incorrect.");
+  if (password.length > PASSWORD_MAX_LENGTH) {
+    throw badRequest(
+      `Password must be at most ${PASSWORD_MAX_LENGTH} characters.`,
+      { field: "password" },
+    );
   }
 
-  const user = one<UserRow>("SELECT * FROM users WHERE id = ?", challenge.user_id);
-  if (!user) throw unauthorized("This account is no longer available.");
+  const existing = await findUserByEmail(normalizedEmail);
+  if (existing) {
+    throw conflict("email_already_registered", "An account with this email already exists.", {
+      field: "email",
+    });
+  }
 
+  const passwordHash = await hashPassword(password);
+  const id = newId();
   const now = nowIso();
-  run("UPDATE otp_challenges SET consumed_at = ? WHERE id = ?", now, challengeId);
 
+  await run(
+    "INSERT INTO users (id, name, email, phone, password_hash, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    id,
+    null,
+    normalizedEmail,
+    null,
+    passwordHash,
+    now,
+    now,
+  );
+
+  const created = await findUserById(id);
+  if (!created) throw new Error("Failed to create user");
+
+  return createSession(created);
+}
+
+/** Log in a customer with email and password. Login is optional. */
+export async function loginCustomer(email: string, password: string): Promise<{
+  token: string;
+  expiresAt: string;
+  user: PublicUser;
+}> {
+  validateAuthConfig();
+
+  const normalizedEmail = email.trim().toLowerCase();
+  const user = await findUserByEmail(normalizedEmail);
+  if (!user || !user.password_hash) {
+    throw unauthorized("Invalid email or password.");
+  }
+
+  const passwordMatches = await verifyPassword(password, user.password_hash);
+  if (!passwordMatches) {
+    throw unauthorized("Invalid email or password.");
+  }
+
+  return createSession(user);
+}
+
+async function createSession(user: UserRow): Promise<{
+  token: string;
+  expiresAt: string;
+  user: PublicUser;
+}> {
   const token = `bps_${randomBytes(32).toString("hex")}`;
   const expiresAt = isoFromNow(SESSION_TTL_MS);
-  run(
+  const now = nowIso();
+  await run(
     "INSERT INTO sessions (id, user_id, token_hash, expires_at, created_at, last_used_at) VALUES (?, ?, ?, ?, ?, ?)",
     newId(),
     user.id,
@@ -264,7 +220,6 @@ export function verifyOtp(challengeId: string, code: string): {
     now,
     now,
   );
-
   return { token, expiresAt, user: serializeUser(user) };
 }
 
@@ -277,11 +232,11 @@ function bearerToken(request: NextRequest): string | null {
   return request.cookies.get("buupass_session")?.value ?? null;
 }
 
-export function authenticateToken(token: string): SessionContext | null {
+export async function authenticateToken(token: string): Promise<SessionContext | null> {
   if (!token) return null;
 
   const tokenHash = hashToken(token);
-  const session = one<{
+  const session = await one<{
     id: string;
     user_id: string;
     expires_at: string;
@@ -289,45 +244,49 @@ export function authenticateToken(token: string): SessionContext | null {
 
   if (!session) return null;
   if (new Date(session.expires_at).getTime() <= Date.now()) {
-    run("DELETE FROM sessions WHERE id = ?", session.id);
+    await run("DELETE FROM sessions WHERE id = ?", session.id);
     return null;
   }
 
-  const user = one<UserRow>("SELECT * FROM users WHERE id = ?", session.user_id);
+  const user = await one<UserRow>("SELECT * FROM users WHERE id = ?", session.user_id);
   if (!user) return null;
 
-  run("UPDATE sessions SET last_used_at = ? WHERE id = ?", nowIso(), session.id);
+  await run("UPDATE sessions SET last_used_at = ? WHERE id = ?", nowIso(), session.id);
   return { user, tokenHash };
 }
 
-export function authenticate(request: NextRequest): SessionContext | null {
+export async function authenticate(request: NextRequest): Promise<SessionContext | null> {
   const token = bearerToken(request);
-  return token ? authenticateToken(token) : null;
+  return token ? await authenticateToken(token) : null;
 }
 
 /** Returns the session if a valid token is present, otherwise null (no auth required). */
-export function optionalUser(request: NextRequest): SessionContext | null {
-  return authenticate(request);
+export async function optionalUser(request: NextRequest): Promise<SessionContext | null> {
+  return await authenticate(request);
 }
 
-export function requireUser(request: NextRequest): SessionContext {
-  const session = authenticate(request);
+export async function requireUser(request: NextRequest): Promise<SessionContext> {
+  const session = await authenticate(request);
   if (!session) throw unauthorized();
   return session;
 }
 
 export function isAdminUser(user: UserRow): boolean {
-  const adminEmail = (process.env.ADMIN_EMAIL ?? "marcellomaria10733@gmail.com").trim().toLowerCase();
-  return Boolean(adminEmail) && user.email?.toLowerCase() === adminEmail;
+  const adminEmail = process.env.ADMIN_EMAIL;
+  if (!adminEmail) return false;
+  const expected = adminEmail.trim().toLowerCase();
+  // Never silently authenticate using the default administrator credential in production.
+  if (isProduction() && expected === "marcellomaria10733@gmail.com") return false;
+  return Boolean(expected) && user.email?.toLowerCase() === expected;
 }
 
-export function requireAdmin(request: NextRequest): SessionContext {
-  const session = requireUser(request);
+export async function requireAdmin(request: NextRequest): Promise<SessionContext> {
+  const session = await requireUser(request);
   if (!isAdminUser(session.user)) throw forbidden();
   return session;
 }
 
-export function loginAdmin(email: string, password: string) {
+export async function loginAdmin(email: string, password: string) {
   validateAuthConfig();
   const expectedEmail = (process.env.ADMIN_EMAIL ?? "marcellomaria10733@gmail.com").trim().toLowerCase();
   const expectedPassword = process.env.ADMIN_PASSWORD ?? "ChangeMe123!";
@@ -340,61 +299,77 @@ export function loginAdmin(email: string, password: string) {
 
   if (!emailMatches || !passwordMatches) throw unauthorized("Invalid administrator email or password.");
 
-  let user = one<UserRow>("SELECT * FROM users WHERE lower(email) = lower(?)", expectedEmail);
+  let user = await one<UserRow>("SELECT * FROM users WHERE lower(email) = lower(?)", expectedEmail);
   if (!user) {
     const now = nowIso();
-    run(
-      "INSERT INTO users (id, name, email, phone, created_at, updated_at) VALUES (?, ?, ?, NULL, ?, ?)",
+    await run(
+      "INSERT INTO users (id, name, email, phone, password_hash, created_at, updated_at) VALUES (?, ?, ?, ?, NULL, ?, ?)",
       newId(),
       "BuuPass Admin",
       expectedEmail,
+      null,
       now,
       now,
     );
-    user = one<UserRow>("SELECT * FROM users WHERE lower(email) = lower(?)", expectedEmail);
+    user = await one<UserRow>("SELECT * FROM users WHERE lower(email) = lower(?)", expectedEmail);
   }
   if (!user) throw unauthorized("Administrator account is unavailable.");
 
-  const token = `bps_${randomBytes(32).toString("hex")}`;
-  const expiresAt = isoFromNow(SESSION_TTL_MS);
-  const now = nowIso();
-  run(
-    "INSERT INTO sessions (id, user_id, token_hash, expires_at, created_at, last_used_at) VALUES (?, ?, ?, ?, ?, ?)",
-    newId(),
-    user.id,
-    hashToken(token),
-    expiresAt,
-    now,
-    now,
-  );
-  return { token, expiresAt, user: serializeUser(user) };
+  return createSession(user);
 }
 
-export function logout(tokenHash: string): void {
-  run("DELETE FROM sessions WHERE token_hash = ?", tokenHash);
+export async function logout(tokenHash: string): Promise<void> {
+  await run("DELETE FROM sessions WHERE token_hash = ?", tokenHash);
 }
 
-export function updateProfile(
+export async function updateProfile(
   userId: string,
-  changes: { name?: string | null; email?: string | null },
-): PublicUser {
-  const user = one<UserRow>("SELECT * FROM users WHERE id = ?", userId);
+  changes: { name?: string | null; email?: string | null; password?: string | null },
+): Promise<PublicUser> {
+  const user = await one<UserRow>("SELECT * FROM users WHERE id = ?", userId);
   if (!user) throw unauthorized("This account is no longer available.");
 
   if (changes.email) {
-    const owner = one<{ id: string }>("SELECT id FROM users WHERE email = ? AND id <> ?", changes.email, userId);
+    const owner = await one<{ id: string }>("SELECT id FROM users WHERE email = ? AND id <> ?", changes.email, userId);
     if (owner) throw badRequest("That email address is already linked to another account.", { field: "email" });
   }
 
-  run(
-    "UPDATE users SET name = ?, email = ?, updated_at = ? WHERE id = ?",
-    changes.name === undefined ? user.name : changes.name,
-    changes.email === undefined ? user.email : changes.email,
-    nowIso(),
-    userId,
+  const updateFields: string[] = [];
+  const params: (string | null)[] = [];
+
+  if (changes.name !== undefined) {
+    updateFields.push("name = ?");
+    params.push(changes.name);
+  }
+  if (changes.email !== undefined) {
+    updateFields.push("email = ?");
+    params.push(changes.email);
+  }
+  if (changes.password !== undefined) {
+    if (typeof changes.password !== "string" || changes.password.length < PASSWORD_MIN_LENGTH) {
+      throw badRequest(
+        `Password must be at least ${PASSWORD_MIN_LENGTH} characters.`,
+        { field: "password" },
+      );
+    }
+    const passwordHash = await hashPassword(changes.password);
+    updateFields.push("password_hash = ?");
+    params.push(passwordHash);
+  }
+
+  if (updateFields.length === 0) {
+    return serializeUser(user);
+  }
+
+  updateFields.push("updated_at = ?");
+  params.push(nowIso(), userId);
+
+  await run(
+    `UPDATE users SET ${updateFields.join(", ")} WHERE id = ?`,
+    ...params,
   );
 
-  const updated = one<UserRow>("SELECT * FROM users WHERE id = ?", userId);
+  const updated = await one<UserRow>("SELECT * FROM users WHERE id = ?", userId);
   if (!updated) throw unauthorized("This account is no longer available.");
   return serializeUser(updated);
 }
@@ -413,8 +388,8 @@ export type CustomerSummary = {
   last_booking_at: string | null;
 };
 
-export function listAllUsers(): CustomerSummary[] {
-  return all<CustomerSummary>(
+export async function listAllUsers(): Promise<CustomerSummary[]> {
+  const users = await all<CustomerSummary>(
     `SELECT u.id, u.name, u.email, u.phone, u.created_at, u.updated_at,
             COUNT(b.id) AS booking_count,
             COALESCE(SUM(CASE WHEN b.status <> 'cancelled' THEN b.total_cents ELSE 0 END), 0) AS total_spent_cents,
@@ -424,5 +399,6 @@ export function listAllUsers(): CustomerSummary[] {
      GROUP BY u.id
      ORDER BY u.created_at DESC
      LIMIT 200`,
-  ).map((user) => ({ ...user }));
+  );
+  return users.map((user) => ({ ...user }));
 }

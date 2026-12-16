@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { authApi, isApiError } from "@/lib/api";
-import type { OtpChallenge, PublicUser } from "@/types/api";
+import type { AuthCredentials, PublicUser } from "@/types/api";
 import { AuthContext, type AuthContextValue } from "@/components/auth-context";
 import ManageAccountModal from "@/components/ManageAccountModal";
 
@@ -44,15 +44,23 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const requestOtp = useCallback(async (identifier: string): Promise<OtpChallenge> => {
-    return authApi.requestOtp(identifier);
-  }, []);
+  const register = useCallback(
+    async (credentials: AuthCredentials): Promise<PublicUser> => {
+      const session = await authApi.register(credentials);
+      setUser(session.user);
+      return session.user;
+    },
+    []
+  );
 
-  const verifyOtp = useCallback(async (challengeId: string, code: string): Promise<PublicUser> => {
-    const session = await authApi.verifyOtp(challengeId, code);
-    setUser(session.user);
-    return session.user;
-  }, []);
+  const login = useCallback(
+    async (credentials: AuthCredentials): Promise<PublicUser> => {
+      const session = await authApi.login(credentials);
+      setUser(session.user);
+      return session.user;
+    },
+    []
+  );
 
   const logout = useCallback(async () => {
     try {
@@ -69,11 +77,11 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
       openAuth: () => setOpen(true),
       closeAuth: () => setOpen(false),
       refresh,
-      requestOtp,
-      verifyOtp,
+      register,
+      login,
       logout,
     }),
-    [user, loading, refresh, requestOtp, verifyOtp, logout],
+    [user, loading, refresh, register, login, logout],
   );
 
   return (
