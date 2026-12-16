@@ -6,7 +6,8 @@
     "dev": "ts-node-dev --respawn src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
-    "migrate": "ts-node src/db.ts"
+    "migrate": "ts-node src/db.ts",
+    "seed:demo": "ts-node src/demo-seed.ts"
   },
   "dependencies": {
     "cors": "^2.8.5",
