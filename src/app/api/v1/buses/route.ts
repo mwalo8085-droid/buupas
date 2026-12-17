@@ -1,12 +1,7 @@
-﻿import type { NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import { api, json, created, readJson } from "@/server/http";
 import { requireAdmin } from "@/server/auth";
-import {
-  listBuses,
-  createBus,
-  type BusFilters,
-  type CreateBusInput,
-} from "@/server/services/bus";
+import { listBuses, createBus, type BusFilters, type CreateBusInput } from "@/server/services/bus";
 
 export const dynamic = "force-dynamic";
 
@@ -33,13 +28,12 @@ export const GET = api(async (request: NextRequest) => {
   const sortDir = params.get("sortDir")?.trim();
   if (sortDir) filters.sortDir = sortDir as BusFilters["sortDir"];
 
-  return json({ buses: listBuses(filters) });
+  return json({ buses: await listBuses(filters) });
 });
 
 export const POST = api(async (request: NextRequest) => {
   await requireAdmin(request);
   const body = await readJson(request);
-  const bus = createBus(body as CreateBusInput);
+  const bus = await createBus(body as CreateBusInput);
   return created({ bus });
 });
-

@@ -1,10 +1,7 @@
-﻿import type { NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import { api, json, readJson } from "@/server/http";
 import { requireAdmin } from "@/server/auth";
-import {
-  listAdminBookings,
-  type AdminBookingFilters,
-} from "@/server/services/bookings";
+import { listAdminBookings, type AdminBookingFilters } from "@/server/services/bookings";
 
 export const dynamic = "force-dynamic";
 
@@ -43,12 +40,14 @@ export const GET = api(async (request: NextRequest) => {
   const pageSize = params.get("pageSize")?.trim();
   if (pageSize) filters.pageSize = Number(pageSize);
 
-  const result = listAdminBookings(filters);
+  const result = await listAdminBookings(filters);
   return json(result);
 });
 
 export const POST = api(async (_request: NextRequest) => {
   await requireAdmin(_request);
-  return json({ error: { code: "method_not_allowed", message: "POST not supported on this endpoint." } }, 405);
+  return json(
+    { error: { code: "method_not_allowed", message: "POST not supported on this endpoint." } },
+    405,
+  );
 });
-

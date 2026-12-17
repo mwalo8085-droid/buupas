@@ -58,6 +58,38 @@ export function addDaysValue(value: string, days: number) {
   return `${nextYear}-${nextMonth}-${nextDay}`;
 }
 
+/** The API accepts travel dates from today (Nairobi) up to this many days ahead. */
+export const MAX_ADVANCE_DAYS = 365;
+
+export function maxSearchDate(today = todayValue()) {
+  return addDaysValue(today, MAX_ADVANCE_DAYS);
+}
+
+function isRealDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(year, month - 1, day, 12);
+  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+}
+
+/**
+ * Turns whatever is in the URL into a date the API will accept: missing or malformed values become
+ * the minimum, past dates move up to the minimum and far-future dates move down to the maximum.
+ * This keeps stale bookmarks, old tabs and visitors in other timezones from hitting an error page.
+ */
+export function clampSearchDate(
+  value: string | null | undefined,
+  options: { min?: string; max?: string } = {},
+) {
+  const min = options.min ?? todayValue();
+  const max = options.max ?? maxSearchDate();
+  const candidate = value?.trim();
+  if (!candidate || !isRealDate(candidate)) return min;
+  if (candidate < min) return min;
+  if (candidate > max) return max;
+  return candidate;
+}
+
 export function nightsBetween(checkIn: string, checkOut: string) {
   return Math.max(1, Math.round((Date.parse(checkOut) - Date.parse(checkIn)) / 86_400_000));
 }

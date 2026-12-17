@@ -6,7 +6,7 @@ export default async function AdminBookingDetailsPage({
   params,
 }: Readonly<{ params: Promise<{ reference: string }> }>) {
   const { reference } = await params;
-  const booking = getAdminBooking(reference);
+  const booking = await getAdminBooking(reference);
   if (!booking) throw notFound("Booking not found.");
   return <AdminBookingDetails initialBooking={booking} />;
 }

@@ -1,9 +1,8 @@
-
 import DateSelector from "@/components/DateSelector";
 import ScrollHeader from "@/components/ScrollHeader";
 import BusSearchResults from "@/components/BusSearchResults";
 import { searchTrips } from "@/server/services/bus";
-import { todayValue } from "@/lib/format";
+import { clampSearchDate } from "@/lib/format";
 import type { AvailableBusTrip } from "@/components/AvailableBusCard";
 
 interface SearchPageProps {
@@ -19,27 +18,19 @@ interface SearchPageProps {
   }>;
 }
 
-export default async function BusSearchPage({
-  searchParams,
-}: SearchPageProps) {
+export default async function BusSearchPage({ searchParams }: SearchPageProps) {
   const params = await searchParams;
 
-  const from =
-    params.fromCityName?.trim() ||
-    params.from?.trim() ||
-    "Nairobi";
+  const from = params.fromCityName?.trim() || params.from?.trim() || "Nairobi";
 
-  const to =
-    params.toCityName?.trim() ||
-    params.to?.trim() ||
-    "Nakuru";
+  const to = params.toCityName?.trim() || params.to?.trim() || "Nakuru";
 
-  const onwardDate =
-    params.onward?.trim() ||
-    params.date?.trim() ||
-    todayValue();
+  // Move stale or out-of-range dates into the range the API accepts instead of failing the search.
+  const onwardDate = clampSearchDate(params.onward?.trim() || params.date?.trim());
 
-  const returnDate = params.return?.trim() || undefined;
+  const returnDate = params.return?.trim()
+    ? clampSearchDate(params.return, { min: onwardDate })
+    : undefined;
   const tripType = params.tripType?.trim() || "One way";
 
   let outboundTrips: AvailableBusTrip[] = [];
@@ -47,42 +38,40 @@ export default async function BusSearchPage({
   let lookupFailed = false;
 
   try {
-    outboundTrips = searchTrips({
-      from,
-      to,
-      date: onwardDate,
-      passengers: 1,
-    }).trips;
+    outboundTrips = (
+      await searchTrips({
+        from,
+        to,
+        date: onwardDate,
+        passengers: 1,
+      })
+    ).trips;
   } catch {
     lookupFailed = true;
   }
 
   if (tripType === "Round trip" && returnDate) {
     try {
-      returnTrips = searchTrips({
-        from: to,
-        to: from,
-        date: returnDate,
-        passengers: 1,
-      }).trips;
+      returnTrips = (
+        await searchTrips({
+          from: to,
+          to: from,
+          date: returnDate,
+          passengers: 1,
+        })
+      ).trips;
     } catch {
       // Return lookup failed; continue with outbound only.
     }
   }
 
   const cheapestTrip = outboundTrips.reduce<AvailableBusTrip | undefined>(
-    (cheapest, trip) =>
-      !cheapest || trip.priceCents < cheapest.priceCents
-        ? trip
-        : cheapest,
+    (cheapest, trip) => (!cheapest || trip.priceCents < cheapest.priceCents ? trip : cheapest),
     undefined,
   );
 
   const cheapestReturnTrip = returnTrips.reduce<AvailableBusTrip | undefined>(
-    (cheapest, trip) =>
-      !cheapest || trip.priceCents < cheapest.priceCents
-        ? trip
-        : cheapest,
+    (cheapest, trip) => (!cheapest || trip.priceCents < cheapest.priceCents ? trip : cheapest),
     undefined,
   );
 
@@ -112,8 +101,7 @@ export default async function BusSearchPage({
 
           {lookupFailed ? (
             <div className="rounded-2xl border border-line bg-white px-6 py-10 text-center text-[14px] text-muted-txt">
-              That search date is not valid. Choose a date within the next
-              365 days.
+              That search date is not valid. Choose a date within the next 365 days.
             </div>
           ) : (
             <BusSearchResults

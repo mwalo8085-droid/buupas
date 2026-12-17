@@ -1,126 +1,53 @@
-# BuuPass — Database Deployment
+# Database: PostgreSQL on Neon
 
-This document describes the database layer of BuuPass, how it is configured,
-and how to deploy it for production.
+BuuPass stores everything (bookings, users, sessions, buses, routes, schedules, hotels, trains) in **PostgreSQL**,
+hosted on **Neon** and connected through Vercel. The earlier SQLite file database cannot work on Vercel because
+serverless functions have no persistent disk.
 
-## 1. Database Engine
+## Connection strings
 
-BuuPass uses **SQLite** via Node.js's built-in `node:sqlite` module (experimental
-feature). The database is a single file on disk.
+The Neon integration in Vercel creates these environment variables. Only two are used by the code:
 
-**Development:** SQLite works well for local development and small-scale deployments.
+| Variable | Used for |
+| --- | --- |
+| `DATABASE_URL` | The running website and API. Neon's **pooled** (pgbouncer) connection. |
+| `DATABASE_URL_UNPOOLED` | Migrations and seeding (`npm run db:*`). Direct connection, needed for DDL and advisory locks. |
 
-**Production:** SQLite is file-based and does not support concurrent writes from
-multiple instances. For production deployment on serverless platforms (e.g., Vercel),
-a managed PostgreSQL database is recommended.
+The other `PG*` / `POSTGRES_*` variables are duplicates for other tools and are ignored. If `DATABASE_URL_UNPOOLED`
+is missing, the scripts fall back to `POSTGRES_URL_NON_POOLING`, then `DATABASE_URL`.
 
-## 2. Schema and Migrations
+## Commands
 
-### Schema Version
+```bash
+npm run db:migrate   # apply pending schema migrations
+npm run db:seed      # (re)load reference data; safe to repeat, never overwrites existing rows
+npm run db:setup     # migrate, then seed once (this is what the Vercel build runs)
+npm run db:status    # list applied migrations
+```
 
-The current schema version is **10**. Migrations are defined in
-`src/server/db.ts` inside the `migrate()` function.
+Locally the scripts read `.env.local` (create it with `vercel env pull .env.local`) and then `.env`.
 
-### Migration System
+## How deployment works
 
-Migrations run automatically on the first `getDb()` call:
+`package.json` defines `vercel-build` as `npm run db:setup && next build`, so every Vercel deploy:
 
-1. `openDatabase()` opens the SQLite file and calls `migrate(db)`.
-2. `migrate()` reads `PRAGMA user_version` to determine the current schema version.
-3. If the version is less than the target (10), it runs the necessary migration steps.
-4. Each migration is wrapped in a transaction (`BEGIN IMMEDIATE` / `COMMIT`) with
-   `ROLLBACK` on failure.
-5. Seed data is inserted using `INSERT OR IGNORE`, making it idempotent.
+1. applies any new migrations (a Postgres advisory lock makes simultaneous builds safe), then
+2. loads the reference data **only the first time** (recorded in the `schema_migrations` table as
+   `seed:reference-data-v1`), so rows you delete in the admin area are never re-created, then
+3. builds the site.
 
-### Migration History
+Preview deployments use whatever `DATABASE_URL*` values are scoped to Preview. With the Neon integration enabled for
+Preview, each preview gets its own database branch, so previews never touch production data.
 
-| Version | Description |
-|---------|-------------|
-| 1 | Base schema (users, otp_challenges, sessions, cities, operators, routes, schedules, hotels, room_types, bookings, booking_seats, booking_rooms, payments) |
-| 2 | Add `buses` table, link schedules to buses |
-| 3 | Enrich operators table (email, phone, address, etc.) |
-| 4 | Add status fields to routes and cities |
-| 5 | Add status/timestamps to schedules |
-| 6 | Add train tables (stations, routes, trains, schedules) |
-| 7 | Add `updated_at` to operators |
-| 8 | Add `system_settings` key/value store |
-| 9 | Recreate `payments` table with expanded provider CHECK constraint (add `whatsapp`) |
-| 10 | Make `bookings.user_id` nullable for guest checkout |
+## Changing the schema
 
-## 3. Database Indexes
+Add a new entry to `MIGRATIONS` in `src/server/schema.ts` with a new id (for example `0002_add_something`).
+Never edit a migration that has already been deployed. It runs automatically on the next deploy.
 
-Indexes are defined for common lookup patterns:
+## Notes
 
-- `idx_otp_identifier_created` — OTP challenges by identifier
-- `idx_sessions_user` — Sessions by user
-- `idx_schedules_route` — Schedules by route
-- `idx_hotels_city` — Hotels by city
-- `idx_room_types_hotel` — Room types by hotel
-- `idx_bookings_user` — Bookings by user
-- `idx_bookings_status_expiry` — Bookings by status and expiry
-- `idx_booking_seats_booking` — Booking seats by booking
-- `idx_booking_rooms_lookup` — Booking rooms by room type and dates
-- `idx_booking_rooms_booking` — Booking rooms by booking
-- `idx_payments_booking` — Payments by booking
-- `idx_payments_status` — Payments by status
-- Plus additional indexes for buses, operators, routes, cities, trains.
-
-## 4. Seed Data
-
-The following data is seeded on first run (using `INSERT OR IGNORE`, so re-seeding is safe):
-
-- **Cities:** 32 cities across Kenya, Uganda, Tanzania, Rwanda, UAE, South Africa
-- **Operators:** 7 bus operators (Modern Coast, Easy Coach, Mash, Guardian, Super Metro, Nairobi Express, Coastline)
-- **Routes:** 30+ bus routes between cities
-- **Schedules:** 3 schedules per route with different operators and times
-- **Buses:** 7 buses with registration numbers, models, capacities
-- **Train stations:** 10 stations (Nairobi, Mombasa, Syokimau, etc.)
-- **Train routes:** 16 train routes
-- **Trains:** 6 Madaraka Express trains
-- **Hotels:** 11 hotels across multiple cities
-- **Room types:** Multiple room types per hotel
-
-## 5. Production Deployment
-
-### Option A: SQLite (Single Instance Only)
-
-For single-instance deployments (e.g., a single VPS):
-
-1. Set `BUUPASS_DB_PATH` to a persistent volume path.
-2. Ensure the directory exists and is writable.
-3. Set up regular backups of the database file.
-4. Enable WAL mode (done automatically by `openDatabase()`).
-
-### Option B: Managed PostgreSQL (Recommended for Production)
-
-For multi-instance or serverless deployments:
-
-1. Provision a managed PostgreSQL instance (e.g., Vercel Postgres, RDS, etc.).
-2. Update `src/server/db.ts` to use a PostgreSQL client (e.g., `pg`) instead of `node:sqlite`.
-3. Run the schema SQL against PostgreSQL.
-4. Seed initial data.
-5. Update connection pooling configuration.
-
-**Note:** The current implementation uses SQLite-specific APIs (`DatabaseSync`, `PRAGMA`, etc.). Migrating to PostgreSQL requires changes to `db.ts` and all service files that use SQLite-specific SQL.
-
-## 6. Connection Handling
-
-- Database connection is a singleton on `globalThis` (process-scoped).
-- WAL mode is enabled for concurrent read access.
-- `busy_timeout` is set to 5000ms.
-- Foreign key constraints are enforced (`PRAGMA foreign_keys = ON`).
-- The `transaction()` helper provides BEGIN IMMEDIATE/COMMIT/ROLLBACK.
-
-## 7. Backup and Recovery
-
-No automated backup is configured. For production:
-
-1. Schedule regular backups of the database file (`data/buupass.db`).
-2. Test restore procedures regularly.
-3. Consider point-in-time recovery for critical deployments.
-
-## 8. Database Files
-
-- `src/server/db.ts` — Database connection, schema, migrations, seed data
-- `src/server/seed.ts` — Seed data definitions (cities, operators, routes, hotels, etc.)
-- `data/buupass.db` — SQLite database file (development, gitignored)
+- Timestamps are stored as ISO-8601 text on purpose; the application builds and compares them as strings.
+- Seats cannot be double-booked: a unique constraint on `(schedule_id, travel_date, seat_number)` decides the race.
+  Hotel rooms are protected by a row lock on the room type while a booking is created.
+- Tests run against an in-memory Postgres (PGlite), so `npm test` needs no database or network.
+- Backups: use Neon's point-in-time restore (check your plan's retention window) and test a restore.

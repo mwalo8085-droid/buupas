@@ -14,7 +14,5 @@ export default async function AdminBusesPage() {
   const countRow = await all<{ count: string }>("SELECT COUNT(*) AS count FROM schedules");
   const totalSchedules = Number(countRow[0]?.count ?? 0);
 
-  return (
-    <AdminBuses initialBuses={buses} operators={operators} totalSchedules={totalSchedules} />
-  );
+  return <AdminBuses initialBuses={buses} operators={operators} totalSchedules={totalSchedules} />;
 }

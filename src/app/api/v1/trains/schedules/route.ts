@@ -1,4 +1,4 @@
-﻿import type { NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import { api, json, created, readJson } from "@/server/http";
 import { requireAdmin } from "@/server/auth";
 import {
@@ -35,26 +35,27 @@ export const GET = api(async (request: NextRequest) => {
   const sortDir = params.get("sortDir")?.trim();
   if (sortDir) filters.sortDir = sortDir as TrainFilters["sortDir"];
 
-  return json({ schedules: listTrainSchedules(filters) });
+  return json({ schedules: await listTrainSchedules(filters) });
 });
 
 export const POST = api(async (request: NextRequest) => {
   await requireAdmin(request);
   const body = await readJson(request);
-  const schedule = createTrainSchedule(body as {
-    routeId: string;
-    operatorId: string;
-    departTime: string;
-    arrivalTime: string;
-    durationMin?: number;
-    priceCents?: number;
-    currency?: string;
-    trainClass?: string;
-    totalSeats?: number;
-    amenities?: string[];
-    trainId?: string;
-    status?: TrainSchedule["status"];
-  });
+  const schedule = await createTrainSchedule(
+    body as {
+      routeId: string;
+      operatorId: string;
+      departTime: string;
+      arrivalTime: string;
+      durationMin?: number;
+      priceCents?: number;
+      currency?: string;
+      trainClass?: string;
+      totalSeats?: number;
+      amenities?: string[];
+      trainId?: string;
+      status?: TrainSchedule["status"];
+    },
+  );
   return created({ schedule });
 });
-

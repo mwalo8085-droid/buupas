@@ -57,27 +57,27 @@ const TRIP_SELECT = `
   JOIN cities dc ON dc.id = rt.destination_city_id
 `;
 
-export function resolveCity(input: string): CityRow | undefined {
+export async function resolveCity(input: string): Promise<CityRow | undefined> {
   const term = input.split(",")[0]?.trim().toLowerCase();
   if (!term) return undefined;
-  return one<CityRow>(
+  return await one<CityRow>(
     "SELECT id, name, county, country FROM cities WHERE lower(id) = ? OR lower(name) = ?",
     term,
     term,
   );
 }
 
-export function listCities(query: string, limit = 20): CityRow[] {
+export async function listCities(query: string, limit = 20): Promise<CityRow[]> {
   const term = query.trim().toLowerCase();
   if (!term) {
-    return all<CityRow>(
+    return await all<CityRow>(
       "SELECT id, name, county, country FROM cities ORDER BY name LIMIT ?",
       Math.min(Math.max(limit, 1), 50),
     );
   }
 
   const like = `%${term}%`;
-  return all<CityRow>(
+  return await all<CityRow>(
     `SELECT id, name, county, country FROM cities
      WHERE lower(name) LIKE ? OR lower(county) LIKE ? OR lower(country) LIKE ?
      ORDER BY CASE WHEN lower(name) = ? THEN 0 ELSE 1 END, name
@@ -90,17 +90,19 @@ export function listCities(query: string, limit = 20): CityRow[] {
   );
 }
 
-export function searchRoutes(input: { origin?: string; destination?: string }): {
-  id: string;
-  origin: CityRow;
-  destination: CityRow;
-  distanceKm: number | null;
-  durationMin: number;
-  fromPriceCents: number | null;
-  currency: string;
-}[] {
-  const origin = input.origin ? resolveCity(input.origin) : undefined;
-  const destination = input.destination ? resolveCity(input.destination) : undefined;
+export async function searchRoutes(input: { origin?: string; destination?: string }): Promise<
+  {
+    id: string;
+    origin: CityRow;
+    destination: CityRow;
+    distanceKm: number | null;
+    durationMin: number;
+    fromPriceCents: number | null;
+    currency: string;
+  }[]
+> {
+  const origin = input.origin ? await resolveCity(input.origin) : undefined;
+  const destination = input.destination ? await resolveCity(input.destination) : undefined;
   if (input.origin && !origin) return [];
   if (input.destination && !destination) return [];
 
@@ -116,7 +118,7 @@ export function searchRoutes(input: { origin?: string; destination?: string }): 
   }
   const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
 
-  const rows = all<{
+  const rows = await all<{
     id: string;
     origin_id: string;
     origin_name: string;
@@ -210,7 +212,12 @@ function toTrip(row: TripRow, travelDate: string): Trip {
   const booked = row.booked_seats ?? 0;
   return {
     scheduleId: row.id,
-    operator: { id: row.operator_id, name: row.operator_name, rating: row.operator_rating, logoUrl: row.operator_logo_url },
+    operator: {
+      id: row.operator_id,
+      name: row.operator_name,
+      rating: row.operator_rating,
+      logoUrl: row.operator_logo_url,
+    },
     route: {
       id: row.route_id,
       from: { id: row.origin_id, name: row.origin_name },
@@ -230,32 +237,40 @@ function toTrip(row: TripRow, travelDate: string): Trip {
   };
 }
 
-export function searchTrips(input: {
+export async function searchTrips(input: {
   from: string;
   to: string;
   date: string;
   passengers: number;
-}): {
+}): Promise<{
   from: CityRow | null;
   to: CityRow | null;
   travelDate: string;
   passengers: number;
   trips: Trip[];
-} {
+}> {
   const travelDate = requireTravelDate(input.date);
   if (!Number.isInteger(input.passengers) || input.passengers < 1 || input.passengers > 6) {
-    throw badRequest('"passengers" must be a whole number between 1 and 6.', { field: "passengers" });
+    throw badRequest('"passengers" must be a whole number between 1 and 6.', {
+      field: "passengers",
+    });
   }
 
-  const from = resolveCity(input.from);
-  const to = resolveCity(input.to);
+  const from = await resolveCity(input.from);
+  const to = await resolveCity(input.to);
   if (!from || !to) {
-    return { from: from ?? null, to: to ?? null, travelDate, passengers: input.passengers, trips: [] };
+    return {
+      from: from ?? null,
+      to: to ?? null,
+      travelDate,
+      passengers: input.passengers,
+      trips: [],
+    };
   }
 
-  expireStaleBookings();
+  await expireStaleBookings();
 
-  const rows = all<TripRow>(
+  const rows = await all<TripRow>(
     `${TRIP_SELECT}
      WHERE rt.origin_city_id = ? AND rt.destination_city_id = ?
      ORDER BY sch.depart_time`,
@@ -275,14 +290,17 @@ export function searchTrips(input: {
   };
 }
 
-export function getTrip(scheduleId: string, date: string): Trip & { bookedSeats: number[] } {
+export async function getTrip(
+  scheduleId: string,
+  date: string,
+): Promise<Trip & { bookedSeats: number[] }> {
   const travelDate = requireTravelDate(date);
-  expireStaleBookings();
+  await expireStaleBookings();
 
-  const row = one<TripRow>(`${TRIP_SELECT} WHERE sch.id = ?`, travelDate, scheduleId);
+  const row = await one<TripRow>(`${TRIP_SELECT} WHERE sch.id = ?`, travelDate, scheduleId);
   if (!row) throw notFound("That bus trip does not exist.");
 
-  const booked = all<{ seat_number: number }>(
+  const booked = await all<{ seat_number: number }>(
     "SELECT seat_number FROM booking_seats WHERE schedule_id = ? AND travel_date = ? ORDER BY seat_number",
     scheduleId,
     travelDate,
@@ -309,8 +327,8 @@ export type ScheduleRow = {
   destination_name: string;
 };
 
-export function getSchedule(scheduleId: string): ScheduleRow | undefined {
-  return one<ScheduleRow>(
+export async function getSchedule(scheduleId: string): Promise<ScheduleRow | undefined> {
+  return await one<ScheduleRow>(
     `SELECT sch.id, sch.route_id, sch.operator_id, sch.depart_time,
             rt.duration_min, sch.price_cents, sch.currency, sch.bus_class, sch.total_seats, sch.amenities,
             o.name AS operator_name,
@@ -391,7 +409,7 @@ function toOperator(row: OperatorRow): Operator {
   };
 }
 
-export function listOperators(filters: OperatorFilters = {}): Operator[] {
+export async function listOperators(filters: OperatorFilters = {}): Promise<Operator[]> {
   const conditions: string[] = [];
   const params: (string | number)[] = [];
 
@@ -419,8 +437,9 @@ export function listOperators(filters: OperatorFilters = {}): Operator[] {
           : "o.name";
   const sortDir = filters.sortDir === "desc" ? "DESC" : "ASC";
 
-  const rows = all<OperatorRow>(
-    `SELECT o.id, o.slug, o.name, o.rating, o.email, o.phone, o.address,
+  const rows = (
+    await all<OperatorRow>(
+      `SELECT o.id, o.slug, o.name, o.rating, o.email, o.phone, o.address,
             o.contact_person, o.registration_number, o.logo_url, o.status,
             o.created_at, o.updated_at,
             (SELECT COUNT(*) FROM buses b WHERE b.operator_id = o.id) AS bus_count,
@@ -428,14 +447,15 @@ export function listOperators(filters: OperatorFilters = {}): Operator[] {
      FROM operators o
      ${where}
      ORDER BY ${sortColumn} ${sortDir}`,
-    ...params,
+      ...params,
+    )
   ).map((row) => ({ ...row }));
 
   return rows.map(toOperator);
 }
 
-export function getOperator(id: string): Operator | undefined {
-  const row = one<OperatorRow>(
+export async function getOperator(id: string): Promise<Operator | undefined> {
+  const row = await one<OperatorRow>(
     `SELECT o.id, o.slug, o.name, o.rating, o.email, o.phone, o.address,
             o.contact_person, o.registration_number, o.logo_url, o.status,
             o.created_at, o.updated_at,
@@ -462,7 +482,7 @@ export type CreateOperatorInput = {
   status?: OperatorStatus;
 };
 
-export function createOperator(input: CreateOperatorInput): Operator {
+export async function createOperator(input: CreateOperatorInput): Promise<Operator> {
   const name = requiredString({ name: input.name }, "name", { min: 2, max: 100 });
   const slug = requiredString({ slug: input.slug }, "slug", { min: 2, max: 100 });
   const rating = input.rating ?? 0;
@@ -480,21 +500,20 @@ export function createOperator(input: CreateOperatorInput): Operator {
     { max: 100 },
   );
   const logoUrl = optionalString({ logoUrl: input.logoUrl ?? undefined }, "logoUrl", { max: 300 });
-  const status = requiredEnum(
-    { status: input.status ?? "active" },
-    "status",
-    ["active", "inactive"],
-  );
+  const status = requiredEnum({ status: input.status ?? "active" }, "status", [
+    "active",
+    "inactive",
+  ]);
 
   // Ensure slug is unique.
-  const existingSlug = one<{ id: string }>("SELECT id FROM operators WHERE slug = ?", slug);
+  const existingSlug = await one<{ id: string }>("SELECT id FROM operators WHERE slug = ?", slug);
   if (existingSlug) {
     throw conflict("slug_taken", "An operator with this slug already exists.", { field: "slug" });
   }
 
   // Ensure registration number is unique if provided.
   if (registrationNumber) {
-    const existingReg = one<{ id: string }>(
+    const existingReg = await one<{ id: string }>(
       "SELECT id FROM operators WHERE registration_number = ?",
       registrationNumber,
     );
@@ -509,7 +528,7 @@ export function createOperator(input: CreateOperatorInput): Operator {
 
   const now = new Date().toISOString();
   const id = newId();
-  run(
+  await run(
     `INSERT INTO operators
        (id, slug, name, rating, email, phone, address, contact_person,
         registration_number, logo_url, status, created_at, updated_at)
@@ -531,7 +550,7 @@ export function createOperator(input: CreateOperatorInput): Operator {
     ],
   );
 
-  return getOperator(id) as Operator;
+  return (await getOperator(id)) as Operator;
 }
 
 export type UpdateOperatorInput = {
@@ -546,8 +565,11 @@ export type UpdateOperatorInput = {
   status?: OperatorStatus;
 };
 
-export function updateOperator(id: string, input: UpdateOperatorInput): Operator | undefined {
-  const existing = getOperator(id);
+export async function updateOperator(
+  id: string,
+  input: UpdateOperatorInput,
+): Promise<Operator | undefined> {
+  const existing = await getOperator(id);
   if (!existing) return undefined;
 
   const updates: string[] = [];
@@ -578,17 +600,15 @@ export function updateOperator(id: string, input: UpdateOperatorInput): Operator
     params.push(address);
   }
   if (input.contactPerson !== undefined) {
-    const contactPerson = optionalString(
-      { contactPerson: input.contactPerson },
-      "contactPerson",
-      { max: 100 },
-    );
+    const contactPerson = optionalString({ contactPerson: input.contactPerson }, "contactPerson", {
+      max: 100,
+    });
     updates.push("contact_person = ?");
     params.push(contactPerson);
   }
   if (input.registrationNumber !== undefined) {
     if (input.registrationNumber) {
-      const existingReg = one<{ id: string }>(
+      const existingReg = await one<{ id: string }>(
         "SELECT id FROM operators WHERE registration_number = ? AND id <> ?",
         input.registrationNumber,
         id,
@@ -610,11 +630,7 @@ export function updateOperator(id: string, input: UpdateOperatorInput): Operator
     params.push(logoUrl);
   }
   if (input.status !== undefined) {
-    const status = requiredEnum(
-      { status: input.status },
-      "status",
-      ["active", "inactive"],
-    );
+    const status = requiredEnum({ status: input.status }, "status", ["active", "inactive"]);
     updates.push("status = ?");
     params.push(status);
   }
@@ -625,27 +641,24 @@ export function updateOperator(id: string, input: UpdateOperatorInput): Operator
   params.push(new Date().toISOString());
   params.push(id);
 
-  run(
-    `UPDATE operators SET ${updates.join(", ")} WHERE id = ?`,
-    ...params,
-  );
+  await run(`UPDATE operators SET ${updates.join(", ")} WHERE id = ?`, ...params);
 
-  return getOperator(id);
+  return await getOperator(id);
 }
 
-export function setOperatorStatus(
+export async function setOperatorStatus(
   id: string,
   status: OperatorStatus,
-): Operator | undefined {
-  return updateOperator(id, { status });
+): Promise<Operator | undefined> {
+  return await updateOperator(id, { status });
 }
 
-export function deleteOperator(id: string): void {
-  const existing = getOperator(id);
+export async function deleteOperator(id: string): Promise<void> {
+  const existing = await getOperator(id);
   if (!existing) throw notFound("Operator not found.");
 
   // Prevent deletion if buses reference this operator.
-  const busesAssigned = one<{ count: string }>(
+  const busesAssigned = await one<{ count: string }>(
     "SELECT COUNT(*) AS count FROM buses WHERE operator_id = ?",
     id,
   );
@@ -657,7 +670,7 @@ export function deleteOperator(id: string): void {
   }
 
   // Prevent deletion if schedules reference this operator.
-  const schedulesAssigned = one<{ count: string }>(
+  const schedulesAssigned = await one<{ count: string }>(
     "SELECT COUNT(*) AS count FROM schedules WHERE operator_id = ?",
     id,
   );
@@ -668,7 +681,7 @@ export function deleteOperator(id: string): void {
     );
   }
 
-  run("DELETE FROM operators WHERE id = ?", id);
+  await run("DELETE FROM operators WHERE id = ?", id);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -746,15 +759,13 @@ function toRoute(row: RouteRow): Route {
   };
 }
 
-export function listRoutes(filters: RouteFilters = {}): Route[] {
+export async function listRoutes(filters: RouteFilters = {}): Promise<Route[]> {
   const conditions: string[] = [];
   const params: (string | number)[] = [];
 
   if (filters.query) {
     const like = `%${filters.query.toLowerCase()}%`;
-    conditions.push(
-      `LOWER(oc.name) LIKE ? OR LOWER(dc.name) LIKE ?`,
-    );
+    conditions.push(`LOWER(oc.name) LIKE ? OR LOWER(dc.name) LIKE ?`);
     params.push(like, like);
   }
   if (filters.status) {
@@ -776,7 +787,7 @@ export function listRoutes(filters: RouteFilters = {}): Route[] {
             : "oc.name";
   const sortDir = filters.sortDir === "desc" ? "DESC" : "ASC";
 
-  const rows = all<RouteRow>(
+  const rows = await all<RouteRow>(
     `SELECT r.id, r.origin_city_id, r.destination_city_id, r.distance_km, r.duration_min,
             r.base_price_cents, r.currency, r.status, r.created_at, r.updated_at,
             oc.id AS origin_id, oc.name AS origin_name, oc.county AS origin_county, oc.country AS origin_country,
@@ -793,8 +804,8 @@ export function listRoutes(filters: RouteFilters = {}): Route[] {
   return rows.map(toRoute);
 }
 
-export function getRoute(id: string): Route | undefined {
-  const row = one<RouteRow>(
+export async function getRoute(id: string): Promise<Route | undefined> {
+  const row = await one<RouteRow>(
     `SELECT r.id, r.origin_city_id, r.destination_city_id, r.distance_km, r.duration_min,
             r.base_price_cents, r.currency, r.status, r.created_at, r.updated_at,
             oc.id AS origin_id, oc.name AS origin_name, oc.county AS origin_county, oc.country AS origin_country,
@@ -820,12 +831,11 @@ export type CreateRouteInput = {
   status?: RouteStatus;
 };
 
-export function createRoute(input: CreateRouteInput): Route {
-  const originCityId = requiredString(
-    { originCityId: input.originCityId },
-    "originCityId",
-    { min: 1, max: 100 },
-  );
+export async function createRoute(input: CreateRouteInput): Promise<Route> {
+  const originCityId = requiredString({ originCityId: input.originCityId }, "originCityId", {
+    min: 1,
+    max: 100,
+  });
   const destinationCityId = requiredString(
     { destinationCityId: input.destinationCityId },
     "destinationCityId",
@@ -833,60 +843,56 @@ export function createRoute(input: CreateRouteInput): Route {
   );
 
   if (originCityId === destinationCityId) {
-    throw badRequest("Origin and destination cities must be different.", { field: "destinationCityId" });
+    throw badRequest("Origin and destination cities must be different.", {
+      field: "destinationCityId",
+    });
   }
 
   // Ensure origin city exists.
-  const originCity = one<{ id: string }>("SELECT id FROM cities WHERE id = ?", originCityId);
+  const originCity = await one<{ id: string }>("SELECT id FROM cities WHERE id = ?", originCityId);
   if (!originCity) throw notFound("Origin city not found.");
 
   // Ensure destination city exists.
-  const destinationCity = one<{ id: string }>("SELECT id FROM cities WHERE id = ?", destinationCityId);
+  const destinationCity = await one<{ id: string }>(
+    "SELECT id FROM cities WHERE id = ?",
+    destinationCityId,
+  );
   if (!destinationCity) throw notFound("Destination city not found.");
 
   // Prevent duplicate routes (same origin + destination).
-  const existing = one<{ id: string }>(
+  const existing = await one<{ id: string }>(
     "SELECT id FROM routes WHERE origin_city_id = ? AND destination_city_id = ?",
     originCityId,
     destinationCityId,
   );
   if (existing) {
-    throw conflict(
-      "duplicate_route",
-      "A route between these cities already exists.",
-      { field: "destinationCityId" },
-    );
+    throw conflict("duplicate_route", "A route between these cities already exists.", {
+      field: "destinationCityId",
+    });
   }
 
-  const distanceKm = optionalNumber(
-    { distanceKm: input.distanceKm ?? undefined },
-    "distanceKm",
-    { min: 0 },
-  );
-  const durationMin = requiredNumber(
-    { durationMin: input.durationMin ?? 0 },
-    "durationMin",
-    { min: 1, integer: true },
-  );
+  const distanceKm = optionalNumber({ distanceKm: input.distanceKm ?? undefined }, "distanceKm", {
+    min: 0,
+  });
+  const durationMin = requiredNumber({ durationMin: input.durationMin ?? 0 }, "durationMin", {
+    min: 1,
+    integer: true,
+  });
   const basePriceCents = requiredNumber(
     { basePriceCents: input.basePriceCents ?? 0 },
     "basePriceCents",
     { min: 1 },
   );
-  const currency = optionalString(
-    { currency: input.currency ?? undefined },
-    "currency",
-    { max: 10 },
-  ) ?? "KES";
-  const status = requiredEnum(
-    { status: input.status ?? "active" },
-    "status",
-    ["active", "inactive"],
-  );
+  const currency =
+    optionalString({ currency: input.currency ?? undefined }, "currency", { max: 10 }) ?? "KES";
+  const status = requiredEnum({ status: input.status ?? "active" }, "status", [
+    "active",
+    "inactive",
+  ]);
 
   const now = new Date().toISOString();
   const id = newId();
-  run(
+  await run(
     `INSERT INTO routes
        (id, origin_city_id, destination_city_id, distance_km, duration_min, base_price_cents, currency, status, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -904,7 +910,7 @@ export function createRoute(input: CreateRouteInput): Route {
     ],
   );
 
-  return getRoute(id) as Route;
+  return (await getRoute(id)) as Route;
 }
 
 export type UpdateRouteInput = {
@@ -917,20 +923,22 @@ export type UpdateRouteInput = {
   status?: RouteStatus;
 };
 
-export function updateRoute(id: string, input: UpdateRouteInput): Route | undefined {
-  const existing = getRoute(id);
+export async function updateRoute(id: string, input: UpdateRouteInput): Promise<Route | undefined> {
+  const existing = await getRoute(id);
   if (!existing) return undefined;
 
   const updates: string[] = [];
   const params: SqlValue[] = [];
 
   if (input.originCityId !== undefined) {
-    const originCityId = requiredString(
-      { originCityId: input.originCityId },
-      "originCityId",
-      { min: 1, max: 100 },
+    const originCityId = requiredString({ originCityId: input.originCityId }, "originCityId", {
+      min: 1,
+      max: 100,
+    });
+    const originCity = await one<{ id: string }>(
+      "SELECT id FROM cities WHERE id = ?",
+      originCityId,
     );
-    const originCity = one<{ id: string }>("SELECT id FROM cities WHERE id = ?", originCityId);
     if (!originCity) throw notFound("Origin city not found.");
     updates.push("origin_city_id = ?");
     params.push(originCityId);
@@ -941,7 +949,10 @@ export function updateRoute(id: string, input: UpdateRouteInput): Route | undefi
       "destinationCityId",
       { min: 1, max: 100 },
     );
-    const destinationCity = one<{ id: string }>("SELECT id FROM cities WHERE id = ?", destinationCityId);
+    const destinationCity = await one<{ id: string }>(
+      "SELECT id FROM cities WHERE id = ?",
+      destinationCityId,
+    );
     if (!destinationCity) throw notFound("Destination city not found.");
     updates.push("destination_city_id = ?");
     params.push(destinationCityId);
@@ -952,21 +963,21 @@ export function updateRoute(id: string, input: UpdateRouteInput): Route | undefi
     const newOrigin = input.originCityId ?? existing.originId;
     const newDestination = input.destinationCityId ?? existing.destinationId;
     if (newOrigin !== newDestination) {
-      const duplicate = one<{ id: string }>(
+      const duplicate = await one<{ id: string }>(
         "SELECT id FROM routes WHERE origin_city_id = ? AND destination_city_id = ? AND id <> ?",
         newOrigin,
         newDestination,
         id,
       );
       if (duplicate) {
-        throw conflict(
-          "duplicate_route",
-          "A route between these cities already exists.",
-          { field: "destinationCityId" },
-        );
+        throw conflict("duplicate_route", "A route between these cities already exists.", {
+          field: "destinationCityId",
+        });
       }
     } else {
-      throw badRequest("Origin and destination cities must be different.", { field: "destinationCityId" });
+      throw badRequest("Origin and destination cities must be different.", {
+        field: "destinationCityId",
+      });
     }
   }
   if (input.distanceKm !== undefined) {
@@ -974,11 +985,10 @@ export function updateRoute(id: string, input: UpdateRouteInput): Route | undefi
     params.push(input.distanceKm);
   }
   if (input.durationMin !== undefined) {
-    const durationMin = requiredNumber(
-      { durationMin: input.durationMin },
-      "durationMin",
-      { min: 1, integer: true },
-    );
+    const durationMin = requiredNumber({ durationMin: input.durationMin }, "durationMin", {
+      min: 1,
+      integer: true,
+    });
     updates.push("duration_min = ?");
     params.push(durationMin);
   }
@@ -997,11 +1007,7 @@ export function updateRoute(id: string, input: UpdateRouteInput): Route | undefi
     params.push(currency);
   }
   if (input.status !== undefined) {
-    const status = requiredEnum(
-      { status: input.status },
-      "status",
-      ["active", "inactive"],
-    );
+    const status = requiredEnum({ status: input.status }, "status", ["active", "inactive"]);
     updates.push("status = ?");
     params.push(status);
   }
@@ -1012,27 +1018,21 @@ export function updateRoute(id: string, input: UpdateRouteInput): Route | undefi
   params.push(new Date().toISOString());
   params.push(id);
 
-  run(
-    `UPDATE routes SET ${updates.join(", ")} WHERE id = ?`,
-    ...params,
-  );
+  await run(`UPDATE routes SET ${updates.join(", ")} WHERE id = ?`, ...params);
 
-  return getRoute(id);
+  return await getRoute(id);
 }
 
-export function setRouteStatus(
-  id: string,
-  status: RouteStatus,
-): Route | undefined {
-  return updateRoute(id, { status });
+export async function setRouteStatus(id: string, status: RouteStatus): Promise<Route | undefined> {
+  return await updateRoute(id, { status });
 }
 
-export function deleteRoute(id: string): void {
-  const existing = getRoute(id);
+export async function deleteRoute(id: string): Promise<void> {
+  const existing = await getRoute(id);
   if (!existing) throw notFound("Route not found.");
 
   // Prevent deletion if schedules reference this route.
-  const schedulesAssigned = one<{ count: string }>(
+  const schedulesAssigned = await one<{ count: string }>(
     "SELECT COUNT(*) AS count FROM schedules WHERE route_id = ?",
     id,
   );
@@ -1043,7 +1043,7 @@ export function deleteRoute(id: string): void {
     );
   }
 
-  run("DELETE FROM routes WHERE id = ?", id);
+  await run("DELETE FROM routes WHERE id = ?", id);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1157,15 +1157,13 @@ function toSchedule(row: ScheduleDetailRow): Schedule {
   };
 }
 
-export function listSchedules(filters: ScheduleFilters = {}): Schedule[] {
+export async function listSchedules(filters: ScheduleFilters = {}): Promise<Schedule[]> {
   const conditions: string[] = [];
   const params: SqlValue[] = [];
 
   if (filters.query) {
     const like = `%${filters.query.toLowerCase()}%`;
-    conditions.push(
-      `LOWER(oc.name) LIKE ? OR LOWER(dc.name) LIKE ? OR LOWER(o.name) LIKE ?`,
-    );
+    conditions.push(`LOWER(oc.name) LIKE ? OR LOWER(dc.name) LIKE ? OR LOWER(o.name) LIKE ?`);
     params.push(like, like, like);
   }
   if (filters.routeId) {
@@ -1199,7 +1197,7 @@ export function listSchedules(filters: ScheduleFilters = {}): Schedule[] {
             : "sch.depart_time";
   const sortDir = filters.sortDir === "desc" ? "DESC" : "ASC";
 
-  const rows = all<ScheduleDetailRow>(
+  const rows = await all<ScheduleDetailRow>(
     `SELECT sch.id, sch.route_id, sch.operator_id, sch.depart_time,
             sch.duration_min, sch.price_cents, sch.currency, sch.bus_class,
             sch.total_seats, sch.amenities, sch.status, sch.created_at, sch.updated_at,
@@ -1222,8 +1220,8 @@ export function listSchedules(filters: ScheduleFilters = {}): Schedule[] {
   return rows.map(toSchedule);
 }
 
-export function getScheduleDetail(id: string): Schedule | undefined {
-  const row = one<ScheduleDetailRow>(
+export async function getScheduleDetail(id: string): Promise<Schedule | undefined> {
+  const row = await one<ScheduleDetailRow>(
     `SELECT sch.id, sch.route_id, sch.operator_id, sch.depart_time,
             sch.duration_min, sch.price_cents, sch.currency, sch.bus_class,
             sch.total_seats, sch.amenities, sch.status, sch.created_at, sch.updated_at,
@@ -1259,13 +1257,12 @@ export type CreateScheduleInput = {
   status?: ScheduleStatus;
 };
 
-export function createSchedule(input: CreateScheduleInput): Schedule {
+export async function createSchedule(input: CreateScheduleInput): Promise<Schedule> {
   const routeId = requiredString({ routeId: input.routeId }, "routeId", { min: 1, max: 100 });
-  const operatorId = requiredString(
-    { operatorId: input.operatorId },
-    "operatorId",
-    { min: 1, max: 100 },
-  );
+  const operatorId = requiredString({ operatorId: input.operatorId }, "operatorId", {
+    min: 1,
+    max: 100,
+  });
   const departTime = requiredString({ departTime: input.departTime }, "departTime", {
     min: 5,
     max: 5,
@@ -1274,7 +1271,7 @@ export function createSchedule(input: CreateScheduleInput): Schedule {
   });
 
   // Validate route exists.
-  const route = one<{ id: string; status: string }>(
+  const route = await one<{ id: string; status: string }>(
     "SELECT id, status FROM routes WHERE id = ?",
     routeId,
   );
@@ -1286,7 +1283,7 @@ export function createSchedule(input: CreateScheduleInput): Schedule {
   }
 
   // Validate operator exists and is active.
-  const operator = one<{ id: string; status: string }>(
+  const operator = await one<{ id: string; status: string }>(
     "SELECT id, status FROM operators WHERE id = ?",
     operatorId,
   );
@@ -1300,7 +1297,7 @@ export function createSchedule(input: CreateScheduleInput): Schedule {
   // Validate bus if provided.
   let bus: { id: string; status: string; operator_id: string; seat_capacity: number } | undefined;
   if (input.busId) {
-    bus = one<{
+    bus = await one<{
       id: string;
       status: string;
       operator_id: string;
@@ -1318,7 +1315,7 @@ export function createSchedule(input: CreateScheduleInput): Schedule {
   }
 
   // Duration: use route duration if not provided.
-  const durationMin = input.durationMin ?? routeDistanceMin(routeId);
+  const durationMin = input.durationMin ?? (await routeDistanceMin(routeId));
   if (!Number.isInteger(durationMin) || durationMin < 1) {
     throw badRequest('"durationMin" must be a whole number greater than 0.', {
       field: "durationMin",
@@ -1332,17 +1329,16 @@ export function createSchedule(input: CreateScheduleInput): Schedule {
     });
   }
 
-  const currency = optionalString({ currency: input.currency ?? undefined }, "currency", {
-    max: 10,
-  }) ?? "KES";
+  const currency =
+    optionalString({ currency: input.currency ?? undefined }, "currency", {
+      max: 10,
+    }) ?? "KES";
 
-  const busClass = optionalString(
-    { busClass: input.busClass ?? undefined },
-    "busClass",
-    { max: 50 },
-  ) ?? "standard";
+  const busClass =
+    optionalString({ busClass: input.busClass ?? undefined }, "busClass", { max: 50 }) ??
+    "standard";
 
-  const totalSeats = input.totalSeats ?? (bus?.seat_capacity ?? 0);
+  const totalSeats = input.totalSeats ?? bus?.seat_capacity ?? 0;
   if (!Number.isInteger(totalSeats) || totalSeats < 1) {
     throw badRequest('"totalSeats" must be a whole number greater than 0.', {
       field: "totalSeats",
@@ -1350,14 +1346,14 @@ export function createSchedule(input: CreateScheduleInput): Schedule {
   }
 
   const amenities = input.amenities ?? [];
-  const status = requiredEnum(
-    { status: input.status ?? "active" },
-    "status",
-    ["active", "inactive", "cancelled"],
-  );
+  const status = requiredEnum({ status: input.status ?? "active" }, "status", [
+    "active",
+    "inactive",
+    "cancelled",
+  ]);
 
   // Conflict detection: prevent duplicate schedule at same route+operator+depart_time.
-  const existing = one<{ id: string }>(
+  const existing = await one<{ id: string }>(
     "SELECT id FROM schedules WHERE route_id = ? AND operator_id = ? AND depart_time = ?",
     routeId,
     operatorId,
@@ -1373,7 +1369,7 @@ export function createSchedule(input: CreateScheduleInput): Schedule {
 
   // Conflict detection: prevent bus overlap (same bus, same depart_time on any route).
   if (bus) {
-    const busConflict = one<{ id: string }>(
+    const busConflict = await one<{ id: string }>(
       "SELECT id FROM schedules WHERE bus_id = ? AND depart_time = ? AND status <> 'cancelled'",
       bus.id,
       departTime,
@@ -1389,7 +1385,7 @@ export function createSchedule(input: CreateScheduleInput): Schedule {
 
   const now = new Date().toISOString();
   const id = newId();
-  run(
+  await run(
     `INSERT INTO schedules
        (id, route_id, operator_id, depart_time, duration_min, price_cents, currency,
         bus_class, total_seats, amenities, bus_id, status, created_at, updated_at)
@@ -1412,11 +1408,11 @@ export function createSchedule(input: CreateScheduleInput): Schedule {
     ],
   );
 
-  return getScheduleDetail(id) as Schedule;
+  return (await getScheduleDetail(id)) as Schedule;
 }
 
-function routeDistanceMin(routeId: string): number {
-  const row = one<{ duration_min: number }>(
+async function routeDistanceMin(routeId: string): Promise<number> {
+  const row = await one<{ duration_min: number }>(
     "SELECT duration_min FROM routes WHERE id = ?",
     routeId,
   );
@@ -1437,8 +1433,11 @@ export type UpdateScheduleInput = {
   status?: ScheduleStatus;
 };
 
-export function updateSchedule(id: string, input: UpdateScheduleInput): Schedule | undefined {
-  const existing = getScheduleDetail(id);
+export async function updateSchedule(
+  id: string,
+  input: UpdateScheduleInput,
+): Promise<Schedule | undefined> {
+  const existing = await getScheduleDetail(id);
   if (!existing) return undefined;
 
   // Prevent modification of cancelled schedules.
@@ -1455,12 +1454,8 @@ export function updateSchedule(id: string, input: UpdateScheduleInput): Schedule
   let newBusId = existing.busId;
 
   if (input.routeId !== undefined) {
-    const routeId = requiredString(
-      { routeId: input.routeId },
-      "routeId",
-      { min: 1, max: 100 },
-    );
-    const route = one<{ id: string; status: string }>(
+    const routeId = requiredString({ routeId: input.routeId }, "routeId", { min: 1, max: 100 });
+    const route = await one<{ id: string; status: string }>(
       "SELECT id, status FROM routes WHERE id = ?",
       routeId,
     );
@@ -1475,12 +1470,11 @@ export function updateSchedule(id: string, input: UpdateScheduleInput): Schedule
     newRouteId = routeId;
   }
   if (input.operatorId !== undefined) {
-    const operatorId = requiredString(
-      { operatorId: input.operatorId },
-      "operatorId",
-      { min: 1, max: 100 },
-    );
-    const operator = one<{ id: string; status: string }>(
+    const operatorId = requiredString({ operatorId: input.operatorId }, "operatorId", {
+      min: 1,
+      max: 100,
+    });
+    const operator = await one<{ id: string; status: string }>(
       "SELECT id, status FROM operators WHERE id = ?",
       operatorId,
     );
@@ -1495,35 +1489,26 @@ export function updateSchedule(id: string, input: UpdateScheduleInput): Schedule
     newOperatorId = operatorId;
   }
   if (input.departTime !== undefined) {
-    const departTime = requiredString(
-      { departTime: input.departTime },
-      "departTime",
-      {
-        min: 5,
-        max: 5,
-        pattern: /^([0-1]\d|2[0-3]):[0-5]\d$/,
-        patternMessage: '"departTime" must be in HH:MM format.',
-      },
-    );
+    const departTime = requiredString({ departTime: input.departTime }, "departTime", {
+      min: 5,
+      max: 5,
+      pattern: /^([0-1]\d|2[0-3]):[0-5]\d$/,
+      patternMessage: '"departTime" must be in HH:MM format.',
+    });
     updates.push("depart_time = ?");
     params.push(departTime);
     newDepartTime = departTime;
   }
   if (input.durationMin !== null && input.durationMin !== undefined) {
-    const durationMin = requiredNumber(
-      { durationMin: input.durationMin },
-      "durationMin",
-      { min: 1, integer: true },
-    );
+    const durationMin = requiredNumber({ durationMin: input.durationMin }, "durationMin", {
+      min: 1,
+      integer: true,
+    });
     updates.push("duration_min = ?");
     params.push(durationMin);
   }
   if (input.priceCents !== null && input.priceCents !== undefined) {
-    const priceCents = requiredNumber(
-      { priceCents: input.priceCents },
-      "priceCents",
-      { min: 0 },
-    );
+    const priceCents = requiredNumber({ priceCents: input.priceCents }, "priceCents", { min: 0 });
     updates.push("price_cents = ?");
     params.push(priceCents);
   }
@@ -1542,11 +1527,10 @@ export function updateSchedule(id: string, input: UpdateScheduleInput): Schedule
     params.push(busClass);
   }
   if (input.totalSeats !== null && input.totalSeats !== undefined) {
-    const totalSeats = requiredNumber(
-      { totalSeats: input.totalSeats },
-      "totalSeats",
-      { min: 1, integer: true },
-    );
+    const totalSeats = requiredNumber({ totalSeats: input.totalSeats }, "totalSeats", {
+      min: 1,
+      integer: true,
+    });
     updates.push("total_seats = ?");
     params.push(totalSeats);
   }
@@ -1556,7 +1540,7 @@ export function updateSchedule(id: string, input: UpdateScheduleInput): Schedule
   }
   if (input.busId !== null && input.busId !== undefined) {
     if (input.busId) {
-      const bus = one<{
+      const bus = await one<{
         id: string;
         status: string;
         operator_id: string;
@@ -1578,21 +1562,27 @@ export function updateSchedule(id: string, input: UpdateScheduleInput): Schedule
     newBusId = input.busId;
   }
   if (input.status !== undefined) {
-    const status = requiredEnum(
-      { status: input.status },
-      "status",
-      ["active", "inactive", "cancelled"],
-    );
+    const status = requiredEnum({ status: input.status }, "status", [
+      "active",
+      "inactive",
+      "cancelled",
+    ]);
     updates.push("status = ?");
     params.push(status);
   }
 
   // Conflict detection for route+operator+depart_time uniqueness.
   if (
-    (input.routeId !== undefined || input.operatorId !== undefined || input.departTime !== undefined) &&
-    !(input.routeId === undefined && input.operatorId === undefined && input.departTime === undefined)
+    (input.routeId !== undefined ||
+      input.operatorId !== undefined ||
+      input.departTime !== undefined) &&
+    !(
+      input.routeId === undefined &&
+      input.operatorId === undefined &&
+      input.departTime === undefined
+    )
   ) {
-    const duplicate = one<{ id: string }>(
+    const duplicate = await one<{ id: string }>(
       "SELECT id FROM schedules WHERE route_id = ? AND operator_id = ? AND depart_time = ? AND id <> ?",
       newRouteId,
       newOperatorId,
@@ -1612,7 +1602,7 @@ export function updateSchedule(id: string, input: UpdateScheduleInput): Schedule
   if ((input.busId !== null && input.busId !== undefined) || newBusId !== existing.busId) {
     const targetBusId = input.busId ?? existing.busId;
     if (targetBusId) {
-      const busConflict = one<{ id: string }>(
+      const busConflict = await one<{ id: string }>(
         "SELECT id FROM schedules WHERE bus_id = ? AND depart_time = ? AND status <> 'cancelled' AND id <> ?",
         targetBusId,
         newDepartTime,
@@ -1634,27 +1624,24 @@ export function updateSchedule(id: string, input: UpdateScheduleInput): Schedule
   params.push(new Date().toISOString());
   params.push(id);
 
-  run(
-    `UPDATE schedules SET ${updates.join(", ")} WHERE id = ?`,
-    ...params,
-  );
+  await run(`UPDATE schedules SET ${updates.join(", ")} WHERE id = ?`, ...params);
 
-  return getScheduleDetail(id);
+  return await getScheduleDetail(id);
 }
 
-export function setScheduleStatus(
+export async function setScheduleStatus(
   id: string,
   status: ScheduleStatus,
-): Schedule | undefined {
-  return updateSchedule(id, { status });
+): Promise<Schedule | undefined> {
+  return await updateSchedule(id, { status });
 }
 
-export function deleteSchedule(id: string): void {
-  const existing = getScheduleDetail(id);
+export async function deleteSchedule(id: string): Promise<void> {
+  const existing = await getScheduleDetail(id);
   if (!existing) throw notFound("Schedule not found.");
 
   // Prevent deletion if bookings reference this schedule.
-  const bookingsAssigned = one<{ count: string }>(
+  const bookingsAssigned = await one<{ count: string }>(
     "SELECT COUNT(*) AS count FROM booking_seats WHERE schedule_id = ?",
     id,
   );
@@ -1665,7 +1652,7 @@ export function deleteSchedule(id: string): void {
     );
   }
 
-  run("DELETE FROM schedules WHERE id = ?", id);
+  await run("DELETE FROM schedules WHERE id = ?", id);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1775,14 +1762,16 @@ function toTrainStation(row: TrainStationRow): TrainStation {
   };
 }
 
-export function listTrainStations(): TrainStation[] {
-  return all<TrainStationRow>(
-    "SELECT id, code, name, full_name, status, created_at, updated_at FROM train_stations ORDER BY name",
+export async function listTrainStations(): Promise<TrainStation[]> {
+  return (
+    await all<TrainStationRow>(
+      "SELECT id, code, name, full_name, status, created_at, updated_at FROM train_stations ORDER BY name",
+    )
   ).map(toTrainStation);
 }
 
-export function getTrainStation(id: string): TrainStation | undefined {
-  const row = one<TrainStationRow>(
+export async function getTrainStation(id: string): Promise<TrainStation | undefined> {
+  const row = await one<TrainStationRow>(
     "SELECT id, code, name, full_name, status, created_at, updated_at FROM train_stations WHERE id = ?",
     id,
   );
@@ -1797,32 +1786,42 @@ export type CreateTrainStationInput = {
   status?: string;
 };
 
-export function createTrainStation(input: CreateTrainStationInput): TrainStation {
+export async function createTrainStation(input: CreateTrainStationInput): Promise<TrainStation> {
   const code = requiredString({ code: input.code }, "code", { min: 2, max: 10 });
   const name = requiredString({ name: input.name }, "name", { min: 2, max: 100 });
   const fullName = requiredString({ fullName: input.fullName }, "fullName", { min: 2, max: 200 });
-  const status = requiredEnum({ status: input.status ?? "active" }, "status", ["active", "inactive"]);
+  const status = requiredEnum({ status: input.status ?? "active" }, "status", [
+    "active",
+    "inactive",
+  ]);
 
-  const existing = one<{ id: string }>("SELECT id FROM train_stations WHERE code = ?", code);
+  const existing = await one<{ id: string }>("SELECT id FROM train_stations WHERE code = ?", code);
   if (existing) {
-    throw conflict("station_code_taken", "A station with this code already exists.", { field: "code" });
+    throw conflict("station_code_taken", "A station with this code already exists.", {
+      field: "code",
+    });
   }
 
-  const existingName = one<{ id: string }>("SELECT id FROM train_stations WHERE name = ?", name);
+  const existingName = await one<{ id: string }>(
+    "SELECT id FROM train_stations WHERE name = ?",
+    name,
+  );
   if (existingName) {
-    throw conflict("station_name_taken", "A station with this name already exists.", { field: "name" });
+    throw conflict("station_name_taken", "A station with this name already exists.", {
+      field: "name",
+    });
   }
 
   const now = new Date().toISOString();
   const id = newId();
-  run(
+  await run(
     `INSERT INTO train_stations
        (id, code, name, full_name, status, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
     ...[id, code, name, fullName, status, now, now],
   );
 
-  return getTrainStation(id) as TrainStation;
+  return (await getTrainStation(id)) as TrainStation;
 }
 
 export type UpdateTrainStationInput = {
@@ -1831,8 +1830,11 @@ export type UpdateTrainStationInput = {
   status?: string;
 };
 
-export function updateTrainStation(id: string, input: UpdateTrainStationInput): TrainStation | undefined {
-  const existing = getTrainStation(id);
+export async function updateTrainStation(
+  id: string,
+  input: UpdateTrainStationInput,
+): Promise<TrainStation | undefined> {
+  const existing = await getTrainStation(id);
   if (!existing) return undefined;
 
   const updates: string[] = [];
@@ -1860,23 +1862,23 @@ export function updateTrainStation(id: string, input: UpdateTrainStationInput): 
   params.push(new Date().toISOString());
   params.push(id);
 
-  run(
-    `UPDATE train_stations SET ${updates.join(", ")} WHERE id = ?`,
-    ...params,
-  );
+  await run(`UPDATE train_stations SET ${updates.join(", ")} WHERE id = ?`, ...params);
 
-  return getTrainStation(id);
+  return await getTrainStation(id);
 }
 
-export function setTrainStationStatus(id: string, status: string): TrainStation | undefined {
-  return updateTrainStation(id, { status });
+export async function setTrainStationStatus(
+  id: string,
+  status: string,
+): Promise<TrainStation | undefined> {
+  return await updateTrainStation(id, { status });
 }
 
-export function deleteTrainStation(id: string): void {
-  const existing = getTrainStation(id);
+export async function deleteTrainStation(id: string): Promise<void> {
+  const existing = await getTrainStation(id);
   if (!existing) throw notFound("Station not found.");
 
-  const routesAssigned = one<{ count: string }>(
+  const routesAssigned = await one<{ count: string }>(
     "SELECT COUNT(*) AS count FROM train_routes WHERE origin_station_id = ? OR destination_station_id = ?",
     id,
     id,
@@ -1888,7 +1890,7 @@ export function deleteTrainStation(id: string): void {
     );
   }
 
-  run("DELETE FROM train_stations WHERE id = ?", id);
+  await run("DELETE FROM train_stations WHERE id = ?", id);
 }
 
 type TrainRouteRow = {
@@ -1929,8 +1931,8 @@ function toTrainRoute(row: TrainRouteRow): TrainRoute {
   };
 }
 
-export function listTrainRoutes(): TrainRoute[] {
-  const rows = all<TrainRouteRow>(
+export async function listTrainRoutes(): Promise<TrainRoute[]> {
+  const rows = await all<TrainRouteRow>(
     `SELECT tr.id, tr.origin_station_id, tr.destination_station_id, tr.distance_km,
             tr.duration_min, tr.base_price_cents, tr.currency, tr.status, tr.created_at, tr.updated_at,
             os.id AS origin_id, os.name AS origin_name, os.code AS origin_code,
@@ -1945,8 +1947,8 @@ export function listTrainRoutes(): TrainRoute[] {
   return rows.map(toTrainRoute);
 }
 
-export function getTrainRoute(id: string): TrainRoute | undefined {
-  const row = one<TrainRouteRow>(
+export async function getTrainRoute(id: string): Promise<TrainRoute | undefined> {
+  const row = await one<TrainRouteRow>(
     `SELECT tr.id, tr.origin_station_id, tr.destination_station_id, tr.distance_km,
             tr.duration_min, tr.base_price_cents, tr.currency, tr.status, tr.created_at, tr.updated_at,
             os.id AS origin_id, os.name AS origin_name, os.code AS origin_code,
@@ -1972,7 +1974,7 @@ export type CreateTrainRouteInput = {
   status?: string;
 };
 
-export function createTrainRoute(input: CreateTrainRouteInput): TrainRoute {
+export async function createTrainRoute(input: CreateTrainRouteInput): Promise<TrainRoute> {
   const originStationId = requiredString(
     { originStationId: input.originStationId },
     "originStationId",
@@ -1985,48 +1987,74 @@ export function createTrainRoute(input: CreateTrainRouteInput): TrainRoute {
   );
 
   if (originStationId === destinationStationId) {
-    throw badRequest("Origin and destination stations must be different.", { field: "destinationStationId" });
+    throw badRequest("Origin and destination stations must be different.", {
+      field: "destinationStationId",
+    });
   }
 
-  const originStation = one<{ id: string }>("SELECT id FROM train_stations WHERE id = ?", originStationId);
+  const originStation = await one<{ id: string }>(
+    "SELECT id FROM train_stations WHERE id = ?",
+    originStationId,
+  );
   if (!originStation) throw notFound("Origin station not found.");
 
-  const destinationStation = one<{ id: string }>("SELECT id FROM train_stations WHERE id = ?", destinationStationId);
+  const destinationStation = await one<{ id: string }>(
+    "SELECT id FROM train_stations WHERE id = ?",
+    destinationStationId,
+  );
   if (!destinationStation) throw notFound("Destination station not found.");
 
-  const existing = one<{ id: string }>(
+  const existing = await one<{ id: string }>(
     "SELECT id FROM train_routes WHERE origin_station_id = ? AND destination_station_id = ?",
     originStationId,
     destinationStationId,
   );
   if (existing) {
-    throw conflict("duplicate_route", "A route between these stations already exists.", { field: "destinationStationId" });
+    throw conflict("duplicate_route", "A route between these stations already exists.", {
+      field: "destinationStationId",
+    });
   }
 
-  const distanceKm = optionalNumber({ distanceKm: input.distanceKm ?? undefined }, "distanceKm", { min: 0 });
-  const durationMin = requiredNumber(
-    { durationMin: input.durationMin ?? 0 },
-    "durationMin",
-    { min: 1, integer: true },
-  );
+  const distanceKm = optionalNumber({ distanceKm: input.distanceKm ?? undefined }, "distanceKm", {
+    min: 0,
+  });
+  const durationMin = requiredNumber({ durationMin: input.durationMin ?? 0 }, "durationMin", {
+    min: 1,
+    integer: true,
+  });
   const basePriceCents = requiredNumber(
     { basePriceCents: input.basePriceCents ?? 0 },
     "basePriceCents",
     { min: 1 },
   );
-  const currency = optionalString({ currency: input.currency ?? undefined }, "currency", { max: 10 }) ?? "KES";
-  const status = requiredEnum({ status: input.status ?? "active" }, "status", ["active", "inactive"]);
+  const currency =
+    optionalString({ currency: input.currency ?? undefined }, "currency", { max: 10 }) ?? "KES";
+  const status = requiredEnum({ status: input.status ?? "active" }, "status", [
+    "active",
+    "inactive",
+  ]);
 
   const now = new Date().toISOString();
   const id = newId();
-  run(
+  await run(
     `INSERT INTO train_routes
        (id, origin_station_id, destination_station_id, distance_km, duration_min, base_price_cents, currency, status, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ...[id, originStationId, destinationStationId, distanceKm ?? null, durationMin, basePriceCents, currency, status, now, now],
+    ...[
+      id,
+      originStationId,
+      destinationStationId,
+      distanceKm ?? null,
+      durationMin,
+      basePriceCents,
+      currency,
+      status,
+      now,
+      now,
+    ],
   );
 
-  return getTrainRoute(id) as TrainRoute;
+  return (await getTrainRoute(id)) as TrainRoute;
 }
 
 export type UpdateTrainRouteInput = {
@@ -2039,8 +2067,11 @@ export type UpdateTrainRouteInput = {
   status?: string;
 };
 
-export function updateTrainRoute(id: string, input: UpdateTrainRouteInput): TrainRoute | undefined {
-  const existing = getTrainRoute(id);
+export async function updateTrainRoute(
+  id: string,
+  input: UpdateTrainRouteInput,
+): Promise<TrainRoute | undefined> {
+  const existing = await getTrainRoute(id);
   if (!existing) return undefined;
 
   const updates: string[] = [];
@@ -2050,16 +2081,30 @@ export function updateTrainRoute(id: string, input: UpdateTrainRouteInput): Trai
   let newDestinationId = existing.destinationId;
 
   if (input.originStationId !== undefined) {
-    const stationId = requiredString({ originStationId: input.originStationId }, "originStationId", { min: 1, max: 100 });
-    const station = one<{ id: string }>("SELECT id FROM train_stations WHERE id = ?", stationId);
+    const stationId = requiredString(
+      { originStationId: input.originStationId },
+      "originStationId",
+      { min: 1, max: 100 },
+    );
+    const station = await one<{ id: string }>(
+      "SELECT id FROM train_stations WHERE id = ?",
+      stationId,
+    );
     if (!station) throw notFound("Origin station not found.");
     updates.push("origin_station_id = ?");
     params.push(stationId);
     newOriginId = stationId;
   }
   if (input.destinationStationId !== undefined) {
-    const stationId = requiredString({ destinationStationId: input.destinationStationId }, "destinationStationId", { min: 1, max: 100 });
-    const station = one<{ id: string }>("SELECT id FROM train_stations WHERE id = ?", stationId);
+    const stationId = requiredString(
+      { destinationStationId: input.destinationStationId },
+      "destinationStationId",
+      { min: 1, max: 100 },
+    );
+    const station = await one<{ id: string }>(
+      "SELECT id FROM train_stations WHERE id = ?",
+      stationId,
+    );
     if (!station) throw notFound("Destination station not found.");
     updates.push("destination_station_id = ?");
     params.push(stationId);
@@ -2068,17 +2113,21 @@ export function updateTrainRoute(id: string, input: UpdateTrainRouteInput): Trai
 
   if (input.originStationId !== undefined || input.destinationStationId !== undefined) {
     if (newOriginId !== newDestinationId) {
-      const duplicate = one<{ id: string }>(
+      const duplicate = await one<{ id: string }>(
         "SELECT id FROM train_routes WHERE origin_station_id = ? AND destination_station_id = ? AND id <> ?",
         newOriginId,
         newDestinationId,
         id,
       );
       if (duplicate) {
-        throw conflict("duplicate_route", "A route between these stations already exists.", { field: "destinationStationId" });
+        throw conflict("duplicate_route", "A route between these stations already exists.", {
+          field: "destinationStationId",
+        });
       }
     } else {
-      throw badRequest("Origin and destination stations must be different.", { field: "destinationStationId" });
+      throw badRequest("Origin and destination stations must be different.", {
+        field: "destinationStationId",
+      });
     }
   }
   if (input.distanceKm !== undefined) {
@@ -2086,12 +2135,19 @@ export function updateTrainRoute(id: string, input: UpdateTrainRouteInput): Trai
     params.push(input.distanceKm);
   }
   if (input.durationMin !== undefined) {
-    const durationMin = requiredNumber({ durationMin: input.durationMin }, "durationMin", { min: 1, integer: true });
+    const durationMin = requiredNumber({ durationMin: input.durationMin }, "durationMin", {
+      min: 1,
+      integer: true,
+    });
     updates.push("duration_min = ?");
     params.push(durationMin);
   }
   if (input.basePriceCents !== undefined) {
-    const basePriceCents = requiredNumber({ basePriceCents: input.basePriceCents }, "basePriceCents", { min: 1 });
+    const basePriceCents = requiredNumber(
+      { basePriceCents: input.basePriceCents },
+      "basePriceCents",
+      { min: 1 },
+    );
     updates.push("base_price_cents = ?");
     params.push(basePriceCents);
   }
@@ -2112,34 +2168,31 @@ export function updateTrainRoute(id: string, input: UpdateTrainRouteInput): Trai
   params.push(new Date().toISOString());
   params.push(id);
 
-  run(
-    `UPDATE train_routes SET ${updates.join(", ")} WHERE id = ?`,
-    ...params,
-  );
+  await run(`UPDATE train_routes SET ${updates.join(", ")} WHERE id = ?`, ...params);
 
-  return getTrainRoute(id);
+  return await getTrainRoute(id);
 }
 
-export function setTrainRouteStatus(id: string, status: string): TrainRoute | undefined {
-  return updateTrainRoute(id, { status });
+export async function setTrainRouteStatus(
+  id: string,
+  status: string,
+): Promise<TrainRoute | undefined> {
+  return await updateTrainRoute(id, { status });
 }
 
-export function deleteTrainRoute(id: string): void {
-  const existing = getTrainRoute(id);
+export async function deleteTrainRoute(id: string): Promise<void> {
+  const existing = await getTrainRoute(id);
   if (!existing) throw notFound("Route not found.");
 
-  const schedulesAssigned = one<{ count: string }>(
+  const schedulesAssigned = await one<{ count: string }>(
     "SELECT COUNT(*) AS count FROM train_schedules WHERE train_route_id = ?",
     id,
   );
   if (Number(schedulesAssigned?.count ?? 0) > 0) {
-    throw conflict(
-      "route_in_use",
-      "Cannot delete a route that has schedules assigned.",
-    );
+    throw conflict("route_in_use", "Cannot delete a route that has schedules assigned.");
   }
 
-  run("DELETE FROM train_routes WHERE id = ?", id);
+  await run("DELETE FROM train_routes WHERE id = ?", id);
 }
 
 type TrainRow = {
@@ -2174,20 +2227,22 @@ function toTrain(row: TrainRow): Train {
   };
 }
 
-export function listTrains(): Train[] {
-  return all<TrainRow>(
-    `SELECT t.id, t.train_number, t.name, t.operator_id, t.train_type,
+export async function listTrains(): Promise<Train[]> {
+  return (
+    await all<TrainRow>(
+      `SELECT t.id, t.train_number, t.name, t.operator_id, t.train_type,
             t.seat_capacity, t.amenities, t.status, t.created_at, t.updated_at,
             o.name AS operator_name,
             (SELECT COUNT(*) FROM train_schedules ts WHERE ts.train_id = t.id) AS schedule_count
      FROM trains t
      JOIN operators o ON o.id = t.operator_id
      ORDER BY t.train_number`,
+    )
   ).map(toTrain);
 }
 
-export function getTrain(id: string): Train | undefined {
-  const row = one<TrainRow>(
+export async function getTrain(id: string): Promise<Train | undefined> {
+  const row = await one<TrainRow>(
     `SELECT t.id, t.train_number, t.name, t.operator_id, t.train_type,
             t.seat_capacity, t.amenities, t.status, t.created_at, t.updated_at,
             o.name AS operator_name,
@@ -2211,33 +2266,64 @@ export type CreateTrainInput = {
   status?: string;
 };
 
-export function createTrain(input: CreateTrainInput): Train {
-  const trainNumber = requiredString({ trainNumber: input.trainNumber }, "trainNumber", { min: 2, max: 50 });
+export async function createTrain(input: CreateTrainInput): Promise<Train> {
+  const trainNumber = requiredString({ trainNumber: input.trainNumber }, "trainNumber", {
+    min: 2,
+    max: 50,
+  });
   const name = requiredString({ name: input.name }, "name", { min: 2, max: 100 });
-  const operatorId = requiredString({ operatorId: input.operatorId }, "operatorId", { min: 1, max: 100 });
-  const trainType = optionalString({ trainType: input.trainType ?? undefined }, "trainType", { max: 50 }) ?? "standard";
-  const seatCapacity = requiredNumber({ seatCapacity: input.seatCapacity ?? 0 }, "seatCapacity", { min: 1, integer: true });
+  const operatorId = requiredString({ operatorId: input.operatorId }, "operatorId", {
+    min: 1,
+    max: 100,
+  });
+  const trainType =
+    optionalString({ trainType: input.trainType ?? undefined }, "trainType", { max: 50 }) ??
+    "standard";
+  const seatCapacity = requiredNumber({ seatCapacity: input.seatCapacity ?? 0 }, "seatCapacity", {
+    min: 1,
+    integer: true,
+  });
   const amenities = input.amenities ?? [];
-  const status = requiredEnum({ status: input.status ?? "active" }, "status", ["active", "inactive", "maintenance"]);
+  const status = requiredEnum({ status: input.status ?? "active" }, "status", [
+    "active",
+    "inactive",
+    "maintenance",
+  ]);
 
-  const operator = one<{ id: string }>("SELECT id FROM operators WHERE id = ?", operatorId);
+  const operator = await one<{ id: string }>("SELECT id FROM operators WHERE id = ?", operatorId);
   if (!operator) throw notFound("Operator not found.");
 
-  const existing = one<{ id: string }>("SELECT id FROM trains WHERE train_number = ?", trainNumber);
+  const existing = await one<{ id: string }>(
+    "SELECT id FROM trains WHERE train_number = ?",
+    trainNumber,
+  );
   if (existing) {
-    throw conflict("train_number_taken", "A train with this number already exists.", { field: "trainNumber" });
+    throw conflict("train_number_taken", "A train with this number already exists.", {
+      field: "trainNumber",
+    });
   }
 
   const now = new Date().toISOString();
   const id = newId();
-  run(
+  await run(
     `INSERT INTO trains
        (id, train_number, name, operator_id, train_type, seat_capacity, amenities, status, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ...[id, trainNumber, name, operatorId, trainType, seatCapacity, JSON.stringify(amenities), status, now, now],
+    ...[
+      id,
+      trainNumber,
+      name,
+      operatorId,
+      trainType,
+      seatCapacity,
+      JSON.stringify(amenities),
+      status,
+      now,
+      now,
+    ],
   );
 
-  return getTrain(id) as Train;
+  return (await getTrain(id)) as Train;
 }
 
 export type UpdateTrainInput = {
@@ -2249,8 +2335,8 @@ export type UpdateTrainInput = {
   status?: string;
 };
 
-export function updateTrain(id: string, input: UpdateTrainInput): Train | undefined {
-  const existing = getTrain(id);
+export async function updateTrain(id: string, input: UpdateTrainInput): Promise<Train | undefined> {
+  const existing = await getTrain(id);
   if (!existing) return undefined;
 
   const updates: string[] = [];
@@ -2262,8 +2348,11 @@ export function updateTrain(id: string, input: UpdateTrainInput): Train | undefi
     params.push(name);
   }
   if (input.operatorId !== undefined) {
-    const operatorId = requiredString({ operatorId: input.operatorId }, "operatorId", { min: 1, max: 100 });
-    const operator = one<{ id: string }>("SELECT id FROM operators WHERE id = ?", operatorId);
+    const operatorId = requiredString({ operatorId: input.operatorId }, "operatorId", {
+      min: 1,
+      max: 100,
+    });
+    const operator = await one<{ id: string }>("SELECT id FROM operators WHERE id = ?", operatorId);
     if (!operator) throw notFound("Operator not found.");
     updates.push("operator_id = ?");
     params.push(operatorId);
@@ -2274,7 +2363,10 @@ export function updateTrain(id: string, input: UpdateTrainInput): Train | undefi
     params.push(trainType);
   }
   if (input.seatCapacity !== null && input.seatCapacity !== undefined) {
-    const seatCapacity = requiredNumber({ seatCapacity: input.seatCapacity }, "seatCapacity", { min: 1, integer: true });
+    const seatCapacity = requiredNumber({ seatCapacity: input.seatCapacity }, "seatCapacity", {
+      min: 1,
+      integer: true,
+    });
     updates.push("seat_capacity = ?");
     params.push(seatCapacity);
   }
@@ -2283,7 +2375,11 @@ export function updateTrain(id: string, input: UpdateTrainInput): Train | undefi
     params.push(JSON.stringify(input.amenities));
   }
   if (input.status !== undefined) {
-    const status = requiredEnum({ status: input.status }, "status", ["active", "inactive", "maintenance"]);
+    const status = requiredEnum({ status: input.status }, "status", [
+      "active",
+      "inactive",
+      "maintenance",
+    ]);
     updates.push("status = ?");
     params.push(status);
   }
@@ -2294,23 +2390,20 @@ export function updateTrain(id: string, input: UpdateTrainInput): Train | undefi
   params.push(new Date().toISOString());
   params.push(id);
 
-  run(
-    `UPDATE trains SET ${updates.join(", ")} WHERE id = ?`,
-    ...params,
-  );
+  await run(`UPDATE trains SET ${updates.join(", ")} WHERE id = ?`, ...params);
 
-  return getTrain(id);
+  return await getTrain(id);
 }
 
-export function setTrainStatus(id: string, status: string): Train | undefined {
-  return updateTrain(id, { status });
+export async function setTrainStatus(id: string, status: string): Promise<Train | undefined> {
+  return await updateTrain(id, { status });
 }
 
-export function deleteTrain(id: string): void {
-  const existing = getTrain(id);
+export async function deleteTrain(id: string): Promise<void> {
+  const existing = await getTrain(id);
   if (!existing) throw notFound("Train not found.");
 
-  const schedulesAssigned = one<{ count: string }>(
+  const schedulesAssigned = await one<{ count: string }>(
     "SELECT COUNT(*) AS count FROM train_schedules WHERE train_id = ?",
     id,
   );
@@ -2318,7 +2411,7 @@ export function deleteTrain(id: string): void {
     throw conflict("train_in_use", "Cannot delete a train that has schedules assigned.");
   }
 
-  run("DELETE FROM trains WHERE id = ?", id);
+  await run("DELETE FROM trains WHERE id = ?", id);
 }
 
 type TrainScheduleRow = {
@@ -2374,15 +2467,13 @@ function toTrainSchedule(row: TrainScheduleRow): TrainSchedule {
   };
 }
 
-export function listTrainSchedules(filters: TrainFilters = {}): TrainSchedule[] {
+export async function listTrainSchedules(filters: TrainFilters = {}): Promise<TrainSchedule[]> {
   const conditions: string[] = [];
   const params: SqlValue[] = [];
 
   if (filters.query) {
     const like = `%${filters.query.toLowerCase()}%`;
-    conditions.push(
-      `LOWER(os.name) LIKE ? OR LOWER(ds.name) LIKE ? OR LOWER(o.name) LIKE ?`,
-    );
+    conditions.push(`LOWER(os.name) LIKE ? OR LOWER(ds.name) LIKE ? OR LOWER(o.name) LIKE ?`);
     params.push(like, like, like);
   }
   if (filters.routeId) {
@@ -2416,12 +2507,12 @@ export function listTrainSchedules(filters: TrainFilters = {}): TrainSchedule[] 
             : "ts.depart_time";
   const sortDir = filters.sortDir === "desc" ? "DESC" : "ASC";
 
-  const rows = all<TrainScheduleRow>(
+  const rows = await all<TrainScheduleRow>(
     `SELECT ts.id, ts.train_route_id, ts.operator_id, ts.depart_time,
             ts.arrival_time, ts.duration_min, ts.price_cents, ts.currency,
-            ts.bus_class, ts.total_seats, ts.amenities, ts.status, ts.created_at, ts.updated_at,
+            ts.train_class AS bus_class, ts.total_seats, ts.amenities, ts.status, ts.created_at, ts.updated_at,
             o.name AS operator_name,
-            tr.id AS train_id, tr.train_number, tr.name AS train_name,
+            t.id AS train_id, t.train_number, t.name AS train_name,
             os.id AS origin_id, os.name AS origin_name,
             ds.id AS destination_id, ds.name AS destination_name
      FROM train_schedules ts
@@ -2438,13 +2529,13 @@ export function listTrainSchedules(filters: TrainFilters = {}): TrainSchedule[] 
   return rows.map(toTrainSchedule);
 }
 
-export function getTrainSchedule(id: string): TrainSchedule | undefined {
-  const row = one<TrainScheduleRow>(
+export async function getTrainSchedule(id: string): Promise<TrainSchedule | undefined> {
+  const row = await one<TrainScheduleRow>(
     `SELECT ts.id, ts.train_route_id, ts.operator_id, ts.depart_time,
             ts.arrival_time, ts.duration_min, ts.price_cents, ts.currency,
-            ts.bus_class, ts.total_seats, ts.amenities, ts.status, ts.created_at, ts.updated_at,
+            ts.train_class AS bus_class, ts.total_seats, ts.amenities, ts.status, ts.created_at, ts.updated_at,
             o.name AS operator_name,
-            tr.id AS train_id, tr.train_number, tr.name AS train_name,
+            t.id AS train_id, t.train_number, t.name AS train_name,
             os.id AS origin_id, os.name AS origin_name,
             ds.id AS destination_id, ds.name AS destination_name
      FROM train_schedules ts
@@ -2475,9 +2566,12 @@ export type CreateTrainScheduleInput = {
   status?: TrainStatus;
 };
 
-export function createTrainSchedule(input: CreateTrainScheduleInput): TrainSchedule {
+export async function createTrainSchedule(input: CreateTrainScheduleInput): Promise<TrainSchedule> {
   const routeId = requiredString({ routeId: input.routeId }, "routeId", { min: 1, max: 100 });
-  const operatorId = requiredString({ operatorId: input.operatorId }, "operatorId", { min: 1, max: 100 });
+  const operatorId = requiredString({ operatorId: input.operatorId }, "operatorId", {
+    min: 1,
+    max: 100,
+  });
   const departTime = requiredString({ departTime: input.departTime }, "departTime", {
     min: 5,
     max: 5,
@@ -2491,21 +2585,29 @@ export function createTrainSchedule(input: CreateTrainScheduleInput): TrainSched
     patternMessage: '"arrivalTime" must be in HH:MM format.',
   });
 
-  const route = one<{ id: string; status: string }>("SELECT id, status FROM train_routes WHERE id = ?", routeId);
+  const route = await one<{ id: string; status: string }>(
+    "SELECT id, status FROM train_routes WHERE id = ?",
+    routeId,
+  );
   if (!route) throw notFound("Train route not found.");
   if (route.status !== "active") {
     throw badRequest("Cannot create a schedule on an inactive route.", { field: "routeId" });
   }
 
-  const operator = one<{ id: string; status: string }>("SELECT id, status FROM operators WHERE id = ?", operatorId);
+  const operator = await one<{ id: string; status: string }>(
+    "SELECT id, status FROM operators WHERE id = ?",
+    operatorId,
+  );
   if (!operator) throw notFound("Operator not found.");
   if (operator.status !== "active") {
-    throw badRequest("Cannot create a schedule with an inactive operator.", { field: "operatorId" });
+    throw badRequest("Cannot create a schedule with an inactive operator.", {
+      field: "operatorId",
+    });
   }
 
   let train: { id: string; status: string; operator_id: string; seat_capacity: number } | undefined;
   if (input.trainId) {
-    train = one<{ id: string; status: string; operator_id: string; seat_capacity: number }>(
+    train = await one<{ id: string; status: string; operator_id: string; seat_capacity: number }>(
       "SELECT id, status, operator_id, seat_capacity FROM trains WHERE id = ?",
       input.trainId,
     );
@@ -2514,13 +2616,17 @@ export function createTrainSchedule(input: CreateTrainScheduleInput): TrainSched
       throw badRequest("Cannot assign an inactive train to a schedule.", { field: "trainId" });
     }
     if (train.operator_id !== operatorId) {
-      throw badRequest("The selected train does not belong to the selected operator.", { field: "trainId" });
+      throw badRequest("The selected train does not belong to the selected operator.", {
+        field: "trainId",
+      });
     }
   }
 
   const durationMin = input.durationMin ?? 0;
   if (!Number.isInteger(durationMin) || durationMin < 1) {
-    throw badRequest('"durationMin" must be a whole number greater than 0.', { field: "durationMin" });
+    throw badRequest('"durationMin" must be a whole number greater than 0.', {
+      field: "durationMin",
+    });
   }
 
   const priceCents = input.priceCents ?? 0;
@@ -2528,48 +2634,81 @@ export function createTrainSchedule(input: CreateTrainScheduleInput): TrainSched
     throw badRequest('"priceCents" must be a non-negative whole number.', { field: "priceCents" });
   }
 
-  const currency = optionalString({ currency: input.currency ?? undefined }, "currency", { max: 10 }) ?? "KES";
-  const trainClass = optionalString({ trainClass: input.trainClass ?? undefined }, "trainClass", { max: 50 }) ?? "standard";
-  const totalSeats = input.totalSeats ?? (train?.seat_capacity ?? 0);
+  const currency =
+    optionalString({ currency: input.currency ?? undefined }, "currency", { max: 10 }) ?? "KES";
+  const trainClass =
+    optionalString({ trainClass: input.trainClass ?? undefined }, "trainClass", { max: 50 }) ??
+    "standard";
+  const totalSeats = input.totalSeats ?? train?.seat_capacity ?? 0;
   if (!Number.isInteger(totalSeats) || totalSeats < 1) {
-    throw badRequest('"totalSeats" must be a whole number greater than 0.', { field: "totalSeats" });
+    throw badRequest('"totalSeats" must be a whole number greater than 0.', {
+      field: "totalSeats",
+    });
   }
 
   const amenities = input.amenities ?? [];
-  const status = requiredEnum({ status: input.status ?? "active" }, "status", ["active", "inactive", "cancelled"]);
+  const status = requiredEnum({ status: input.status ?? "active" }, "status", [
+    "active",
+    "inactive",
+    "cancelled",
+  ]);
 
-  const existing = one<{ id: string }>(
+  const existing = await one<{ id: string }>(
     "SELECT id FROM train_schedules WHERE train_route_id = ? AND operator_id = ? AND depart_time = ?",
     routeId,
     operatorId,
     departTime,
   );
   if (existing) {
-    throw conflict("duplicate_schedule", "A schedule for this route and operator at this departure time already exists.", { field: "departTime" });
+    throw conflict(
+      "duplicate_schedule",
+      "A schedule for this route and operator at this departure time already exists.",
+      { field: "departTime" },
+    );
   }
 
   if (train) {
-    const trainConflict = one<{ id: string }>(
+    const trainConflict = await one<{ id: string }>(
       "SELECT id FROM train_schedules WHERE train_id = ? AND depart_time = ? AND status <> 'cancelled'",
       train.id,
       departTime,
     );
     if (trainConflict) {
-      throw conflict("train_overlap", "The selected train already has a schedule at this departure time.", { field: "trainId" });
+      throw conflict(
+        "train_overlap",
+        "The selected train already has a schedule at this departure time.",
+        { field: "trainId" },
+      );
     }
   }
 
   const now = new Date().toISOString();
   const id = newId();
-  run(
+  await run(
     `INSERT INTO train_schedules
        (id, train_route_id, operator_id, train_id, depart_time, arrival_time, duration_min, price_cents,
-        currency, bus_class, total_seats, amenities, status, created_at, updated_at)
+        currency, train_class, total_seats, amenities, status, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ...[id, routeId, operatorId, train?.id ?? null, departTime, arrivalTime, durationMin, priceCents, currency, trainClass, totalSeats, JSON.stringify(amenities), status, now, now],
+    ...[
+      id,
+      routeId,
+      operatorId,
+      train?.id ?? null,
+      departTime,
+      arrivalTime,
+      durationMin,
+      priceCents,
+      currency,
+      trainClass,
+      totalSeats,
+      JSON.stringify(amenities),
+      status,
+      now,
+      now,
+    ],
   );
 
-  return getTrainSchedule(id) as TrainSchedule;
+  return (await getTrainSchedule(id)) as TrainSchedule;
 }
 
 export type UpdateTrainScheduleInput = {
@@ -2587,8 +2726,11 @@ export type UpdateTrainScheduleInput = {
   status?: TrainStatus;
 };
 
-export function updateTrainSchedule(id: string, input: UpdateTrainScheduleInput): TrainSchedule | undefined {
-  const existing = getTrainSchedule(id);
+export async function updateTrainSchedule(
+  id: string,
+  input: UpdateTrainScheduleInput,
+): Promise<TrainSchedule | undefined> {
+  const existing = await getTrainSchedule(id);
   if (!existing) return undefined;
 
   if (existing.status === "cancelled") {
@@ -2605,7 +2747,10 @@ export function updateTrainSchedule(id: string, input: UpdateTrainScheduleInput)
 
   if (input.routeId !== undefined) {
     const routeId = requiredString({ routeId: input.routeId }, "routeId", { min: 1, max: 100 });
-    const route = one<{ id: string; status: string }>("SELECT id, status FROM train_routes WHERE id = ?", routeId);
+    const route = await one<{ id: string; status: string }>(
+      "SELECT id, status FROM train_routes WHERE id = ?",
+      routeId,
+    );
     if (!route) throw notFound("Train route not found.");
     if (route.status !== "active") {
       throw badRequest("Cannot assign an inactive route to a schedule.", { field: "routeId" });
@@ -2615,11 +2760,19 @@ export function updateTrainSchedule(id: string, input: UpdateTrainScheduleInput)
     newRouteId = routeId;
   }
   if (input.operatorId !== undefined) {
-    const operatorId = requiredString({ operatorId: input.operatorId }, "operatorId", { min: 1, max: 100 });
-    const operator = one<{ id: string; status: string }>("SELECT id, status FROM operators WHERE id = ?", operatorId);
+    const operatorId = requiredString({ operatorId: input.operatorId }, "operatorId", {
+      min: 1,
+      max: 100,
+    });
+    const operator = await one<{ id: string; status: string }>(
+      "SELECT id, status FROM operators WHERE id = ?",
+      operatorId,
+    );
     if (!operator) throw notFound("Operator not found.");
     if (operator.status !== "active") {
-      throw badRequest("Cannot assign an inactive operator to a schedule.", { field: "operatorId" });
+      throw badRequest("Cannot assign an inactive operator to a schedule.", {
+        field: "operatorId",
+      });
     }
     updates.push("operator_id = ?");
     params.push(operatorId);
@@ -2647,7 +2800,10 @@ export function updateTrainSchedule(id: string, input: UpdateTrainScheduleInput)
     params.push(arrivalTime);
   }
   if (input.durationMin !== null && input.durationMin !== undefined) {
-    const durationMin = requiredNumber({ durationMin: input.durationMin }, "durationMin", { min: 1, integer: true });
+    const durationMin = requiredNumber({ durationMin: input.durationMin }, "durationMin", {
+      min: 1,
+      integer: true,
+    });
     updates.push("duration_min = ?");
     params.push(durationMin);
   }
@@ -2663,11 +2819,14 @@ export function updateTrainSchedule(id: string, input: UpdateTrainScheduleInput)
   }
   if (input.trainClass !== null && input.trainClass !== undefined) {
     const trainClass = optionalString({ trainClass: input.trainClass }, "trainClass", { max: 50 });
-    updates.push("bus_class = ?");
+    updates.push("train_class = ?");
     params.push(trainClass);
   }
   if (input.totalSeats !== null && input.totalSeats !== undefined) {
-    const totalSeats = requiredNumber({ totalSeats: input.totalSeats }, "totalSeats", { min: 1, integer: true });
+    const totalSeats = requiredNumber({ totalSeats: input.totalSeats }, "totalSeats", {
+      min: 1,
+      integer: true,
+    });
     updates.push("total_seats = ?");
     params.push(totalSeats);
   }
@@ -2677,13 +2836,18 @@ export function updateTrainSchedule(id: string, input: UpdateTrainScheduleInput)
   }
   if (input.trainId !== null && input.trainId !== undefined) {
     if (input.trainId) {
-      const t = one<{ id: string; status: string; operator_id: string }>("SELECT id, status, operator_id FROM trains WHERE id = ?", input.trainId);
+      const t = await one<{ id: string; status: string; operator_id: string }>(
+        "SELECT id, status, operator_id FROM trains WHERE id = ?",
+        input.trainId,
+      );
       if (!t) throw notFound("Train not found.");
       if (t.status !== "active") {
         throw badRequest("Cannot assign an inactive train to a schedule.", { field: "trainId" });
       }
       if (t.operator_id !== newOperatorId) {
-        throw badRequest("The selected train does not belong to the selected operator.", { field: "trainId" });
+        throw badRequest("The selected train does not belong to the selected operator.", {
+          field: "trainId",
+        });
       }
     }
     updates.push("train_id = ?");
@@ -2691,14 +2855,26 @@ export function updateTrainSchedule(id: string, input: UpdateTrainScheduleInput)
     newTrainId = input.trainId;
   }
   if (input.status !== undefined) {
-    const status = requiredEnum({ status: input.status }, "status", ["active", "inactive", "cancelled"]);
+    const status = requiredEnum({ status: input.status }, "status", [
+      "active",
+      "inactive",
+      "cancelled",
+    ]);
     updates.push("status = ?");
     params.push(status);
   }
 
-  if ((input.routeId !== undefined || input.operatorId !== undefined || input.departTime !== undefined) &&
-      !(input.routeId === undefined && input.operatorId === undefined && input.departTime === undefined)) {
-    const duplicate = one<{ id: string }>(
+  if (
+    (input.routeId !== undefined ||
+      input.operatorId !== undefined ||
+      input.departTime !== undefined) &&
+    !(
+      input.routeId === undefined &&
+      input.operatorId === undefined &&
+      input.departTime === undefined
+    )
+  ) {
+    const duplicate = await one<{ id: string }>(
       "SELECT id FROM train_schedules WHERE train_route_id = ? AND operator_id = ? AND depart_time = ? AND id <> ?",
       newRouteId,
       newOperatorId,
@@ -2706,21 +2882,29 @@ export function updateTrainSchedule(id: string, input: UpdateTrainScheduleInput)
       id,
     );
     if (duplicate) {
-      throw conflict("duplicate_schedule", "A schedule for this route and operator at this departure time already exists.", { field: "departTime" });
+      throw conflict(
+        "duplicate_schedule",
+        "A schedule for this route and operator at this departure time already exists.",
+        { field: "departTime" },
+      );
     }
   }
 
   if ((input.trainId !== null && input.trainId !== undefined) || newTrainId !== existing.trainId) {
     const targetTrainId = input.trainId ?? existing.trainId;
     if (targetTrainId) {
-      const trainConflict = one<{ id: string }>(
+      const trainConflict = await one<{ id: string }>(
         "SELECT id FROM train_schedules WHERE train_id = ? AND depart_time = ? AND status <> 'cancelled' AND id <> ?",
         targetTrainId,
         newDepartTime,
         id,
       );
       if (trainConflict) {
-        throw conflict("train_overlap", "The selected train already has a schedule at this departure time.", { field: "trainId" });
+        throw conflict(
+          "train_overlap",
+          "The selected train already has a schedule at this departure time.",
+          { field: "trainId" },
+        );
       }
     }
   }
@@ -2731,23 +2915,23 @@ export function updateTrainSchedule(id: string, input: UpdateTrainScheduleInput)
   params.push(new Date().toISOString());
   params.push(id);
 
-  run(
-    `UPDATE train_schedules SET ${updates.join(", ")} WHERE id = ?`,
-    ...params,
-  );
+  await run(`UPDATE train_schedules SET ${updates.join(", ")} WHERE id = ?`, ...params);
 
-  return getTrainSchedule(id);
+  return await getTrainSchedule(id);
 }
 
-export function setTrainScheduleStatus(id: string, status: TrainStatus): TrainSchedule | undefined {
-  return updateTrainSchedule(id, { status });
+export async function setTrainScheduleStatus(
+  id: string,
+  status: TrainStatus,
+): Promise<TrainSchedule | undefined> {
+  return await updateTrainSchedule(id, { status });
 }
 
-export function deleteTrainSchedule(id: string): void {
-  const existing = getTrainSchedule(id);
+export async function deleteTrainSchedule(id: string): Promise<void> {
+  const existing = await getTrainSchedule(id);
   if (!existing) throw notFound("Schedule not found.");
 
-  const bookingsAssigned = one<{ count: string }>(
+  const bookingsAssigned = await one<{ count: string }>(
     "SELECT COUNT(*) AS count FROM booking_seats WHERE schedule_id = ?",
     id,
   );
@@ -2758,7 +2942,7 @@ export function deleteTrainSchedule(id: string): void {
     );
   }
 
-  run("DELETE FROM train_schedules WHERE id = ?", id);
+  await run("DELETE FROM train_schedules WHERE id = ?", id);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -2829,15 +3013,13 @@ function toBus(row: BusRow): Bus {
   };
 }
 
-export function listBuses(filters: BusFilters = {}): Bus[] {
+export async function listBuses(filters: BusFilters = {}): Promise<Bus[]> {
   const conditions: string[] = [];
   const params: (string | number)[] = [];
 
   if (filters.query) {
     const like = `%${filters.query.toLowerCase()}%`;
-    conditions.push(
-      `LOWER(b.registration_number) LIKE ? OR LOWER(b.name) LIKE ?`,
-    );
+    conditions.push(`LOWER(b.registration_number) LIKE ? OR LOWER(b.name) LIKE ?`);
     params.push(like, like);
   }
   if (filters.operatorId) {
@@ -2865,7 +3047,7 @@ export function listBuses(filters: BusFilters = {}): Bus[] {
           : "b.registration_number";
   const sortDir = filters.sortDir === "desc" ? "DESC" : "ASC";
 
-  const rows = all<BusRow>(
+  const rows = await all<BusRow>(
     `SELECT b.id, b.registration_number, b.name, b.operator_id,
             o.name AS operator_name, o.slug AS operator_slug,
             b.model, b.bus_type, b.seat_capacity, b.amenities, b.status,
@@ -2881,8 +3063,8 @@ export function listBuses(filters: BusFilters = {}): Bus[] {
   return rows.map(toBus);
 }
 
-export function getBus(id: string): Bus | undefined {
-  const row = one<BusRow>(
+export async function getBus(id: string): Promise<Bus | undefined> {
+  const row = await one<BusRow>(
     `SELECT b.id, b.registration_number, b.name, b.operator_id,
             o.name AS operator_name, o.slug AS operator_slug,
             b.model, b.bus_type, b.seat_capacity, b.amenities, b.status,
@@ -2908,59 +3090,64 @@ export type CreateBusInput = {
   status?: BusStatus;
 };
 
-export function createBus(input: CreateBusInput): Bus {
+export async function createBus(input: CreateBusInput): Promise<Bus> {
   const registrationNumber = requiredString(
     { registrationNumber: input.registrationNumber },
     "registrationNumber",
     { min: 2, max: 50 },
   );
   const name = requiredString({ name: input.name }, "name", { min: 2, max: 100 });
-  const operatorId = requiredString(
-    { operatorId: input.operatorId },
-    "operatorId",
-    { min: 1, max: 100 },
-  );
-  const model = optionalString({ model: input.model ?? undefined }, "model", {
+  const operatorId = requiredString({ operatorId: input.operatorId }, "operatorId", {
+    min: 1,
     max: 100,
-  }) ?? "";
-  const busType = requiredEnum(
-    { busType: input.busType ?? "standard" },
-    "busType",
-    ["standard", "luxury", "vip", "economy"],
-  );
-  const seatCapacity = requiredNumber(
-    { seatCapacity: input.seatCapacity ?? 0 },
-    "seatCapacity",
-    { min: 1, max: 100, integer: true },
-  );
+  });
+  const model =
+    optionalString({ model: input.model ?? undefined }, "model", {
+      max: 100,
+    }) ?? "";
+  const busType = requiredEnum({ busType: input.busType ?? "standard" }, "busType", [
+    "standard",
+    "luxury",
+    "vip",
+    "economy",
+  ]);
+  const seatCapacity = requiredNumber({ seatCapacity: input.seatCapacity ?? 0 }, "seatCapacity", {
+    min: 1,
+    max: 100,
+    integer: true,
+  });
   const amenities = input.amenities ?? [];
-  const status = requiredEnum(
-    { status: input.status ?? "active" },
-    "status",
-    ["active", "inactive", "maintenance"],
-  );
+  const status = requiredEnum({ status: input.status ?? "active" }, "status", [
+    "active",
+    "inactive",
+    "maintenance",
+  ]);
 
   // Ensure the operator exists.
-  const operator = one<{ id: string; name: string }>(
+  const operator = await one<{ id: string; name: string }>(
     "SELECT id, name FROM operators WHERE id = ?",
     operatorId,
   );
   if (!operator) throw notFound("Operator not found.");
 
   // Ensure the registration number is unique.
-  const existing = one<{ id: string }>(
+  const existing = await one<{ id: string }>(
     "SELECT id FROM buses WHERE registration_number = ?",
     registrationNumber,
   );
   if (existing) {
-    throw conflict("registration_number_taken", "A bus with this registration number already exists.", {
-      field: "registrationNumber",
-    });
+    throw conflict(
+      "registration_number_taken",
+      "A bus with this registration number already exists.",
+      {
+        field: "registrationNumber",
+      },
+    );
   }
 
   const now = new Date().toISOString();
   const id = newId();
-  run(
+  await run(
     `INSERT INTO buses
        (id, registration_number, name, operator_id, model, bus_type, seat_capacity, amenities, status, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -2979,7 +3166,7 @@ export function createBus(input: CreateBusInput): Bus {
     ],
   );
 
-  return getBus(id) as Bus;
+  return (await getBus(id)) as Bus;
 }
 
 export type UpdateBusInput = {
@@ -2992,8 +3179,8 @@ export type UpdateBusInput = {
   status?: BusStatus;
 };
 
-export function updateBus(id: string, input: UpdateBusInput): Bus | undefined {
-  const existing = getBus(id);
+export async function updateBus(id: string, input: UpdateBusInput): Promise<Bus | undefined> {
+  const existing = await getBus(id);
   if (!existing) return undefined;
 
   const updates: string[] = [];
@@ -3005,15 +3192,11 @@ export function updateBus(id: string, input: UpdateBusInput): Bus | undefined {
     params.push(name);
   }
   if (input.operatorId !== undefined) {
-    const operatorId = requiredString(
-      { operatorId: input.operatorId },
-      "operatorId",
-      { min: 1, max: 100 },
-    );
-    const operator = one<{ id: string }>(
-      "SELECT id FROM operators WHERE id = ?",
-      operatorId,
-    );
+    const operatorId = requiredString({ operatorId: input.operatorId }, "operatorId", {
+      min: 1,
+      max: 100,
+    });
+    const operator = await one<{ id: string }>("SELECT id FROM operators WHERE id = ?", operatorId);
     if (!operator) throw notFound("Operator not found.");
     updates.push("operator_id = ?");
     params.push(operatorId);
@@ -3023,20 +3206,21 @@ export function updateBus(id: string, input: UpdateBusInput): Bus | undefined {
     params.push(input.model);
   }
   if (input.busType !== undefined) {
-    const busType = requiredEnum(
-      { busType: input.busType },
-      "busType",
-      ["standard", "luxury", "vip", "economy"],
-    );
+    const busType = requiredEnum({ busType: input.busType }, "busType", [
+      "standard",
+      "luxury",
+      "vip",
+      "economy",
+    ]);
     updates.push("bus_type = ?");
     params.push(busType);
   }
   if (input.seatCapacity !== undefined) {
-    const seatCapacity = requiredNumber(
-      { seatCapacity: input.seatCapacity },
-      "seatCapacity",
-      { min: 1, max: 100, integer: true },
-    );
+    const seatCapacity = requiredNumber({ seatCapacity: input.seatCapacity }, "seatCapacity", {
+      min: 1,
+      max: 100,
+      integer: true,
+    });
     updates.push("seat_capacity = ?");
     params.push(seatCapacity);
   }
@@ -3045,11 +3229,11 @@ export function updateBus(id: string, input: UpdateBusInput): Bus | undefined {
     params.push(JSON.stringify(input.amenities));
   }
   if (input.status !== undefined) {
-    const status = requiredEnum(
-      { status: input.status },
-      "status",
-      ["active", "inactive", "maintenance"],
-    );
+    const status = requiredEnum({ status: input.status }, "status", [
+      "active",
+      "inactive",
+      "maintenance",
+    ]);
     updates.push("status = ?");
     params.push(status);
   }
@@ -3060,27 +3244,21 @@ export function updateBus(id: string, input: UpdateBusInput): Bus | undefined {
   params.push(new Date().toISOString());
   params.push(id);
 
-  run(
-    `UPDATE buses SET ${updates.join(", ")} WHERE id = ?`,
-    ...params,
-  );
+  await run(`UPDATE buses SET ${updates.join(", ")} WHERE id = ?`, ...params);
 
-  return getBus(id);
+  return await getBus(id);
 }
 
-export function setBusStatus(
-  id: string,
-  status: BusStatus,
-): Bus | undefined {
-  return updateBus(id, { status });
+export async function setBusStatus(id: string, status: BusStatus): Promise<Bus | undefined> {
+  return await updateBus(id, { status });
 }
 
-export function deleteBus(id: string): void {
-  const existing = getBus(id);
+export async function deleteBus(id: string): Promise<void> {
+  const existing = await getBus(id);
   if (!existing) throw notFound("Bus not found.");
 
   // Prevent deletion if schedules reference this bus.
-  const assigned = one<{ count: string }>(
+  const assigned = await one<{ count: string }>(
     "SELECT COUNT(*) AS count FROM schedules WHERE bus_id = ?",
     id,
   );
@@ -3091,5 +3269,5 @@ export function deleteBus(id: string): void {
     );
   }
 
-  run("DELETE FROM buses WHERE id = ?", id);
+  await run("DELETE FROM buses WHERE id = ?", id);
 }

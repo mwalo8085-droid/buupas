@@ -1,4 +1,4 @@
-﻿import type { NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import { api, badRequest, json, queryInt } from "@/server/http";
 import { searchTrips } from "@/server/services/bus";
 
@@ -16,7 +16,7 @@ export const GET = api(async (request: NextRequest) => {
   }
 
   return json(
-    searchTrips({
+    await searchTrips({
       from,
       to,
       date: params.get("date") ?? "",
@@ -24,4 +24,3 @@ export const GET = api(async (request: NextRequest) => {
     }),
   );
 });
-

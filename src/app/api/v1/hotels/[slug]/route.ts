@@ -8,7 +8,7 @@ export const GET = api<Context>(async (request: NextRequest, context) => {
   const { slug } = await context.params;
   const params = request.nextUrl.searchParams;
   return json({
-    hotel: getHotel(slug, {
+    hotel: await getHotel(slug, {
       checkIn: params.get("checkIn"),
       checkOut: params.get("checkOut"),
       rooms: queryInt(params, "rooms", 1),

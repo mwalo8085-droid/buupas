@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 export const GET = api<Context>(async (request, context) => {
   await requireAdmin(request);
   const { id } = await context.params;
-  const station = getTrainStation(id);
+  const station = await getTrainStation(id);
   if (!station) throw notFound("Station not found.");
   return json({ station });
 });
@@ -24,7 +24,7 @@ export const PUT = api<Context>(async (request, context) => {
   await requireAdmin(request);
   const { id } = await context.params;
   const body = await readJson(request);
-  const station = updateTrainStation(id, body as UpdateTrainStationInput);
+  const station = await updateTrainStation(id, body as UpdateTrainStationInput);
   if (!station) throw notFound("Station not found.");
   return json({ station });
 });
@@ -33,7 +33,7 @@ export const PATCH = api<Context>(async (request, context) => {
   await requireAdmin(request);
   const { id } = await context.params;
   const body = await readJson(request);
-  const station = updateTrainStation(id, body as UpdateTrainStationInput);
+  const station = await updateTrainStation(id, body as UpdateTrainStationInput);
   if (!station) throw notFound("Station not found.");
   return json({ station });
 });
@@ -41,6 +41,6 @@ export const PATCH = api<Context>(async (request, context) => {
 export const DELETE = api<Context>(async (request, context) => {
   await requireAdmin(request);
   const { id } = await context.params;
-  deleteTrainStation(id);
+  await deleteTrainStation(id);
   return json({ ok: true });
 });

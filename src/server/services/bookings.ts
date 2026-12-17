@@ -1,5 +1,15 @@
 import { randomBytes } from "node:crypto";
-import { all, isoFromNow, newId, nowIso, one, run, transaction, type SqlValue } from "../db";
+import {
+  all,
+  isoFromNow,
+  isUniqueViolation,
+  newId,
+  nowIso,
+  one,
+  run,
+  transaction,
+  type SqlValue,
+} from "../db";
 import { badRequest, conflict, notFound } from "../http";
 import { tripInstants } from "../time";
 import {
@@ -45,10 +55,13 @@ type SeatRequest = {
   passengerPhone: string | null;
 };
 
-function generateReference(): string {
+async function generateReference(): Promise<string> {
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const reference = `BP-${randomBytes(5).toString("hex").toUpperCase()}`;
-    const existing = one<{ id: string }>("SELECT id FROM bookings WHERE reference = ?", reference);
+    const existing = await one<{ id: string }>(
+      "SELECT id FROM bookings WHERE reference = ?",
+      reference,
+    );
     if (!existing) return reference;
   }
   throw new Error("Unable to allocate a unique booking reference");
@@ -75,7 +88,9 @@ function parseSeatRequests(body: Record<string, unknown>, totalSeats: number): S
     return {
       seatNumber: requiredNumber(item, "seatNumber", { min: 1, max: totalSeats }),
       passengerName: requiredString(item, "passengerName", { min: 2, max: 100 }),
-      passengerPhone: passengerPhone ? normalizePhone(passengerPhone, `${field}.passengerPhone`) : null,
+      passengerPhone: passengerPhone
+        ? normalizePhone(passengerPhone, `${field}.passengerPhone`)
+        : null,
     };
   });
 
@@ -86,31 +101,37 @@ function parseSeatRequests(body: Record<string, unknown>, totalSeats: number): S
   return seats;
 }
 
-export function getBookingRow(reference: string): BookingRow | undefined {
-  return one<BookingRow>("SELECT * FROM bookings WHERE reference = ?", reference.toUpperCase());
+export async function getBookingRow(reference: string): Promise<BookingRow | undefined> {
+  return await one<BookingRow>(
+    "SELECT * FROM bookings WHERE reference = ?",
+    reference.toUpperCase(),
+  );
 }
 
 /** Ensures the booking belongs to the signed-in user without leaking existence. */
-function ownedBooking(reference: string, userId: string): BookingRow {
-  const booking = getBookingRow(reference);
+async function ownedBooking(reference: string, userId: string): Promise<BookingRow> {
+  const booking = await getBookingRow(reference);
   if (!booking || booking.user_id !== userId) throw notFound("Booking not found.");
   return booking;
 }
 
-export function createBusBooking(userId: string | null, body: Record<string, unknown>) {
+export async function createBusBooking(userId: string | null, body: Record<string, unknown>) {
   const scheduleId = requiredString(body, "scheduleId", { max: 100 });
-  const travelDate = requireTravelDate(requiredString(body, "travelDate", { max: 10 }), "travelDate");
+  const travelDate = requireTravelDate(
+    requiredString(body, "travelDate", { max: 10 }),
+    "travelDate",
+  );
   const contact = parseContact(body);
   const notes = optionalString(body, "notes", { max: 500 });
 
-  const schedule = getSchedule(scheduleId);
+  const schedule = await getSchedule(scheduleId);
   if (!schedule) throw notFound("That bus trip does not exist.");
 
   const seats = parseSeatRequests(body, schedule.total_seats);
-  expireStaleBookings();
+  await expireStaleBookings();
 
   const placeholders = seats.map(() => "?").join(", ");
-  const taken = all<{ seat_number: number }>(
+  const taken = await all<{ seat_number: number }>(
     `SELECT seat_number FROM booking_seats
      WHERE schedule_id = ? AND travel_date = ? AND seat_number IN (${placeholders})`,
     schedule.id,
@@ -124,14 +145,14 @@ export function createBusBooking(userId: string | null, body: Record<string, unk
   }
 
   const bookingId = newId();
-  const reference = generateReference();
+  const reference = await generateReference();
   const now = nowIso();
   const expiresAt = isoFromNow(BUS_HOLD_MS);
   const totalCents = schedule.price_cents * seats.length;
 
   try {
-    transaction(() => {
-      run(
+    await transaction(async () => {
+      await run(
         `INSERT INTO bookings
            (id, reference, user_id, product_type, status, currency, total_cents, contact_name, contact_phone,
             contact_email, notes, expires_at, confirmed_at, cancelled_at, created_at, updated_at)
@@ -151,7 +172,7 @@ export function createBusBooking(userId: string | null, body: Record<string, unk
       );
 
       for (const seat of seats) {
-        run(
+        await run(
           `INSERT INTO booking_seats
              (id, booking_id, schedule_id, travel_date, seat_number, passenger_name, passenger_phone, price_cents)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -167,16 +188,19 @@ export function createBusBooking(userId: string | null, body: Record<string, unk
       }
     });
   } catch (error) {
-    if (error instanceof Error && error.message.includes("booking_seats")) {
-      throw conflict("seat_unavailable", "Some of the selected seats were just booked. Choose different seats.");
+    if (isUniqueViolation(error, "booking_seats")) {
+      throw conflict(
+        "seat_unavailable",
+        "Some of the selected seats were just booked. Choose different seats.",
+      );
     }
     throw error;
   }
 
-  return getBooking(reference, userId);
+  return await getBooking(reference, userId);
 }
 
-export function createHotelBooking(userId: string | null, body: Record<string, unknown>) {
+export async function createHotelBooking(userId: string | null, body: Record<string, unknown>) {
   const roomTypeId = requiredString(body, "roomTypeId", { max: 100 });
   const stay = validateStay(
     requiredString(body, "checkIn", { max: 10 }),
@@ -190,18 +214,22 @@ export function createHotelBooking(userId: string | null, body: Record<string, u
   const contact = parseContact(body);
   const notes = optionalString(body, "notes", { max: 500 });
 
-  const roomType = getRoomType(roomTypeId);
+  const roomType = await getRoomType(roomTypeId);
   if (!roomType) throw notFound("That room type does not exist.");
 
   if (roomType.max_adults * rooms < adults) {
-    throw badRequest(`This room sleeps up to ${roomType.max_adults} adult(s) per room.`, { field: "adults" });
+    throw badRequest(`This room sleeps up to ${roomType.max_adults} adult(s) per room.`, {
+      field: "adults",
+    });
   }
   if (roomType.max_children * rooms < children) {
-    throw badRequest(`This room allows up to ${roomType.max_children} child(ren) per room.`, { field: "children" });
+    throw badRequest(`This room allows up to ${roomType.max_children} child(ren) per room.`, {
+      field: "children",
+    });
   }
 
-  expireStaleBookings();
-  const available = countAvailableRooms(roomTypeId, stay);
+  await expireStaleBookings();
+  const available = await countAvailableRooms(roomTypeId, stay);
   if (available < rooms) {
     throw conflict("room_unavailable", "Not enough rooms are available for those dates.", {
       roomsAvailable: available,
@@ -209,13 +237,23 @@ export function createHotelBooking(userId: string | null, body: Record<string, u
   }
 
   const bookingId = newId();
-  const reference = generateReference();
+  const reference = await generateReference();
   const now = nowIso();
   const totalCents = roomType.price_per_night_cents * stay.nights * rooms;
 
   try {
-    transaction(() => {
-      run(
+    await transaction(async () => {
+      // Serialise concurrent bookings of the same room type (row lock) and re-check
+      // availability inside the transaction so inventory can never be oversold.
+      await one("SELECT id FROM room_types WHERE id = ? FOR UPDATE", roomTypeId);
+      const availableNow = await countAvailableRooms(roomTypeId, stay);
+      if (availableNow < rooms) {
+        throw conflict("room_unavailable", "Not enough rooms are available for those dates.", {
+          roomsAvailable: availableNow,
+        });
+      }
+
+      await run(
         `INSERT INTO bookings
            (id, reference, user_id, product_type, status, currency, total_cents, contact_name, contact_phone,
             contact_email, notes, expires_at, confirmed_at, cancelled_at, created_at, updated_at)
@@ -234,7 +272,7 @@ export function createHotelBooking(userId: string | null, body: Record<string, u
         now,
       );
 
-      run(
+      await run(
         `INSERT INTO booking_rooms
            (id, booking_id, room_type_id, check_in, check_out, rooms, adults, children,
             nightly_rate_cents, nights, subtotal_cents)
@@ -253,91 +291,91 @@ export function createHotelBooking(userId: string | null, body: Record<string, u
       );
     });
   } catch (error) {
-    if (error instanceof Error && error.message.includes("UNIQUE")) {
+    if (isUniqueViolation(error)) {
       throw conflict("room_unavailable", "Those rooms were just taken. Try different dates.");
     }
     throw error;
   }
 
-  return getBooking(reference, userId);
+  return await getBooking(reference, userId);
 }
 
-export function listBookings(userId: string, status?: string) {
+export async function listBookings(userId: string, status?: string) {
   if (status && !["pending", "confirmed", "cancelled", "expired"].includes(status)) {
     throw badRequest('"status" must be one of: pending, confirmed, cancelled, expired.');
   }
 
-  expireStaleBookings();
+  await expireStaleBookings();
   const rows = status
-    ? all<BookingRow>(
+    ? await all<BookingRow>(
         "SELECT * FROM bookings WHERE user_id = ? AND status = ? ORDER BY created_at DESC LIMIT 100",
         userId,
         status,
       )
-    : all<BookingRow>(
+    : await all<BookingRow>(
         "SELECT * FROM bookings WHERE user_id = ? ORDER BY created_at DESC LIMIT 100",
         userId,
       );
 
-  return rows.map((row) => buildBookingDetail(row));
+  return await Promise.all(rows.map(async (row) => await buildBookingDetail(row)));
 }
 
-export function listAllBookings(status?: string) {
+export async function listAllBookings(status?: string) {
   const rows = status
-    ? all<BookingRow>(
+    ? await all<BookingRow>(
         "SELECT * FROM bookings WHERE status = ? ORDER BY created_at DESC LIMIT 100",
         status,
       )
-    : all<BookingRow>("SELECT * FROM bookings ORDER BY created_at DESC LIMIT 100");
+    : await all<BookingRow>("SELECT * FROM bookings ORDER BY created_at DESC LIMIT 100");
 
-  return rows.map((row) => buildBookingDetail(row));
+  return await Promise.all(rows.map(async (row) => await buildBookingDetail(row)));
 }
 
-export function getBooking(reference: string, userId?: string | null) {
+export async function getBooking(reference: string, userId?: string | null) {
   let booking: BookingRow;
   if (userId) {
-    booking = ownedBooking(reference, userId);
+    booking = await ownedBooking(reference, userId);
   } else {
-    const row = getBookingRow(reference);
+    const row = await getBookingRow(reference);
     if (!row) throw notFound("Booking not found.");
     booking = row;
   }
-  return buildBookingDetail(booking);
+  return await buildBookingDetail(booking);
 }
 
-export function cancelBooking(reference: string, userId?: string | null) {
+export async function cancelBooking(reference: string, userId?: string | null) {
   let booking: BookingRow;
   if (userId) {
-    booking = ownedBooking(reference, userId);
+    booking = await ownedBooking(reference, userId);
   } else {
-    const row = getBookingRow(reference);
+    const row = await getBookingRow(reference);
     if (!row) throw notFound("Booking not found.");
     booking = row;
   }
 
   if (booking.status === "cancelled") {
-    return buildBookingDetail(booking);
+    return await buildBookingDetail(booking);
   }
   if (booking.status === "expired") {
     throw conflict("booking_expired", "This booking has expired and cannot be cancelled.");
   }
 
   const now = nowIso();
-  transaction(() => {
-    run(
+  await transaction(async () => {
+    await run(
       "UPDATE bookings SET status = 'cancelled', cancelled_at = ?, updated_at = ? WHERE id = ?",
       now,
       now,
       booking.id,
     );
     // Free bus seats; hotel inventory is derived from booking status.
-    run("DELETE FROM booking_seats WHERE booking_id = ?", booking.id);
-    run(
+    await run("DELETE FROM booking_seats WHERE booking_id = ?", booking.id);
+    await run(
       "UPDATE payments SET status = 'refunded', completed_at = ? WHERE booking_id = ? AND status = 'succeeded'",
       now,
       booking.id,
     );
-    run(
+    await run(
       "UPDATE payments SET status = 'failed', failure_reason = ?, completed_at = ? WHERE booking_id = ? AND status = 'pending'",
       "Booking was cancelled before payment completed.",
       now,
@@ -345,10 +383,10 @@ export function cancelBooking(reference: string, userId?: string | null) {
     );
   });
 
-  return getBooking(reference, userId);
+  return await getBooking(reference, userId);
 }
 
-function buildBookingDetail(booking: BookingRow): BookingDetail {
+async function buildBookingDetail(booking: BookingRow): Promise<BookingDetail> {
   const detail: BookingDetail = {
     id: booking.id,
     reference: booking.reference,
@@ -371,7 +409,7 @@ function buildBookingDetail(booking: BookingRow): BookingDetail {
   };
 
   if (booking.product_type === "bus") {
-    const seats = all<{
+    const seats = await all<{
       seat_number: number;
       passenger_name: string;
       passenger_phone: string | null;
@@ -402,8 +440,10 @@ function buildBookingDetail(booking: BookingRow): BookingDetail {
     detail.bus = first
       ? {
           travelDate: first.travel_date,
-          departureAt: tripInstants(first.travel_date, first.depart_time, first.duration_min).departureAt,
-          arrivalAt: tripInstants(first.travel_date, first.depart_time, first.duration_min).arrivalAt,
+          departureAt: tripInstants(first.travel_date, first.depart_time, first.duration_min)
+            .departureAt,
+          arrivalAt: tripInstants(first.travel_date, first.depart_time, first.duration_min)
+            .arrivalAt,
           operatorName: first.operator_name,
           route: { from: first.origin_name, to: first.destination_name },
           busClass: first.bus_class,
@@ -418,7 +458,7 @@ function buildBookingDetail(booking: BookingRow): BookingDetail {
   }
 
   if (booking.product_type === "hotel") {
-    const room = one<{
+    const room = await one<{
       room_type_id: string;
       room_name: string;
       check_in: string;
@@ -469,22 +509,24 @@ function buildBookingDetail(booking: BookingRow): BookingDetail {
       : null;
   }
 
-  detail.payments = all<{
-    id: string;
-    provider: string;
-    status: string;
-    amount_cents: number;
-    currency: string;
-    phone: string | null;
-    provider_ref: string | null;
-    failure_reason: string | null;
-    created_at: string;
-    completed_at: string | null;
-  }>(
-    `SELECT id, provider, status, amount_cents, currency, phone, provider_ref, failure_reason,
+  detail.payments = (
+    await all<{
+      id: string;
+      provider: string;
+      status: string;
+      amount_cents: number;
+      currency: string;
+      phone: string | null;
+      provider_ref: string | null;
+      failure_reason: string | null;
+      created_at: string;
+      completed_at: string | null;
+    }>(
+      `SELECT id, provider, status, amount_cents, currency, phone, provider_ref, failure_reason,
             created_at, completed_at
      FROM payments WHERE booking_id = ? ORDER BY created_at DESC`,
-    booking.id,
+      booking.id,
+    )
   ).map((payment) => ({
     id: payment.id,
     provider: payment.provider,
@@ -596,7 +638,7 @@ function toAdminBooking(row: AdminBookingRow): {
   };
 }
 
-export function listAdminBookings(filters: AdminBookingFilters = {}): {
+export async function listAdminBookings(filters: AdminBookingFilters = {}): Promise<{
   bookings: {
     id: string;
     reference: string;
@@ -625,7 +667,7 @@ export function listAdminBookings(filters: AdminBookingFilters = {}): {
   total: number;
   page: number;
   pageSize: number;
-} {
+}> {
   const conditions: string[] = [];
   const params: SqlValue[] = [];
 
@@ -675,7 +717,7 @@ export function listAdminBookings(filters: AdminBookingFilters = {}): {
   const pageSize = Math.max(1, Math.min(100, filters.pageSize ?? 25));
   const offset = (page - 1) * pageSize;
 
-  const countRow = one<{ count: string }>(
+  const countRow = await one<{ count: string }>(
     `SELECT COUNT(DISTINCT b.id) AS count FROM bookings b
      LEFT JOIN booking_seats bs ON bs.booking_id = b.id
      LEFT JOIN payments bp ON bp.booking_id = b.id AND bp.created_at = (
@@ -686,17 +728,17 @@ export function listAdminBookings(filters: AdminBookingFilters = {}): {
   );
   const total = Number(countRow?.count ?? 0);
 
-  const rows = all<AdminBookingRow>(
+  const rows = await all<AdminBookingRow>(
     `SELECT b.id, b.reference, b.user_id, b.product_type, b.status, b.currency,
             b.total_cents, b.contact_name, b.contact_phone, b.contact_email, b.notes,
             b.expires_at, b.confirmed_at, b.cancelled_at, b.created_at, b.updated_at,
-            bp.status AS payment_status,
-            bp.created_at AS latest_payment_created_at,
-            bs.travel_date,
-            sch.route_id,
-            rt.origin_city_id || ' → ' || rt.destination_city_id AS route_name,
-            sch.operator_id,
-            o.name AS operator_name
+            MIN(bp.status) AS payment_status,
+            MIN(bp.created_at) AS latest_payment_created_at,
+            MIN(bs.travel_date) AS travel_date,
+            MIN(sch.route_id) AS route_id,
+            MIN(rt.origin_city_id || ' → ' || rt.destination_city_id) AS route_name,
+            MIN(sch.operator_id) AS operator_id,
+            MIN(o.name) AS operator_name
      FROM bookings b
      LEFT JOIN booking_seats bs ON bs.booking_id = b.id
      LEFT JOIN schedules sch ON sch.id = bs.schedule_id
@@ -722,32 +764,35 @@ export function listAdminBookings(filters: AdminBookingFilters = {}): {
   };
 }
 
-export function getAdminBooking(reference: string): {
-  id: string;
-  reference: string;
-  userId: string;
-  productType: string;
-  status: string;
-  currency: string;
-  totalCents: number;
-  contactName: string;
-  contactPhone: string;
-  contactEmail: string | null;
-  notes: string | null;
-  expiresAt: string | null;
-  confirmedAt: string | null;
-  cancelledAt: string | null;
-  createdAt: string;
-  updatedAt: string;
-  paymentStatus: string | null;
-  latestPaymentCreatedAt: string | null;
-  travelDate: string | null;
-  routeId: string | null;
-  routeName: string | null;
-  operatorId: string | null;
-  operatorName: string | null;
-} | undefined {
-  const row = one<AdminBookingRow>(
+export async function getAdminBooking(reference: string): Promise<
+  | {
+      id: string;
+      reference: string;
+      userId: string;
+      productType: string;
+      status: string;
+      currency: string;
+      totalCents: number;
+      contactName: string;
+      contactPhone: string;
+      contactEmail: string | null;
+      notes: string | null;
+      expiresAt: string | null;
+      confirmedAt: string | null;
+      cancelledAt: string | null;
+      createdAt: string;
+      updatedAt: string;
+      paymentStatus: string | null;
+      latestPaymentCreatedAt: string | null;
+      travelDate: string | null;
+      routeId: string | null;
+      routeName: string | null;
+      operatorId: string | null;
+      operatorName: string | null;
+    }
+  | undefined
+> {
+  const row = await one<AdminBookingRow>(
     `SELECT b.id, b.reference, b.user_id, b.product_type, b.status, b.currency,
             b.total_cents, b.contact_name, b.contact_phone, b.contact_email, b.notes,
             b.expires_at, b.confirmed_at, b.cancelled_at, b.created_at, b.updated_at,
@@ -772,7 +817,7 @@ export function getAdminBooking(reference: string): {
   return toAdminBooking(row);
 }
 
-export function cancelAdminBooking(reference: string): {
+export async function cancelAdminBooking(reference: string): Promise<{
   id: string;
   reference: string;
   userId: string;
@@ -790,31 +835,31 @@ export function cancelAdminBooking(reference: string): {
   createdAt: string;
   updatedAt: string;
   paymentStatus: string | null;
-} {
-  const booking = ownedBookingForAdmin(reference);
+}> {
+  const booking = await ownedBookingForAdmin(reference);
 
   if (booking.status === "cancelled") {
-    return toAdminBookingSummary(booking);
+    return await toAdminBookingSummary(booking);
   }
   if (booking.status === "expired") {
     throw conflict("booking_expired", "This booking has expired and cannot be cancelled.");
   }
 
   const now = nowIso();
-  transaction(() => {
-    run(
+  await transaction(async () => {
+    await run(
       "UPDATE bookings SET status = 'cancelled', cancelled_at = ?, updated_at = ? WHERE id = ?",
       now,
       now,
       booking.id,
     );
-    run("DELETE FROM booking_seats WHERE booking_id = ?", booking.id);
-    run(
+    await run("DELETE FROM booking_seats WHERE booking_id = ?", booking.id);
+    await run(
       "UPDATE payments SET status = 'refunded', completed_at = ? WHERE booking_id = ? AND status = 'succeeded'",
       now,
       booking.id,
     );
-    run(
+    await run(
       "UPDATE payments SET status = 'failed', failure_reason = ?, completed_at = ? WHERE booking_id = ? AND status = 'pending'",
       "Booking was cancelled by administrator.",
       now,
@@ -822,11 +867,11 @@ export function cancelAdminBooking(reference: string): {
     );
   });
 
-  const updated = ownedBookingForAdmin(reference);
-  return toAdminBookingSummary(updated);
+  const updated = await ownedBookingForAdmin(reference);
+  return await toAdminBookingSummary(updated);
 }
 
-export function confirmAdminBooking(reference: string): {
+export async function confirmAdminBooking(reference: string): Promise<{
   id: string;
   reference: string;
   userId: string;
@@ -844,44 +889,45 @@ export function confirmAdminBooking(reference: string): {
   createdAt: string;
   updatedAt: string;
   paymentStatus: string | null;
-} {
-  const booking = ownedBookingForAdmin(reference);
+}> {
+  const booking = await ownedBookingForAdmin(reference);
 
   if (booking.status === "confirmed") {
-    return toAdminBookingSummary(booking);
+    return await toAdminBookingSummary(booking);
   }
   if (booking.status === "cancelled" || booking.status === "expired") {
-    throw conflict("booking_not_payable", `This booking is ${booking.status} and cannot be confirmed.`);
+    throw conflict(
+      "booking_not_payable",
+      `This booking is ${booking.status} and cannot be confirmed.`,
+    );
   }
 
   const now = nowIso();
-  transaction(() => {
-    run(
+  await transaction(async () => {
+    await run(
       "UPDATE bookings SET status = 'confirmed', confirmed_at = ?, expires_at = NULL, updated_at = ? WHERE id = ?",
       now,
       now,
       booking.id,
     );
-    run(
+    await run(
       "UPDATE payments SET status = 'succeeded', provider_ref = COALESCE(provider_ref, 'whatsapp'), completed_at = ? WHERE booking_id = ? AND status = 'pending'",
       now,
       booking.id,
     );
   });
 
-  const updated = ownedBookingForAdmin(reference);
-  return toAdminBookingSummary(updated);
+  const updated = await ownedBookingForAdmin(reference);
+  return await toAdminBookingSummary(updated);
 }
 
-function ownedBookingForAdmin(reference: string): BookingRow {
-  const booking = getBookingRow(reference);
+async function ownedBookingForAdmin(reference: string): Promise<BookingRow> {
+  const booking = await getBookingRow(reference);
   if (!booking) throw notFound("Booking not found.");
   return booking;
 }
 
-function toAdminBookingSummary(
-  booking: BookingRow,
-): {
+async function toAdminBookingSummary(booking: BookingRow): Promise<{
   id: string;
   reference: string;
   userId: string;
@@ -899,8 +945,8 @@ function toAdminBookingSummary(
   createdAt: string;
   updatedAt: string;
   paymentStatus: string | null;
-} {
-  const latestPayment = one<{ status: string | null }>(
+}> {
+  const latestPayment = await one<{ status: string | null }>(
     "SELECT status FROM payments WHERE booking_id = ? ORDER BY created_at DESC LIMIT 1",
     booking.id,
   );

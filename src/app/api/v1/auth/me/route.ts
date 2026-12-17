@@ -1,4 +1,4 @@
-﻿import type { NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import { requireUser, serializeUser, updateProfile } from "@/server/auth";
 import { api, json, readJson } from "@/server/http";
 import { optionalEmail, requiredString } from "@/server/validate";
@@ -22,4 +22,3 @@ export const PATCH = api(async (request: NextRequest) => {
 
   return json({ user: await updateProfile(session.user.id, changes) });
 });
-

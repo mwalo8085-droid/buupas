@@ -1,4 +1,4 @@
-﻿import { one } from "@/server/db";
+import { one } from "@/server/db";
 import { api, json } from "@/server/http";
 
 export const GET = api(async () => {
@@ -7,8 +7,7 @@ export const GET = api(async () => {
     status: db?.ok === 1 ? "ok" : "degraded",
     service: "buupass-api",
     version: "v1",
-    database: "sqlite",
+    database: "postgres",
     time: new Date().toISOString(),
   });
 });
-

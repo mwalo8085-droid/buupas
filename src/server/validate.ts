@@ -1,4 +1,4 @@
-﻿import { badRequest } from "./http";
+import { badRequest } from "./http";
 
 type StringOptions = {
   min?: number;

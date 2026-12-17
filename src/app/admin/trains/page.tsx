@@ -1,7 +1,7 @@
 import AdminTrainStations from "@/components/AdminTrainStations";
 import { listTrainStations } from "@/server/services/bus";
 
-export default function AdminTrainStationsPage() {
-  const stations = listTrainStations();
+export default async function AdminTrainStationsPage() {
+  const stations = await listTrainStations();
   return <AdminTrainStations initialStations={stations} />;
 }

@@ -3,13 +3,19 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "concurrently -k -n FRONTEND,SERVER -c cyan,green \"npm run dev:web\" \"npm run dev:server\"",
-    "dev:web": "next dev",
+    "dev": "next dev",
     "dev:server": "cd server && npm run dev",
+    "dev:all": "concurrently -k -n FRONTEND,SERVER -c cyan,green \"npm run dev:web\" \"npm run dev:server\"",
+    "dev:web": "next dev",
     "build": "next build",
+    "vercel-build": "npm run db:setup && next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:migrate": "tsx scripts/db.ts migrate",
+    "db:seed": "tsx scripts/db.ts seed",
+    "db:setup": "tsx scripts/db.ts setup",
+    "db:status": "tsx scripts/db.ts status"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
@@ -21,6 +27,7 @@
     "react-dom": "19.3.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.3.16",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
@@ -30,7 +37,11 @@
     "eslint-config-next": "16.4.6",
     "sharp": "^0.35.5",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.16",
     "typescript": "^5",
     "vitest": "^2.1.9"
+  },
+  "engines": {
+    "node": ">=20.12"
   }
 }

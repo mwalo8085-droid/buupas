@@ -118,15 +118,24 @@ function serializeUser(user: UserRow): PublicUser {
 }
 
 async function findUserByEmail(email: string): Promise<UserRow | undefined> {
-  return one<UserRow>("SELECT * FROM users WHERE email = ?", email);
+  return await one<UserRow>("SELECT * FROM users WHERE email = ?", email);
 }
 
 async function findUserById(id: string): Promise<UserRow | undefined> {
-  return one<UserRow>("SELECT * FROM users WHERE id = ?", id);
+  return await one<UserRow>("SELECT * FROM users WHERE id = ?", id);
 }
 
 /** Register a new customer account with email and password. Registration is optional. */
-export async function registerCustomer(email: string, password: string): Promise<{
+/** True when the address is the configured administrator login; customers must never be able to claim it. */
+function isReservedAdminEmail(email: string): boolean {
+  const configured = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  return Boolean(configured) && email.trim().toLowerCase() === configured;
+}
+
+export async function registerCustomer(
+  email: string,
+  password: string,
+): Promise<{
   token: string;
   expiresAt: string;
   user: PublicUser;
@@ -141,20 +150,18 @@ export async function registerCustomer(email: string, password: string): Promise
     throw badRequest("Email address is too long.", { field: "email" });
   }
   if (typeof password !== "string" || password.length < PASSWORD_MIN_LENGTH) {
-    throw badRequest(
-      `Password must be at least ${PASSWORD_MIN_LENGTH} characters.`,
-      { field: "password" },
-    );
+    throw badRequest(`Password must be at least ${PASSWORD_MIN_LENGTH} characters.`, {
+      field: "password",
+    });
   }
   if (password.length > PASSWORD_MAX_LENGTH) {
-    throw badRequest(
-      `Password must be at most ${PASSWORD_MAX_LENGTH} characters.`,
-      { field: "password" },
-    );
+    throw badRequest(`Password must be at most ${PASSWORD_MAX_LENGTH} characters.`, {
+      field: "password",
+    });
   }
 
   const existing = await findUserByEmail(normalizedEmail);
-  if (existing) {
+  if (existing || isReservedAdminEmail(normalizedEmail)) {
     throw conflict("email_already_registered", "An account with this email already exists.", {
       field: "email",
     });
@@ -178,11 +185,14 @@ export async function registerCustomer(email: string, password: string): Promise
   const created = await findUserById(id);
   if (!created) throw new Error("Failed to create user");
 
-  return createSession(created);
+  return await createSession(created);
 }
 
 /** Log in a customer with email and password. Login is optional. */
-export async function loginCustomer(email: string, password: string): Promise<{
+export async function loginCustomer(
+  email: string,
+  password: string,
+): Promise<{
   token: string;
   expiresAt: string;
   user: PublicUser;
@@ -200,7 +210,7 @@ export async function loginCustomer(email: string, password: string): Promise<{
     throw unauthorized("Invalid email or password.");
   }
 
-  return createSession(user);
+  return await createSession(user);
 }
 
 async function createSession(user: UserRow): Promise<{
@@ -288,7 +298,9 @@ export async function requireAdmin(request: NextRequest): Promise<SessionContext
 
 export async function loginAdmin(email: string, password: string) {
   validateAuthConfig();
-  const expectedEmail = (process.env.ADMIN_EMAIL ?? "marcellomaria10733@gmail.com").trim().toLowerCase();
+  const expectedEmail = (process.env.ADMIN_EMAIL ?? "marcellomaria10733@gmail.com")
+    .trim()
+    .toLowerCase();
   const expectedPassword = process.env.ADMIN_PASSWORD ?? "ChangeMe123!";
   const emailMatches = email.trim().toLowerCase() === expectedEmail;
   const providedPassword = Buffer.from(password);
@@ -297,7 +309,8 @@ export async function loginAdmin(email: string, password: string) {
     providedPassword.length === configuredPassword.length &&
     timingSafeEqual(providedPassword, configuredPassword);
 
-  if (!emailMatches || !passwordMatches) throw unauthorized("Invalid administrator email or password.");
+  if (!emailMatches || !passwordMatches)
+    throw unauthorized("Invalid administrator email or password.");
 
   let user = await one<UserRow>("SELECT * FROM users WHERE lower(email) = lower(?)", expectedEmail);
   if (!user) {
@@ -315,7 +328,7 @@ export async function loginAdmin(email: string, password: string) {
   }
   if (!user) throw unauthorized("Administrator account is unavailable.");
 
-  return createSession(user);
+  return await createSession(user);
 }
 
 export async function logout(tokenHash: string): Promise<void> {
@@ -329,9 +342,22 @@ export async function updateProfile(
   const user = await one<UserRow>("SELECT * FROM users WHERE id = ?", userId);
   if (!user) throw unauthorized("This account is no longer available.");
 
+  if (changes.email && isReservedAdminEmail(changes.email) && !isAdminUser(user)) {
+    throw badRequest("That email address is already linked to another account.", {
+      field: "email",
+    });
+  }
+
   if (changes.email) {
-    const owner = await one<{ id: string }>("SELECT id FROM users WHERE email = ? AND id <> ?", changes.email, userId);
-    if (owner) throw badRequest("That email address is already linked to another account.", { field: "email" });
+    const owner = await one<{ id: string }>(
+      "SELECT id FROM users WHERE email = ? AND id <> ?",
+      changes.email,
+      userId,
+    );
+    if (owner)
+      throw badRequest("That email address is already linked to another account.", {
+        field: "email",
+      });
   }
 
   const updateFields: string[] = [];
@@ -347,10 +373,9 @@ export async function updateProfile(
   }
   if (changes.password !== undefined) {
     if (typeof changes.password !== "string" || changes.password.length < PASSWORD_MIN_LENGTH) {
-      throw badRequest(
-        `Password must be at least ${PASSWORD_MIN_LENGTH} characters.`,
-        { field: "password" },
-      );
+      throw badRequest(`Password must be at least ${PASSWORD_MIN_LENGTH} characters.`, {
+        field: "password",
+      });
     }
     const passwordHash = await hashPassword(changes.password);
     updateFields.push("password_hash = ?");
@@ -364,10 +389,7 @@ export async function updateProfile(
   updateFields.push("updated_at = ?");
   params.push(nowIso(), userId);
 
-  await run(
-    `UPDATE users SET ${updateFields.join(", ")} WHERE id = ?`,
-    ...params,
-  );
+  await run(`UPDATE users SET ${updateFields.join(", ")} WHERE id = ?`, ...params);
 
   const updated = await one<UserRow>("SELECT * FROM users WHERE id = ?", userId);
   if (!updated) throw unauthorized("This account is no longer available.");

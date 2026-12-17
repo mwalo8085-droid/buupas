@@ -1,4 +1,4 @@
-﻿import type { NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import { api, json, created, readJson } from "@/server/http";
 import { requireAdmin } from "@/server/auth";
 import {
@@ -27,13 +27,12 @@ export const GET = api(async (request: NextRequest) => {
   const sortDir = params.get("sortDir")?.trim();
   if (sortDir) filters.sortDir = sortDir as OperatorFilters["sortDir"];
 
-  return json({ operators: listOperators(filters) });
+  return json({ operators: await listOperators(filters) });
 });
 
 export const POST = api(async (request: NextRequest) => {
   await requireAdmin(request);
   const body = await readJson(request);
-  const operator = createOperator(body as CreateOperatorInput);
+  const operator = await createOperator(body as CreateOperatorInput);
   return created({ operator });
 });
-
