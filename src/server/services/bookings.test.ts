@@ -27,6 +27,7 @@ import { addDays, todayInNairobi } from "../time";
 
 const mockAll = vi.mocked(all);
 const mockOne = vi.mocked(one);
+const mockRun = vi.mocked(run);
 
 // Dates are relative to "today" so these tests keep passing as the calendar moves on.
 const travelDate = addDays(todayInNairobi(), 5);
