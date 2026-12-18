@@ -57,6 +57,10 @@ const TRIP_SELECT = `
   JOIN cities dc ON dc.id = rt.destination_city_id
 `;
 
+// A trip is visible to customers (and can be booked) only while the trip, its route and its
+// transport company are all active. Admins switch these off to take a trip off sale.
+const PUBLICLY_BOOKABLE = `sch.status = 'active' AND rt.status = 'active' AND o.status = 'active'`;
+
 export async function resolveCity(input: string): Promise<CityRow | undefined> {
   const term = input.split(",")[0]?.trim().toLowerCase();
   if (!term) return undefined;
@@ -116,6 +120,7 @@ export async function searchRoutes(input: { origin?: string; destination?: strin
     conditions.push("r.destination_city_id = ?");
     params.push(destination.id);
   }
+  conditions.push("r.status = 'active'");
   const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
 
   const rows = await all<{
@@ -137,7 +142,7 @@ export async function searchRoutes(input: { origin?: string; destination?: strin
             oc.id AS origin_id, oc.name AS origin_name, oc.county AS origin_county, oc.country AS origin_country,
             dc.id AS destination_id, dc.name AS destination_name, dc.county AS destination_county, dc.country AS destination_country,
             r.distance_km, r.duration_min,
-            (SELECT MIN(s.price_cents) FROM schedules s WHERE s.route_id = r.id) AS from_price_cents,
+            (SELECT MIN(s.price_cents) FROM schedules s WHERE s.route_id = r.id AND s.status = 'active') AS from_price_cents,
             r.currency
      FROM routes r
      JOIN cities oc ON oc.id = r.origin_city_id
@@ -273,6 +278,7 @@ export async function searchTrips(input: {
   const rows = await all<TripRow>(
     `${TRIP_SELECT}
      WHERE rt.origin_city_id = ? AND rt.destination_city_id = ?
+       AND ${PUBLICLY_BOOKABLE}
      ORDER BY sch.depart_time`,
     travelDate,
     from.id,
@@ -297,7 +303,11 @@ export async function getTrip(
   const travelDate = requireTravelDate(date);
   await expireStaleBookings();
 
-  const row = await one<TripRow>(`${TRIP_SELECT} WHERE sch.id = ?`, travelDate, scheduleId);
+  const row = await one<TripRow>(
+    `${TRIP_SELECT} WHERE sch.id = ? AND ${PUBLICLY_BOOKABLE}`,
+    travelDate,
+    scheduleId,
+  );
   if (!row) throw notFound("That bus trip does not exist.");
 
   const booked = await all<{ seat_number: number }>(
@@ -339,7 +349,7 @@ export async function getSchedule(scheduleId: string): Promise<ScheduleRow | und
      JOIN operators o ON o.id = sch.operator_id
      JOIN cities oc ON oc.id = rt.origin_city_id
      JOIN cities dc ON dc.id = rt.destination_city_id
-     WHERE sch.id = ?`,
+     WHERE sch.id = ? AND ${PUBLICLY_BOOKABLE}`,
     scheduleId,
   );
 }

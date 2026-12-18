@@ -520,6 +520,94 @@ describe("accounts", () => {
   });
 });
 
+describe("admin publishes a bus trip -> public search -> customer books", () => {
+  it("works end to end through the API", async () => {
+    const { NextRequest } = await import("next/server");
+    const routesApi = await import("../app/api/v1/routes/route");
+    const schedulesApi = await import("../app/api/v1/schedules/route");
+
+    const admin = await loginAdmin("admin@example.com", "SecurePass1!");
+    const call = (handler: (req: never, ctx: never) => Promise<Response>, method: string, url: string, body?: unknown, token?: string) =>
+      handler(
+        new NextRequest(`http://localhost${url}`, {
+          method,
+          headers: {
+            "content-type": "application/json",
+            ...(token ? { authorization: `Bearer ${token}` } : {}),
+          },
+          body: body ? JSON.stringify(body) : undefined,
+        }) as never,
+        { params: Promise.resolve({}) } as never,
+      );
+
+    // Only admins may manage routes and trips.
+    expect((await call(routesApi.POST as never, "POST", "/api/v1/routes", {})).status).toBe(401);
+    expect((await call(schedulesApi.POST as never, "POST", "/api/v1/schedules", {})).status).toBe(401);
+
+    // A city pair with no route yet.
+    const pair = await one<{ a: string; an: string; b: string; bn: string }>(
+      `SELECT c1.id AS a, c1.name AS an, c2.id AS b, c2.name AS bn FROM cities c1 JOIN cities c2 ON c1.id <> c2.id
+       WHERE NOT EXISTS (SELECT 1 FROM routes r WHERE r.origin_city_id = c1.id AND r.destination_city_id = c2.id)
+       ORDER BY c1.id, c2.id LIMIT 1`,
+    );
+
+    const routeResponse = await call(routesApi.POST as never, "POST", "/api/v1/routes", {
+      originCityId: pair!.a,
+      destinationCityId: pair!.b,
+      durationMin: 200,
+      basePriceCents: 120000,
+    }, admin.token);
+    expect(routeResponse.status).toBe(201);
+    const { route } = await routeResponse.json();
+
+    // Not public until a trip exists on it.
+    const before = await searchTrips({ from: pair!.an, to: pair!.bn, date: travelDate, passengers: 1 });
+    expect(before.trips).toHaveLength(0);
+
+    const operator = (await listOperators({ status: "active" }))[0];
+    const tripResponse = await call(schedulesApi.POST as never, "POST", "/api/v1/schedules", {
+      routeId: route.id,
+      operatorId: operator.id,
+      departTime: "06:45",
+      priceCents: 135000,
+      busClass: "Executive",
+      totalSeats: 40,
+      status: "active",
+    }, admin.token);
+    expect(tripResponse.status).toBe(201);
+
+    // Now it is publicly searchable, with the price and time the admin set.
+    const after = await searchTrips({ from: pair!.an, to: pair!.bn, date: travelDate, passengers: 1 });
+    expect(after.trips).toHaveLength(1);
+    expect(after.trips[0]).toMatchObject({ priceCents: 135000, seatsAvailable: 40, busClass: "Executive" });
+    expect(after.trips[0].departureAt).toContain("T03:45:00"); // 06:45 Nairobi time (UTC+3)
+    expect(after.trips[0].operator.id).toBe(operator.id);
+
+    // A guest can book it (no account needed); the booking waits for payment/confirmation.
+    const booking = await createBusBooking(null, {
+      scheduleId: after.trips[0].scheduleId,
+      travelDate,
+      contact,
+      seats: [{ seatNumber: 1, passengerName: "Guest Rider" }],
+    });
+    expect(booking.status).toBe("pending");
+    expect(booking.totalCents).toBe(135000);
+
+    // Setting the trip inactive hides it from the public again.
+    const { setScheduleStatus } = await import("./services/bus");
+    await setScheduleStatus(after.trips[0].scheduleId, "inactive");
+    expect((await searchTrips({ from: pair!.an, to: pair!.bn, date: travelDate, passengers: 1 })).trips).toHaveLength(0);
+    await expect(
+      createBusBooking(null, {
+        scheduleId: after.trips[0].scheduleId,
+        travelDate,
+        contact,
+        seats: [{ seatNumber: 2, passengerName: "Late Rider" }],
+      }),
+    ).rejects.toMatchObject({ status: 404 });
+  });
+});
+
 describe("security", () => {
   it("does not let a customer claim the administrator email", async () => {
     await expect(registerCustomer("ADMIN@example.com", "SecurePass123!")).rejects.toMatchObject({
