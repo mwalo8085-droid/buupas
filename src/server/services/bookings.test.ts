@@ -1,19 +1,16 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 
-const mockExec = vi.fn();
-const mockPrepare = vi.fn();
-
 const mockDb = {
-  exec: mockExec,
-  prepare: mockPrepare,
+  getPool: vi.fn(),
 };
 
 vi.mock("../db", () => ({
-  getDb: vi.fn(() => mockDb),
-  all: vi.fn(() => []),
-  one: vi.fn(() => undefined),
-  run: vi.fn(() => ({ changes: 1, lastInsertRowid: 1 })),
-  transaction: vi.fn((fn) => fn()),
+  getPool: vi.fn(() => undefined),
+  all: vi.fn(async () => []),
+  one: vi.fn(async () => undefined),
+  run: vi.fn(async () => ({ changes: 1 })),
+  transaction: vi.fn(async (fn: () => Promise<unknown>) => await fn()),
+  isUniqueViolation: vi.fn(() => false),
   nowIso: () => "2026-12-15T00:00:00.000Z",
   isoFromNow: (ms: number) => new Date(Date.now() + ms).toISOString(),
   newId: () => `test-id-${Math.random().toString(36).slice(2)}`,
@@ -27,11 +24,10 @@ import {
   BUS_HOLD_MS,
   HOTEL_HOLD_MS,
 } from "./bookings";
-import { all, one, run } from "../db";
+import { all, one } from "../db";
 
 const mockAll = vi.mocked(all);
 const mockOne = vi.mocked(one);
-const mockRun = vi.mocked(run);
 
 const scheduleRow = {
   id: "sch_1",
@@ -95,10 +91,8 @@ const hotelBookingRow = {
 };
 
 function resetMocks() {
-  mockAll.mockReturnValue([]);
-  mockRun.mockReturnValue({ changes: 1, lastInsertRowid: 1 });
-  mockExec.mockReturnValue(undefined);
-  mockOne.mockReturnValue(undefined);
+  mockAll.mockResolvedValue([]);
+  mockOne.mockResolvedValue(undefined);
 }
 
 beforeEach(() => {
@@ -111,14 +105,14 @@ afterEach(() => {
 });
 
 describe("createBusBooking", () => {
-  it("creates a guest bus booking successfully", () => {
+  it("creates a guest bus booking successfully", async () => {
     mockOne
-      .mockReturnValueOnce(scheduleRow)  // getSchedule
-      .mockReturnValueOnce(undefined)    // reference check (not found)
-      .mockReturnValueOnce(bookingRow);  // getBookingRow
-    mockAll.mockReturnValue([]);
+      .mockResolvedValueOnce(scheduleRow)  // getSchedule
+      .mockResolvedValueOnce(undefined)    // reference check (not found)
+      .mockResolvedValueOnce(bookingRow);  // getBookingRow
+    mockAll.mockResolvedValue([]);
 
-    const booking = createBusBooking(null, {
+    const booking = await createBusBooking(null, {
       scheduleId: "sch_1",
       travelDate: "2026-12-20",
       seats: [{ seatNumber: 1, passengerName: "John Doe", passengerPhone: "+254700123456" }],
@@ -132,28 +126,28 @@ describe("createBusBooking", () => {
     expect(booking.totalCents).toBe(150000);
   });
 
-  it("throws when the schedule does not exist", () => {
-    mockOne.mockReturnValue(undefined);
+  it("throws when the schedule does not exist", async () => {
+    mockOne.mockResolvedValue(undefined);
 
-    expect(() =>
+    await expect(
       createBusBooking(null, {
         scheduleId: "nonexistent",
         travelDate: "2026-12-20",
         seats: [{ seatNumber: 1, passengerName: "John Doe" }],
         contact: { name: "John Doe", phone: "+254700123456" },
       }),
-    ).toThrow(/That bus trip does not exist/);
+    ).rejects.toThrow(/That bus trip does not exist/);
   });
 
-  it("rejects past travel dates", () => {
-    expect(() =>
+  it("rejects past travel dates", async () => {
+    await expect(
       createBusBooking(null, {
         scheduleId: "sch_1",
         travelDate: "2020-01-01",
         seats: [{ seatNumber: 1, passengerName: "John Doe" }],
         contact: { name: "John Doe", phone: "+254700123456" },
       }),
-    ).toThrow(/cannot be in the past/);
+    ).rejects.toThrow(/cannot be in the past/);
   });
 
   it("holds expire after BUS_HOLD_MS", () => {
@@ -162,16 +156,19 @@ describe("createBusBooking", () => {
 });
 
 describe("createHotelBooking", () => {
-  it("creates a guest hotel booking successfully", () => {
+  it("creates a guest hotel booking successfully", async () => {
     mockOne
-      .mockReturnValueOnce(roomTypeRow)   // getRoomType
-      .mockReturnValueOnce(roomTypeRow)   // countAvailableRooms → getRoomType
-      .mockReturnValueOnce(undefined)     // bookedRooms → booked = 0
-      .mockReturnValueOnce(undefined)     // generateReference → reference check
-      .mockReturnValueOnce(hotelBookingRow); // getBookingRow
-    mockAll.mockReturnValue([]);
+      .mockResolvedValueOnce(roomTypeRow)   // getRoomType
+      .mockResolvedValueOnce(roomTypeRow)   // countAvailableRooms → room row
+      .mockResolvedValueOnce(undefined)     // countAvailableRooms → bookedRooms sum = 0
+      .mockResolvedValueOnce(undefined)     // generateReference → reference check
+      .mockResolvedValueOnce(roomTypeRow)   // FOR UPDATE row lock
+      .mockResolvedValueOnce(roomTypeRow)   // countAvailableRooms re-check → room row
+      .mockResolvedValueOnce(undefined)     // countAvailableRooms re-check → bookedRooms sum = 0
+      .mockResolvedValueOnce(hotelBookingRow); // getBookingRow
+    mockAll.mockResolvedValue([]);          // bookedRooms, payments → none
 
-    const booking = createHotelBooking(null, {
+    const booking = await createHotelBooking(null, {
       roomTypeId: "rm_1",
       checkIn: "2026-12-20",
       checkOut: "2026-12-23",
@@ -187,10 +184,10 @@ describe("createHotelBooking", () => {
     expect(booking.totalCents).toBe(950000 * 3 * 1);
   });
 
-  it("throws when the room type does not exist", () => {
-    mockOne.mockReturnValue(undefined);
+  it("throws when the room type does not exist", async () => {
+    mockOne.mockResolvedValue(undefined);
 
-    expect(() =>
+    await expect(
       createHotelBooking(null, {
         roomTypeId: "nonexistent",
         checkIn: "2026-12-20",
@@ -199,11 +196,11 @@ describe("createHotelBooking", () => {
         adults: 2,
         contact: { name: "John Doe", phone: "+254700123456" },
       }),
-    ).toThrow(/That room type does not exist/);
+    ).rejects.toThrow(/That room type does not exist/);
   });
 
-  it("rejects past check-in dates", () => {
-    expect(() =>
+  it("rejects past check-in dates", async () => {
+    await expect(
       createHotelBooking(null, {
         roomTypeId: "rm_1",
         checkIn: "2020-01-01",
@@ -212,7 +209,7 @@ describe("createHotelBooking", () => {
         adults: 2,
         contact: { name: "John Doe", phone: "+254700123456" },
       }),
-    ).toThrow(/cannot be in the past/);
+    ).rejects.toThrow(/cannot be in the past/);
   });
 
   it("holds expire after HOTEL_HOLD_MS", () => {
@@ -221,15 +218,15 @@ describe("createHotelBooking", () => {
 });
 
 describe("getBooking", () => {
-  it("throws notFound for nonexistent reference", () => {
-    mockOne.mockReturnValue(undefined);
-    expect(() => getBooking("BP-NONEXISTENT", null)).toThrow(/not found/i);
+  it("throws notFound for nonexistent reference", async () => {
+    mockOne.mockResolvedValue(undefined);
+    await expect(getBooking("BP-NONEXISTENT", null)).rejects.toThrow(/not found/i);
   });
 });
 
 describe("cancelBooking", () => {
-  it("throws notFound for nonexistent reference", () => {
-    mockOne.mockReturnValue(undefined);
-    expect(() => cancelBooking("BP-NONEXISTENT")).toThrow(/not found/i);
+  it("throws notFound for nonexistent reference", async () => {
+    mockOne.mockResolvedValue(undefined);
+    await expect(cancelBooking("BP-NONEXISTENT")).rejects.toThrow(/not found/i);
   });
 });
