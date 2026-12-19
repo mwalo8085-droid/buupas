@@ -1,12 +1,7 @@
 import type { NextRequest } from "next/server";
 import { api, json, notFound, readJson } from "@/server/http";
 import { requireAdmin } from "@/server/auth";
-import {
-  getTrain,
-  updateTrain,
-  deleteTrain,
-  type UpdateTrainInput,
-} from "@/server/services/bus";
+import { getTrain, updateTrain, deleteTrain, type UpdateTrainInput } from "@/server/services/bus";
 
 type Context = { params: Promise<{ id: string }> };
 

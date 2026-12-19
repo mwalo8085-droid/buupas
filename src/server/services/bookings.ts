@@ -2,15 +2,14 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 import {
   all,
   isoFromNow,
+  isUniqueViolation,
   newId,
   nowIso,
   one,
   run,
-  sqliteToPostgres,
   transaction,
   type SqlValue,
-} from "../db-pg";
-import type { PoolClient } from "pg";
+} from "../db";
 import { badRequest, conflict, notFound, unauthorized } from "../http";
 import { tripInstants } from "../time";
 import {
@@ -154,17 +153,9 @@ function parseSeatRequests(
     const item = raw as Record<string, unknown>;
     const passengerPhone = optionalString(item, "passengerPhone", { max: 30 });
     return {
-      seatNumber: requiredNumber(item, "seatNumber", {
-        min: 1,
-        max: totalSeats,
-      }),
-      passengerName: requiredString(item, "passengerName", {
-        min: 2,
-        max: 100,
-      }),
-      passengerPhone: passengerPhone
-        ? normalizePhone(passengerPhone, `${field}.passengerPhone`)
-        : null,
+      seatNumber: requiredNumber(item, "seatNumber", { min: 1, max: totalSeats }),
+      passengerName: requiredString(item, "passengerName", { min: 2, max: 100 }),
+      passengerPhone: passengerPhone ? normalizePhone(passengerPhone, `${field}.passengerPhone`) : null,
     };
   });
 
@@ -258,11 +249,11 @@ export async function createBusBooking(
     : null;
 
   try {
-    await transaction(async (client: PoolClient) => {
+    await transaction(async () => {
       // Lock the schedule row to prevent concurrent seat allocation races
-      await client.query(
-        sqliteToPostgres("SELECT id FROM schedules WHERE id = ? FOR UPDATE"),
-        [scheduleId],
+      await one(
+        `SELECT id FROM schedules WHERE id = ? FOR UPDATE`,
+        scheduleId,
       );
 
       // Re-check seat availability inside the lock
@@ -285,52 +276,44 @@ SELECT seat_number FROM booking_seats
         );
       }
 
-      await client.query(
-        sqliteToPostgres(
-          `INSERT INTO bookings
-             (id, reference, user_id, product_type, status, currency, total_cents, contact_name, contact_phone,
-              contact_email, notes, expires_at, confirmed_at, cancelled_at, created_at, updated_at, access_token_hash)
-            VALUES (?, ?, ?, 'bus', 'pending', ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, ?)`,
-        ),
-        [
-          bookingId,
-          reference,
-          userId,
-          schedule.currency,
-          totalCents,
-          contact.name,
-          contact.phone,
-          contact.email,
-          notes,
-          expiresAt,
-          now,
-          now,
-          accessTokenHash,
-        ],
+      await run(
+        `INSERT INTO bookings
+           (id, reference, user_id, product_type, status, currency, total_cents, contact_name, contact_phone,
+            contact_email, notes, expires_at, confirmed_at, cancelled_at, created_at, updated_at, access_token_hash)
+         VALUES (?, ?, ?, 'bus', 'pending', ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, ?)`,
+        bookingId,
+        reference,
+        userId,
+        schedule.currency,
+        totalCents,
+        contact.name,
+        contact.phone,
+        contact.email,
+        notes,
+        expiresAt,
+        now,
+        now,
+        accessTokenHash,
       );
 
       for (const seat of seats) {
-        await client.query(
-          sqliteToPostgres(
-            `INSERT INTO booking_seats
-               (id, booking_id, schedule_id, travel_date, seat_number, passenger_name, passenger_phone, price_cents)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-          ),
-          [
-            newId(),
-            bookingId,
-            schedule.id,
-            travelDate,
-            seat.seatNumber,
-            seat.passengerName,
-            seat.passengerPhone,
-            schedule.price_cents,
-          ],
+        await run(
+          `INSERT INTO booking_seats
+             (id, booking_id, schedule_id, travel_date, seat_number, passenger_name, passenger_phone, price_cents)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          newId(),
+          bookingId,
+          schedule.id,
+          travelDate,
+          seat.seatNumber,
+          seat.passengerName,
+          seat.passengerPhone,
+          schedule.price_cents,
         );
       }
     });
   } catch (error) {
-    if (error instanceof Error && error.message.includes("booking_seats")) {
+    if (isUniqueViolation(error, "booking_seats")) {
       throw conflict(
         "seat_unavailable",
         "Some of the selected seats were just booked. Choose different seats.",
@@ -376,16 +359,10 @@ export async function createHotelBooking(
   if (!roomType) throw notFound("That room type does not exist.");
 
   if (roomType.max_adults * rooms < adults) {
-    throw badRequest(
-      `This room sleeps up to ${roomType.max_adults} adult(s) per room.`,
-      { field: "adults" },
-    );
+    throw badRequest(`This room sleeps up to ${roomType.max_adults} adult(s) per room.`, { field: "adults" });
   }
   if (roomType.max_children * rooms < children) {
-    throw badRequest(
-      `This room allows up to ${roomType.max_children} child(ren) per room.`,
-      { field: "children" },
-    );
+    throw badRequest(`This room allows up to ${roomType.max_children} child(ren) per room.`, { field: "children" });
   }
 
   await expireStaleBookings();
@@ -406,54 +383,58 @@ export async function createHotelBooking(
   const totalCents = roomType.price_per_night_cents * stay.nights * rooms;
 
   try {
-    await transaction(async (client: PoolClient) => {
-      await client.query(
-        sqliteToPostgres(
-          `INSERT INTO bookings
-             (id, reference, user_id, product_type, status, currency, total_cents, contact_name, contact_phone,
-              contact_email, notes, expires_at, confirmed_at, cancelled_at, created_at, updated_at)
-           VALUES (?, ?, ?, 'hotel', 'pending', ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?)`,
-        ),
-        [
-          bookingId,
-          reference,
-          userId,
-          roomType.currency,
-          totalCents,
-          contact.name,
-          contact.phone,
-          contact.email,
-          notes,
-          isoFromNow(HOTEL_HOLD_MS),
-          now,
-          now,
-        ],
+    await transaction(async () => {
+      // Serialise concurrent bookings of the same room type (row lock) and re-check
+      // availability inside the transaction so inventory can never be oversold.
+      await one("SELECT id FROM room_types WHERE id = ? FOR UPDATE", roomTypeId);
+      const availableNow = await countAvailableRooms(roomTypeId, stay);
+      if (availableNow < rooms) {
+        throw conflict(
+          "room_unavailable",
+          "Not enough rooms are available for those dates.",
+          { roomsAvailable: availableNow },
+        );
+      }
+
+      await run(
+        `INSERT INTO bookings
+           (id, reference, user_id, product_type, status, currency, total_cents, contact_name, contact_phone,
+            contact_email, notes, expires_at, confirmed_at, cancelled_at, created_at, updated_at)
+         VALUES (?, ?, ?, 'hotel', 'pending', ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?)`,
+        bookingId,
+        reference,
+        userId,
+        roomType.currency,
+        totalCents,
+        contact.name,
+        contact.phone,
+        contact.email,
+        notes,
+        isoFromNow(HOTEL_HOLD_MS),
+        now,
+        now,
       );
 
-      await client.query(
-        sqliteToPostgres(
-          `INSERT INTO booking_rooms
-             (id, booking_id, room_type_id, check_in, check_out, rooms, adults, children,
-              nightly_rate_cents, nights, subtotal_cents)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        ),
-        [
-          newId(),
-          bookingId,
-          roomTypeId,
-          stay.checkIn,
-          stay.checkOut,
-          rooms,
-          adults,
-          children,
-          roomType.price_per_night_cents,
-          stay.nights,
-          totalCents,
-        ],
+      await run(
+        `INSERT INTO booking_rooms
+           (id, booking_id, room_type_id, check_in, check_out, rooms, adults, children,
+            nightly_rate_cents, nights, subtotal_cents)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        newId(),
+        bookingId,
+        roomTypeId,
+        stay.checkIn,
+        stay.checkOut,
+        rooms,
+        adults,
+        children,
+        roomType.price_per_night_cents,
+        stay.nights,
+        totalCents,
       );
     });
   } catch (error) {
-    if (error instanceof Error && error.message.includes("UNIQUE")) {
+    if (isUniqueViolation(error)) {
       throw conflict(
         "room_unavailable",
         "Those rooms were just taken. Try different dates.",
@@ -462,7 +443,7 @@ export async function createHotelBooking(
     throw error;
   }
 
-  return await getBooking(reference, userId, undefined);
+  return await getBooking(reference, userId);
 }
 
 export async function listBookings(
@@ -493,9 +474,7 @@ export async function listBookings(
   return Promise.all(rows.map((row) => buildBookingDetail(row)));
 }
 
-export async function listAllBookings(
-  status?: string,
-): Promise<BookingDetail[]> {
+export async function listAllBookings(status?: string): Promise<BookingDetail[]> {
   const rows = status
     ? await all<BookingRow>(
         "SELECT * FROM bookings WHERE status = ? ORDER BY created_at DESC LIMIT 100",
@@ -505,7 +484,7 @@ export async function listAllBookings(
         "SELECT * FROM bookings ORDER BY created_at DESC LIMIT 100",
       );
 
-  return Promise.all(rows.map((row) => buildBookingDetail(row)));
+  return await Promise.all(rows.map(async (row) => await buildBookingDetail(row)));
 }
 
 export async function getBooking(
@@ -573,28 +552,25 @@ export async function cancelBooking(
   }
 
   const now = nowIso();
-  await transaction(async (client: PoolClient) => {
-    await client.query(
-      sqliteToPostgres(
-        "UPDATE bookings SET status = 'cancelled', cancelled_at = ?, updated_at = ? WHERE id = ?",
-      ),
-      [now, now, booking.id],
+  await transaction(async () => {
+    await run(
+      "UPDATE bookings SET status = 'cancelled', cancelled_at = ?, updated_at = ? WHERE id = ?",
+      now,
+      now,
+      booking.id,
     );
-    await client.query(
-      sqliteToPostgres("DELETE FROM booking_seats WHERE booking_id = ?"),
-      [booking.id],
+    // Free bus seats; hotel inventory is derived from booking status.
+    await run("DELETE FROM booking_seats WHERE booking_id = ?", booking.id);
+    await run(
+      "UPDATE payments SET status = 'refunded', completed_at = ? WHERE booking_id = ? AND status = 'succeeded'",
+      now,
+      booking.id,
     );
-    await client.query(
-      sqliteToPostgres(
-        "UPDATE payments SET status = 'refunded', completed_at = ? WHERE booking_id = ? AND status = 'succeeded'",
-      ),
-      [now, booking.id],
-    );
-    await client.query(
-      sqliteToPostgres(
-        "UPDATE payments SET status = 'failed', failure_reason = ?, completed_at = ? WHERE booking_id = ? AND status = 'pending'",
-      ),
-      ["Booking was cancelled before payment completed.", now, booking.id],
+    await run(
+      "UPDATE payments SET status = 'failed', failure_reason = ?, completed_at = ? WHERE booking_id = ? AND status = 'pending'",
+      "Booking was cancelled before payment completed.",
+      now,
+      booking.id,
     );
   });
 
@@ -655,16 +631,8 @@ async function buildBookingDetail(booking: BookingRow): Promise<BookingDetail> {
     detail.bus = first
       ? {
           travelDate: first.travel_date,
-          departureAt: tripInstants(
-            first.travel_date,
-            first.depart_time,
-            first.duration_min,
-          ).departureAt,
-          arrivalAt: tripInstants(
-            first.travel_date,
-            first.depart_time,
-            first.duration_min,
-          ).arrivalAt,
+          departureAt: tripInstants(first.travel_date, first.depart_time, first.duration_min).departureAt,
+          arrivalAt: tripInstants(first.travel_date, first.depart_time, first.duration_min).arrivalAt,
           operatorName: first.operator_name,
           route: { from: first.origin_name, to: first.destination_name },
           busClass: first.bus_class,
@@ -955,35 +923,33 @@ export async function listAdminBookings(
   );
   const total = Number(countRow?.count ?? 0);
 
-  
-const rows = await all<AdminBookingRow>(
-  `SELECT b.id, b.reference, b.user_id, b.product_type, b.status, b.currency,
-          b.total_cents, b.contact_name, b.contact_phone, b.contact_email, b.notes,
-          b.expires_at, b.confirmed_at, b.cancelled_at, b.created_at, b.updated_at,
-          MAX(bp.status) AS payment_status,
-          MAX(bp.created_at) AS latest_payment_created_at,
-          MAX(bs.travel_date) AS travel_date,
-          MAX(sch.route_id) AS route_id,
-          MAX(rt.origin_city_id || ' → ' || rt.destination_city_id) AS route_name,
-          MAX(sch.operator_id) AS operator_id,
-          MAX(o.name) AS operator_name
-   FROM bookings b
-   LEFT JOIN booking_seats bs ON bs.booking_id = b.id
-   LEFT JOIN schedules sch ON sch.id = bs.schedule_id
-   LEFT JOIN routes rt ON rt.id = sch.route_id
-   LEFT JOIN operators o ON o.id = sch.operator_id
-   LEFT JOIN payments bp ON bp.booking_id = b.id AND bp.created_at = (
-     SELECT MAX(created_at) FROM payments WHERE booking_id = b.id
-   )
-   ${where}
-   GROUP BY b.id
-   ORDER BY ${sortColumn} ${sortDir}
-   LIMIT ? OFFSET ?`,
-  ...params,
-  pageSize,
-  offset,
-);
-
+  const rows = await all<AdminBookingRow>(
+    `SELECT b.id, b.reference, b.user_id, b.product_type, b.status, b.currency,
+            b.total_cents, b.contact_name, b.contact_phone, b.contact_email, b.notes,
+            b.expires_at, b.confirmed_at, b.cancelled_at, b.created_at, b.updated_at,
+            bp.status AS payment_status,
+            bp.created_at AS latest_payment_created_at,
+            bs.travel_date,
+            sch.route_id,
+            rt.origin_city_id || ' → ' || rt.destination_city_id AS route_name,
+            sch.operator_id,
+            o.name AS operator_name
+     FROM bookings b
+     LEFT JOIN booking_seats bs ON bs.booking_id = b.id
+     LEFT JOIN schedules sch ON sch.id = bs.schedule_id
+     LEFT JOIN routes rt ON rt.id = sch.route_id
+     LEFT JOIN operators o ON o.id = sch.operator_id
+     LEFT JOIN payments bp ON bp.booking_id = b.id AND bp.created_at = (
+       SELECT MAX(created_at) FROM payments WHERE booking_id = b.id
+     )
+     ${where}
+     GROUP BY b.id
+     ORDER BY ${sortColumn} ${sortDir}
+     LIMIT ? OFFSET ?`,
+    ...params,
+    pageSize,
+    offset,
+  );
 
   return {
     bookings: rows.map(toAdminBooking),
@@ -993,88 +959,41 @@ const rows = await all<AdminBookingRow>(
   };
 }
 
-export async function getAdminBooking(reference: string): Promise<
-  | {
-      id: string;
-      reference: string;
-      userId: string;
-      productType: string;
-      status: string;
-      currency: string;
-      totalCents: number;
-      contactName: string;
-      contactPhone: string;
-      contactEmail: string | null;
-      notes: string | null;
-      expiresAt: string | null;
-      confirmedAt: string | null;
-      cancelledAt: string | null;
-      createdAt: string;
-      updatedAt: string;
-      paymentStatus: string | null;
-      latestPaymentCreatedAt: string | null;
-      travelDate: string | null;
-      routeId: string | null;
-      routeName: string | null;
-      operatorId: string | null;
-      operatorName: string | null;
-    }
-  | undefined
-> {
+export async function getAdminBooking(reference: string): Promise<{
+  id: string;
+  reference: string;
+  userId: string;
+  productType: string;
+  status: string;
+  currency: string;
+  totalCents: number;
+  contactName: string;
+  contactPhone: string;
+  contactEmail: string | null;
+  notes: string | null;
+  expiresAt: string | null;
+  confirmedAt: string | null;
+  cancelledAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  paymentStatus: string | null;
+  latestPaymentCreatedAt: string | null;
+  travelDate: string | null;
+  routeId: string | null;
+  routeName: string | null;
+  operatorId: string | null;
+  operatorName: string | null;
+} | undefined> {
   const row = await one<AdminBookingRow>(
-    `
-SELECT b.id, b.reference, b.user_id, b.product_type, b.status, b.currency,
-       b.total_cents, b.contact_name, b.contact_phone, b.contact_email, b.notes,
-       b.expires_at, b.confirmed_at, b.cancelled_at, b.created_at, b.updated_at,
-
-       (SELECT p.status
-        FROM payments p
-        WHERE p.booking_id = b.id
-        ORDER BY p.created_at DESC
-        LIMIT 1) AS payment_status,
-
-       (SELECT p.created_at
-        FROM payments p
-        WHERE p.booking_id = b.id
-        ORDER BY p.created_at DESC
-        LIMIT 1) AS latest_payment_created_at,
-
-       (SELECT bs.travel_date
-        FROM booking_seats bs
-        WHERE bs.booking_id = b.id
-        ORDER BY bs.travel_date
-        LIMIT 1) AS travel_date,
-
-       (SELECT sch.route_id
-        FROM booking_seats bs
-        JOIN schedules sch ON sch.id = bs.schedule_id
-        WHERE bs.booking_id = b.id
-        ORDER BY bs.travel_date, bs.schedule_id
-        LIMIT 1) AS route_id,
-
-       (SELECT rt.origin_city_id || ' → ' || rt.destination_city_id
-        FROM booking_seats bs
-        JOIN schedules sch ON sch.id = bs.schedule_id
-        JOIN routes rt ON rt.id = sch.route_id
-        WHERE bs.booking_id = b.id
-        ORDER BY bs.travel_date, bs.schedule_id
-        LIMIT 1) AS route_name,
-
-       (SELECT sch.operator_id
-        FROM booking_seats bs
-        JOIN schedules sch ON sch.id = bs.schedule_id
-        WHERE bs.booking_id = b.id
-        ORDER BY bs.travel_date, bs.schedule_id
-        LIMIT 1) AS operator_id,
-
-       (SELECT o.name
-        FROM booking_seats bs
-        JOIN schedules sch ON sch.id = bs.schedule_id
-        JOIN operators o ON o.id = sch.operator_id
-        WHERE bs.booking_id = b.id
-        ORDER BY bs.travel_date, bs.schedule_id
-        LIMIT 1) AS operator_name
-
+    `SELECT b.id, b.reference, b.user_id, b.product_type, b.status, b.currency,
+            b.total_cents, b.contact_name, b.contact_phone, b.contact_email, b.notes,
+            b.expires_at, b.confirmed_at, b.cancelled_at, b.created_at, b.updated_at,
+            bp.status AS payment_status,
+            bs.travel_date,
+            sch.route_id,
+            rt.origin_city_id || ' → ' || rt.destination_city_id AS route_name,
+            sch.operator_id,
+            o.name AS operator_name
      FROM bookings b
      LEFT JOIN booking_seats bs ON bs.booking_id = b.id
      LEFT JOIN schedules sch ON sch.id = bs.schedule_id
@@ -1122,28 +1041,24 @@ export async function cancelAdminBooking(reference: string): Promise<{
   }
 
   const now = nowIso();
-  await transaction(async (client: PoolClient) => {
-    await client.query(
-      sqliteToPostgres(
-        "UPDATE bookings SET status = 'cancelled', cancelled_at = ?, updated_at = ? WHERE id = ?",
-      ),
-      [now, now, booking.id],
+  await transaction(async () => {
+    await run(
+      "UPDATE bookings SET status = 'cancelled', cancelled_at = ?, updated_at = ? WHERE id = ?",
+      now,
+      now,
+      booking.id,
     );
-    await client.query(
-      sqliteToPostgres("DELETE FROM booking_seats WHERE booking_id = ?"),
-      [booking.id],
+    await run("DELETE FROM booking_seats WHERE booking_id = ?", booking.id);
+    await run(
+      "UPDATE payments SET status = 'refunded', completed_at = ? WHERE booking_id = ? AND status = 'succeeded'",
+      now,
+      booking.id,
     );
-    await client.query(
-      sqliteToPostgres(
-        "UPDATE payments SET status = 'refunded', completed_at = ? WHERE booking_id = ? AND status = 'succeeded'",
-      ),
-      [now, booking.id],
-    );
-    await client.query(
-      sqliteToPostgres(
-        "UPDATE payments SET status = 'failed', failure_reason = ?, completed_at = ? WHERE booking_id = ? AND status = 'pending'",
-      ),
-      ["Booking was cancelled by administrator.", now, booking.id],
+    await run(
+      "UPDATE payments SET status = 'failed', failure_reason = ?, completed_at = ? WHERE booking_id = ? AND status = 'pending'",
+      "Booking was cancelled by administrator.",
+      now,
+      booking.id,
     );
   });
 
@@ -1187,18 +1102,18 @@ export async function confirmAdminBooking(
   }
 
   const now = nowIso();
-  await transaction(async (client: PoolClient) => {
-    await client.query(
-      sqliteToPostgres(
-        "UPDATE bookings SET status = 'confirmed', confirmed_at = ?, confirmed_by = ?, expires_at = NULL, updated_at = ? WHERE id = ?",
-      ),
-      [now, confirmedBy, now, booking.id],
+  await transaction(async () => {
+    await run(
+      "UPDATE bookings SET status = 'confirmed', confirmed_at = ?, confirmed_by = ?, expires_at = NULL, updated_at = ? WHERE id = ?",
+      now,
+      confirmedBy,
+      now,
+      booking.id,
     );
-    await client.query(
-      sqliteToPostgres(
-        "UPDATE payments SET status = 'succeeded', provider_ref = COALESCE(provider_ref, 'whatsapp'), completed_at = ? WHERE booking_id = ? AND status = 'pending'",
-      ),
-      [now, booking.id],
+    await run(
+      "UPDATE payments SET status = 'succeeded', provider_ref = COALESCE(provider_ref, 'whatsapp'), completed_at = ? WHERE booking_id = ? AND status = 'pending'",
+      now,
+      booking.id,
     );
   });
 

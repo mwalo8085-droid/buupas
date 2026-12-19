@@ -1,13 +1,13 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 
-vi.mock("../db-pg", () => ({
+vi.mock("../db", () => ({
   all: vi.fn(() => []),
   one: vi.fn(() => undefined),
   run: vi.fn(() => ({ changes: 1, lastInsertRowid: 0 })),
   newId: () => `route-id-${Math.random().toString(36).slice(2)}`,
 }));
 
-import { all, one, run } from "../db-pg";
+import { all, one, run } from "../db";
 import {
   createRoute,
   deleteRoute,

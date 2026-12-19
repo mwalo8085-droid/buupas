@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { todayValue } from "@/lib/format";
+import { clampSearchDate, maxSearchDate, todayValue } from "@/lib/format";
 import CityPickerDialog from "@/components/CityPickerDialog";
 import ProductNav from "@/components/ProductNav";
 import {
@@ -35,9 +35,14 @@ function dateToValue(date: Date) {
   return `${year}-${month}-${day}`;
 }
 
+// "Today" is Nairobi's calendar date (the same clock the API validates against), not the visitor's
+// local date, so a visitor in another timezone can never pick a day the API treats as already past.
 function startOfToday() {
-  const today = new Date();
-  return new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12);
+  return dateFromValue(todayValue());
+}
+
+function latestBookableDate() {
+  return dateFromValue(maxSearchDate());
 }
 
 function calendarDates(month: Date) {
@@ -120,6 +125,7 @@ export default function BusesBookingDock({ children, className }: BusesBookingDo
   const currentMonth = calendarMonth ?? dateFromValue(departureDate);
   const departure = new Date(`${departureDate}T12:00:00`);
   const minimumDate = startOfToday();
+  const maximumDate = latestBookableDate();
   const selectedDate = dateFromValue(departureDate);
   const dates = calendarDates(currentMonth);
   const departureDay = departure.getDate();
@@ -178,7 +184,7 @@ export default function BusesBookingDock({ children, className }: BusesBookingDo
             const params = new URLSearchParams({
               from: from.trim(),
               to: to.trim(),
-              date: departureDate,
+              date: clampSearchDate(departureDate),
             });
             router.push(`/buses/search?${params.toString()}`);
           }}
@@ -344,7 +350,7 @@ export default function BusesBookingDock({ children, className }: BusesBookingDo
                     {dates.map((date) => {
                       const isCurrentMonth = date.getMonth() === currentMonth.getMonth();
                       const isSelected = date.getTime() === selectedDate.getTime();
-                      const isDisabled = date < minimumDate;
+                      const isDisabled = date < minimumDate || date > maximumDate;
                       return (
                         <button
                           key={dateToValue(date)}

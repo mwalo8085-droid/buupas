@@ -447,3 +447,17 @@ export type FlightSearchQuery = {
   cabinClass?: string;
 };
 
+/** A bus route as seen by administrators (includes inactive routes and trip counts). */
+export type AdminRoute = {
+  id: string;
+  originId: string;
+  originName: string;
+  destinationId: string;
+  destinationName: string;
+  distanceKm: number | null;
+  durationMin: number;
+  basePriceCents: number;
+  currency: string;
+  status: "active" | "inactive";
+  scheduleCount: number;
+};

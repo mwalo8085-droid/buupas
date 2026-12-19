@@ -1,4 +1,4 @@
-import { all, nowIso, one, run } from "../db-pg";
+import { all, nowIso, one, run } from "../db";
 import { badRequest, conflict, notFound } from "../http";
 import { nightsBetween, todayInNairobi } from "../time";
 import { parseJsonArray } from "../util";
@@ -146,7 +146,7 @@ export async function searchHotels(input: HotelSearchInput) {
     throw badRequest('"children" must be a whole number between 0 and 10.', { field: "children" });
   }
 
-  const stay = await validateStay(input.checkIn, input.checkOut);
+  const stay = validateStay(input.checkIn, input.checkOut);
   if (stay) await expireStaleBookings();
 
   const term = input.destination?.trim().toLowerCase() ?? "";
@@ -266,12 +266,18 @@ async function roomsWithDetailsHelper(
 
 export async function getHotel(
   slug: string,
-  input: { checkIn?: string | null; checkOut?: string | null; rooms: number; adults: number; children: number },
+  input: {
+    checkIn?: string | null;
+    checkOut?: string | null;
+    rooms: number;
+    adults: number;
+    children: number;
+  },
 ) {
   const hotel = await one<HotelRow>(`${HOTEL_SELECT} WHERE lower(h.slug) = lower(?)`, slug);
   if (!hotel) throw notFound("Hotel not found.");
 
-  const stay = await validateStay(input.checkIn, input.checkOut);
+  const stay = validateStay(input.checkIn, input.checkOut);
   if (stay) await expireStaleBookings();
 
   const rooms = await all<RoomTypeRow>(
@@ -312,14 +318,33 @@ export async function getHotel(
   };
 }
 
-export async function getRoomType(roomTypeId: string): Promise<RoomTypeRow | undefined> {
-  return await one<RoomTypeRow>("SELECT * FROM room_types WHERE id = ?", roomTypeId);
+export type RoomTypeDetail = RoomTypeRow & {
+  hotel_id: string;
+  hotel_slug: string;
+  hotel_name: string;
+  hotel_image: string;
+  hotel_address: string;
+  city_name: string;
+  city_country: string;
+};
+
+export async function getRoomType(roomTypeId: string): Promise<RoomTypeDetail | undefined> {
+  return await one<RoomTypeDetail>(
+    `SELECT rt.*, h.id AS hotel_id, h.slug AS hotel_slug, h.name AS hotel_name,
+            h.image AS hotel_image, h.address AS hotel_address,
+            c.name AS city_name, c.country AS city_country
+     FROM room_types rt
+     JOIN hotels h ON h.id = rt.hotel_id
+     JOIN cities c ON c.id = h.city_id
+     WHERE rt.id = ?`,
+    roomTypeId,
+  );
 }
 
 export async function countAvailableRooms(roomTypeId: string, stay: Stay): Promise<number> {
   const room = await one<RoomTypeRow>("SELECT * FROM room_types WHERE id = ?", roomTypeId);
   if (!room) return 0;
-  return Math.max(0, room.total_rooms - (await bookedRooms(room.id, stay)));
+  return Math.max(0, room.total_rooms - (await bookedRooms(roomTypeId, stay)));
 }
 
 export type CreateHotelInput = {
@@ -337,21 +362,41 @@ export type CreateHotelInput = {
 export async function createHotel(input: CreateHotelInput): Promise<HotelSummary> {
   const name = requiredString({ name: input.name }, "name", { min: 2, max: 200 });
 
-  const defaultSlug = input.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
+  // Auto-generate slug from name if not provided.
+  const defaultSlug = input.name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
   const slug = requiredString({ slug: input.slug ?? defaultSlug }, "slug", { min: 2, max: 200 });
 
   const cityId = requiredString({ cityId: input.cityId }, "cityId", { min: 1 });
 
-  const city = await one<{ id: string; name: string }>("SELECT id, name FROM cities WHERE id = ?", cityId);
+  // Validate city exists.
+  const city = await one<{ id: string; name: string }>(
+    "SELECT id, name FROM cities WHERE id = ?",
+    cityId,
+  );
   if (!city) throw notFound("City not found.");
 
   const address = requiredString({ address: input.address }, "address", { min: 5, max: 500 });
-  const description = requiredString({ description: input.description }, "description", { min: 10, max: 2000 });
-  const starRating = requiredNumber({ starRating: input.starRating }, "starRating", { min: 1, max: 5, integer: true });
-  const guestRating = requiredNumber({ guestRating: input.guestRating ?? 0 }, "guestRating", { min: 0, max: 5 });
+  const description = requiredString({ description: input.description }, "description", {
+    min: 10,
+    max: 2000,
+  });
+  const starRating = requiredNumber({ starRating: input.starRating }, "starRating", {
+    min: 1,
+    max: 5,
+    integer: true,
+  });
+  const guestRating = requiredNumber({ guestRating: input.guestRating ?? 0 }, "guestRating", {
+    min: 0,
+    max: 5,
+  });
   const image = requiredString({ image: input.image ?? "" }, "image", { min: 1, max: 500 });
   const amenities = input.amenities ?? [];
 
+  // Check slug uniqueness.
   const existingSlug = await one<{ id: string }>("SELECT id FROM hotels WHERE slug = ?", slug);
   if (existingSlug) {
     throw conflict("slug_taken", "A hotel with this slug already exists.", { field: "slug" });
@@ -363,7 +408,7 @@ export async function createHotel(input: CreateHotelInput): Promise<HotelSummary
   await run(
     `INSERT INTO hotels
        (id, slug, name, city_id, address, description, star_rating, guest_rating, review_count, image, amenities, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`,
     id,
     slug,
     name,

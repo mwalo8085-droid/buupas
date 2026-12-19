@@ -1,102 +1,39 @@
-# BuuPass — Deployment Guide
+# Deployment guide (Vercel + Neon)
 
-This document describes how to deploy the BuuPass application to production.
+## One-time setup
 
-## 1. Supported Deployment Architecture
+1. Push the repository to GitHub and import it in Vercel (framework: Next.js; the build command is picked up
+   from the `vercel-build` script automatically).
+2. In the Vercel project open **Storage → Create Database → Neon** and connect it to the project for
+   Production, Preview and Development. This creates `DATABASE_URL`, `DATABASE_URL_UNPOOLED` and related variables.
+3. Under **Settings → Environment Variables** add `ADMIN_EMAIL` and `ADMIN_PASSWORD`
+   (and optionally `NEXT_PUBLIC_PAYMENT_WHATSAPP_NUMBER`, `NEXT_PUBLIC_SITE_URL`). See `ENVIRONMENT_VARIABLES.md`.
+4. Deploy. The build creates the tables and loads the reference data automatically (see `DATABASE_DEPLOYMENT.md`).
 
-BuuPass is a Next.js 16 application with a SQLite database. For production:
+## Checking a deployment
 
-| Component | Recommendation |
-|-----------|---------------|
-| Application hosting | Vercel (Next.js-optimized) or any Node.js host |
-| Database | Managed PostgreSQL (SQLite is file-based and unsuitable for serverless/multi-instance) |
-| Redis | Optional, if caching/session store is needed |
-| Asset storage | Azure Blob Storage (configured via `images.remotePatterns`) or S3 |
-| Payments | External provider (currently WhatsApp-based stub; integrate M-Pesa/Airtel/card provider) |
-| DNS / SSL | Managed by your DNS/CDN provider (Vercel handles this automatically) |
+- `GET /api/v1/health` returns `"status": "ok"` and `"database": "postgres"`.
+- Search a route (for example Nairobi → Nakuru), book a seat, reload and confirm the booking is still there.
+- Log in at `/admin-login`, edit a bus or schedule, redeploy, and confirm the change persisted.
 
-## 2. Prerequisites
-
-- Node.js 20+
-- npm
-- A production database (PostgreSQL recommended — see `docs/DATABASE_DEPLOYMENT.md`)
-- Environment variables configured (see `.env.example` and `docs/ENVIRONMENT_VARIABLES.md`)
-
-## 3. Build and Start Commands
+## Local development
 
 ```bash
-# Install dependencies
 npm install
-
-# Type-check
-npx tsc --noEmit
-
-# Lint
-npm run lint
-
-# Run tests
-npm test
-
-# Production build
-npm run build
-
-# Production start
-npm run start
+vercel env pull .env.local     # or copy .env.example and fill it in
+npm run db:setup               # create tables + reference data in your Neon (dev) branch
+npm run dev                    # http://localhost:3000
+npm test                       # runs against in-memory Postgres, no setup needed
 ```
 
-## 4. Vercel Deployment
+Use a separate Neon branch for development so experiments never touch production data.
 
-If deploying to Vercel:
+## The `server/` folder
 
-1. Connect your GitHub repository to Vercel.
-2. Configure the build command: `npm run build`
-3. Configure the output directory: `.next` (Next.js default)
-4. Add environment variables in the Vercel dashboard (see `.env.example`).
-5. Deploy on push to `main`.
+`server/` is a separate Express prototype with its own Postgres schema. The website does **not** use it and Vercel
+does not deploy it. Run it with `npm run dev:all` only if you are working on it.
 
-Vercel automatically handles HTTPS, CDN, and caching.
+## Rollback
 
-## 5. Database Migration Procedure
-
-Database migrations run automatically on first application startup via `src/server/db.ts`. The migration system:
-
-- Creates all base tables if they don't exist.
-- Runs versioned migrations (up to version 10).
-- Seeds initial data (cities, operators, routes, schedules, etc.) using `INSERT OR IGNORE`.
-
-**Important:** The migration runs on the first `getDb()` call. In a serverless environment, each function invocation may trigger this. Ensure your database supports concurrent access.
-
-For PostgreSQL production deployment, see `docs/DATABASE_DEPLOYMENT.md`.
-
-## 6. Health Check
-
-The `/api/v1/health` endpoint returns database connectivity status:
-
-```bash
-curl https://your-domain.com/api/v1/health
-```
-
-Expected response:
-```json
-{
-  "status": "ok",
-  "service": "buupass-api",
-  "version": "v1",
-  "database": "sqlite",
-  "time": "2026-12-15T..."
-}
-```
-
-## 7. Environment Variables
-
-All environment variables are documented in `.env.example` and `docs/ENVIRONMENT_VARIABLES.md`. Set these in your hosting provider's dashboard. Never commit `.env` to version control.
-
-## 8. Rollback
-
-See `docs/ROLLBACK_PROCEDURE.md` for rollback instructions.
-
-## 9. Security
-
-- All production environment variables must be set before first deploy.
-- `validateAuthConfig()` in `src/server/auth.ts` throws in production if `OTP_SECRET`, `ADMIN_EMAIL`, or `ADMIN_PASSWORD` use default values.
-- Do not deploy with development defaults in production.
+See `ROLLBACK_PROCEDURE.md`. Migrations are additive; roll the code back in Vercel and restore data with Neon's
+point-in-time restore if needed.

@@ -1,4 +1,4 @@
-﻿import type { NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import { api, json, created, queryInt, readJson } from "@/server/http";
 import { requireAdmin } from "@/server/auth";
 import { searchHotels, createHotel, type CreateHotelInput } from "@/server/services/hotels";
@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const GET = api(async (request: NextRequest) => {
   const params = request.nextUrl.searchParams;
   return json(
-    searchHotels({
+    await searchHotels({
       destination: params.get("destination"),
       checkIn: params.get("checkIn"),
       checkOut: params.get("checkOut"),
@@ -22,7 +22,6 @@ export const GET = api(async (request: NextRequest) => {
 export const POST = api(async (request: NextRequest) => {
   await requireAdmin(request);
   const body = await readJson(request);
-  const hotel = createHotel(body as CreateHotelInput);
+  const hotel = await createHotel(body as CreateHotelInput);
   return created({ hotel });
 });
-

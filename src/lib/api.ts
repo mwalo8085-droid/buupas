@@ -6,6 +6,7 @@
   AuthSession,
   BookingDetail,
   Bus,
+  AdminRoute,
   BusRoute,
   City,
   Flight,
@@ -78,6 +79,7 @@ function defaultBaseUrl(): string {
     process.env.INTERNAL_API_URL ??
     process.env.NEXT_PUBLIC_SITE_URL ??
     process.env.NEXT_PUBLIC_APP_URL ??
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined) ??
     `http://localhost:${process.env.PORT ?? 3000}`;
   return configured.replace(/\/$/, "");
 }
@@ -502,6 +504,26 @@ export const scheduleApi = {
     await apiRequest<void>(`/schedules/${encodeURIComponent(id)}`, {
       method: "DELETE",
     });
+  },
+};
+
+export const routeApi = {
+  /** Admin: list bus routes. */
+  async list(filters: { status?: string; query?: string } = {}): Promise<AdminRoute[]> {
+    const result = await apiRequest<{ routes: AdminRoute[] }>("/routes", { query: filters });
+    return result.routes;
+  },
+
+  /** Admin: create a new city-to-city route. */
+  async create(input: {
+    originCityId: string;
+    destinationCityId: string;
+    durationMin: number;
+    basePriceCents: number;
+    distanceKm?: number;
+  }): Promise<AdminRoute> {
+    const result = await apiRequest<{ route: AdminRoute }>("/routes", { method: "POST", body: input });
+    return result.route;
   },
 };
 

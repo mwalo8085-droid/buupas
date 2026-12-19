@@ -1,4 +1,4 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { loginAdmin } from "@/server/auth";
 import { api, readJson } from "@/server/http";
 import { requiredString } from "@/server/validate";
@@ -19,4 +19,3 @@ export const POST = api(async (request) => {
   });
   return response;
 });
-

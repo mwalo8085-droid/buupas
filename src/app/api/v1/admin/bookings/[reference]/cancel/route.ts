@@ -11,7 +11,7 @@ export const POST = api<Context>(async (request, context) => {
   await requireAdmin(request);
   const { reference } = await context.params;
   try {
-    const booking = cancelAdminBooking(reference);
+    const booking = await cancelAdminBooking(reference);
     return json({ booking });
   } catch (error) {
     if (error instanceof Error && error.message.includes("not found")) {

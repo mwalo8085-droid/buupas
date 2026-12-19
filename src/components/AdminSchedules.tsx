@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRightIcon, BusIcon, SearchIcon, XIcon } from "@/components/icons";
+import AdminNewTrip from "@/components/AdminNewTrip";
 import { scheduleApi } from "@/lib/api";
 import { formatDuration, formatMoney, formatTime } from "@/lib/format";
 import type { Schedule } from "@/types/api";
@@ -46,6 +47,7 @@ export default function AdminSchedules({ initialSchedules }: AdminSchedulesProps
 
   const [selectedSchedule, setSelectedSchedule] = useState<Schedule | null>(null);
   const [editSchedule, setEditSchedule] = useState<Schedule | null>(null);
+  const [newTripOpen, setNewTripOpen] = useState(false);
   const [deleteScheduleId, setDeleteScheduleId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const visible = useMemo(() => {
@@ -179,10 +181,10 @@ return (
         </div>
         <button
           type="button"
-          onClick={() => setEditSchedule(null)}
+          onClick={() => setNewTripOpen(true)}
           className="inline-flex h-10 items-center justify-center rounded-xl bg-[#cf2264] px-4 text-[12px] font-extrabold text-white hover:bg-[#b81d58] shadow-[0_10px_22px_-12px_rgba(207,34,100,0.8)]"
         >
-          <BusIcon className="h-4 w-4 mr-2" /> New schedule
+          <BusIcon className="h-4 w-4 mr-2" /> New trip
         </button>
       </div>
 
@@ -483,6 +485,16 @@ return (
             </div>
           </aside>
         </div>
+      )}
+
+      {newTripOpen && (
+        <AdminNewTrip
+          onClose={() => setNewTripOpen(false)}
+          onCreated={(created) => {
+            setSchedules((prev) => [created, ...prev]);
+            setNewTripOpen(false);
+          }}
+        />
       )}
 
       {/* Edit schedule form slide-over */}

@@ -1,4 +1,4 @@
-﻿import type { NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import { requireUser } from "@/server/auth";
 import { api, created, readJson, json, notFound, conflict, badRequest } from "@/server/http";
 import { requiredString, requiredEnum, optionalString } from "@/server/validate";
@@ -39,7 +39,7 @@ export const POST = api(async (request: NextRequest) => {
   await run(
     `INSERT INTO payments
        (id, booking_id, provider, status, amount_cents, currency, phone, provider_ref, failure_reason, created_at, completed_at)
-     VALUES (?, ?, ?, 'whatsapp', ?, ?, ?, NULL, NULL, ?, NULL)`,
+     VALUES (?, ?, 'whatsapp', 'pending', ?, ?, ?, NULL, NULL, ?, NULL)`,
     paymentId,
     booking.id,
     booking.total_cents,
@@ -89,10 +89,7 @@ export const GET = api(async (request: NextRequest) => {
     failure_reason: string | null;
     created_at: string;
     completed_at: string | null;
-  }>(
-    "SELECT * FROM payments WHERE booking_id = ? ORDER BY created_at DESC",
-    booking.id,
-  );
+  }>("SELECT * FROM payments WHERE booking_id = ? ORDER BY created_at DESC", booking.id);
 
   return json({
     bookings: payments.map((payment) => ({

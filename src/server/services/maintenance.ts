@@ -1,5 +1,4 @@
-import { all, nowIso, run, sqliteToPostgres, transaction } from "../db-pg";
-import type { PoolClient } from "pg";
+import { all, nowIso, run, transaction } from "../db";
 
 /**
  * Releases inventory held by bookings whose payment window has passed.
@@ -9,12 +8,12 @@ import type { PoolClient } from "pg";
 export async function expireStaleBookings(): Promise<number> {
   const now = nowIso();
 
-  return transaction(async (client: PoolClient) => {
+  return await transaction(async () => {
     // Advisory lock prevents concurrent expiry processing across instances
-    const lockResult = await client.query(
+    const lockResult = await all<{ acquired: number }>(
       "SELECT pg_try_advisory_xact_lock(2345678901) AS acquired",
     );
-    if (!lockResult.rows[0]?.acquired) {
+    if (!lockResult[0]?.acquired) {
       return 0;
     }
 
@@ -25,21 +24,17 @@ export async function expireStaleBookings(): Promise<number> {
     if (stale.length === 0) return 0;
 
     for (const booking of stale) {
-      await client.query(
-        sqliteToPostgres(
-          "UPDATE bookings SET status = 'expired', updated_at = ? WHERE id = ? AND status = 'pending'",
-        ),
-        [now, booking.id],
+      await run(
+        "UPDATE bookings SET status = 'expired', updated_at = ? WHERE id = ? AND status = 'pending'",
+        now,
+        booking.id,
       );
-      await client.query(
-        sqliteToPostgres("DELETE FROM booking_seats WHERE booking_id = ?"),
-        [booking.id],
-      );
-      await client.query(
-        sqliteToPostgres(
-          "UPDATE payments SET status = 'failed', failure_reason = ?, completed_at = ? WHERE booking_id = ? AND status = 'pending'",
-        ),
-        ["Booking expired before payment was completed.", now, booking.id],
+      await run("DELETE FROM booking_seats WHERE booking_id = ?", booking.id);
+      await run(
+        "UPDATE payments SET status = 'failed', failure_reason = ?, completed_at = ? WHERE booking_id = ? AND status = 'pending'",
+        "Booking expired before payment was completed.",
+        now,
+        booking.id,
       );
     }
     return stale.length;

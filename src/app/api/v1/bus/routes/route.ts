@@ -1,4 +1,3 @@
-﻿
 import type { NextRequest } from "next/server";
 import { api, json, created, readJson } from "@/server/http";
 import { requireAdmin } from "@/server/auth";

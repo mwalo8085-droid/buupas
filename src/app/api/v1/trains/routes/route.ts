@@ -1,11 +1,7 @@
-﻿import type { NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import { api, json, created, readJson } from "@/server/http";
 import { requireAdmin } from "@/server/auth";
-import {
-  listTrainRoutes,
-  createTrainRoute,
-  type TrainRoute,
-} from "@/server/services/bus";
+import { listTrainRoutes, createTrainRoute, type TrainRoute } from "@/server/services/bus";
 
 export const dynamic = "force-dynamic";
 
@@ -28,4 +24,3 @@ export const POST = api(async (request: NextRequest) => {
   });
   return created({ route });
 });
-

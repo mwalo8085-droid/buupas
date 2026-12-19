@@ -1,15 +1,18 @@
-﻿export const NAIROBI_TIMEZONE = "Africa/Nairobi";
+export const NAIROBI_TIMEZONE = "Africa/Nairobi";
 
 const DAY_MS = 86_400_000;
 
 /** Current calendar date in Nairobi (YYYY-MM-DD). */
 export function todayInNairobi(): string {
-  return new Intl.DateTimeFormat("en-CA", {
+  // formatToParts is used instead of format() so the result never depends on a locale's date pattern.
+  const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: NAIROBI_TIMEZONE,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).format(new Date());
+  }).formatToParts(new Date());
+  const value = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
+  return `${value("year")}-${value("month")}-${value("day")}`;
 }
 
 export function addDays(date: string, days: number): string {

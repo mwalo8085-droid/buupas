@@ -6,7 +6,7 @@ import type { AvailableBusTrip } from "@/components/AvailableBusCard";
 import { connection } from "next/server";
 import { ApiError } from "@/server/http";
 import { searchTrips } from "@/server/services/bus";
-import { todayValue } from "@/lib/format";
+import { clampSearchDate } from "@/lib/format";
 
 interface RouteSearchProps {
   params: Promise<{ route: string }>;
@@ -19,11 +19,8 @@ interface RouteSearchProps {
   }>;
 }
 
-export default async function PublicBusSearchPage({
-  params,
-  searchParams,
-}: RouteSearchProps) {
-  // The inventory is backed by SQLite and can change when seats are held or
+export default async function PublicBusSearchPage({ params, searchParams }: RouteSearchProps) {
+  // The inventory is stored in Postgres and can change when seats are held or
   // released. Keep this route request-time rendered so every search reads the
   // current backend state instead of a prerendered result.
   await connection();
@@ -36,8 +33,12 @@ export default async function PublicBusSearchPage({
   const routeTo = routeParts[1] ? decodeURIComponent(routeParts[1]) : "Nakuru";
   const from = query.fromCityName?.trim() || routeFrom;
   const to = query.toCityName?.trim() || routeTo;
-  const onwardDate = query.onward?.trim() || todayValue();
-  const returnDate = query.return?.trim() || undefined;
+  // Dates from the URL can be stale (old tab, bookmark, visitor in another timezone). Move them into the
+  // range the API accepts instead of showing an error page.
+  const onwardDate = clampSearchDate(query.onward);
+  const returnDate = query.return?.trim()
+    ? clampSearchDate(query.return, { min: onwardDate })
+    : undefined;
   const tripType = query.tripType?.trim() || "One way";
 
   let outboundTrips: AvailableBusTrip[] = [];
@@ -49,7 +50,7 @@ export default async function PublicBusSearchPage({
   } catch (error) {
     lookupError =
       error instanceof ApiError && error.status === 400
-        ? "That search date is not valid. Choose a date within the next 365 days."
+        ? error.message
         : "We could not load buses right now. Please try again.";
   }
 
@@ -62,7 +63,7 @@ export default async function PublicBusSearchPage({
   }
 
   const cheapestTrip = outboundTrips.reduce<AvailableBusTrip | undefined>(
-    (cheapest, trip) => !cheapest || trip.priceCents < cheapest.priceCents ? trip : cheapest,
+    (cheapest, trip) => (!cheapest || trip.priceCents < cheapest.priceCents ? trip : cheapest),
     undefined,
   );
 
@@ -77,7 +78,11 @@ export default async function PublicBusSearchPage({
             initialDate={onwardDate}
             initialReturnDate={returnDate}
             tripType={tripType}
-            selectedFare={cheapestTrip ? { priceCents: cheapestTrip.priceCents, currency: cheapestTrip.currency } : undefined}
+            selectedFare={
+              cheapestTrip
+                ? { priceCents: cheapestTrip.priceCents, currency: cheapestTrip.currency }
+                : undefined
+            }
           />
 
           <BusSearchSummary resultCount={outboundTrips.length + (returnTrips?.length ?? 0)} />

@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRightIcon, BusIcon } from "@/components/icons";
-import { todayValue } from "@/lib/format";
+import { addDaysValue, clampSearchDate, maxSearchDate, todayValue } from "@/lib/format";
 
 export interface DateSelectorProps {
   from?: string;
@@ -17,11 +17,12 @@ export interface DateSelectorProps {
   onChange?: (dates: { onward: Date; return?: Date }) => void;
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+const STRIP_DAYS = 7;
 
-function parseLocalDate(value: string) {
+/** Calendar date (YYYY-MM-DD) as a local Date at noon, so daylight-saving shifts can never change the day. */
+function dateFromIso(value: string) {
   const [year, month, day] = value.split("-").map(Number);
-  return new Date(year, month - 1, day);
+  return new Date(year, month - 1, day, 12);
 }
 
 function formatDate(date: Date, includeYear = false) {
@@ -45,21 +46,63 @@ export default function DateSelector({
 }: DateSelectorProps) {
   const [tripTypeState, setTripTypeState] = useState(tripType);
   const isRoundTrip = tripTypeState === "Round trip";
-  const initial = useMemo(() => parseLocalDate(initialDate), [initialDate]);
-  const initialReturn = useMemo(
-    () => (initialReturnDate ? parseLocalDate(initialReturnDate) : null),
-    [initialReturnDate],
-  );
-  const [startOffset, setStartOffset] = useState(0);
-  const [selectedOffset, setSelectedOffset] = useState(0);
-  const [selectedReturnOffset, setSelectedReturnOffset] = useState(0);
+  const today = todayValue();
+  const maxDate = maxSearchDate(today);
+  const lastStripStart = addDaysValue(maxDate, -(STRIP_DAYS - 1));
+
+  // The URL is the single source of truth for what is selected. Nothing about the selection is kept
+  // in component state, so the highlighted day can never disagree with the day that was searched.
+  const selectedIso = clampSearchDate(initialDate, { min: today, max: maxDate });
+  const selectedReturnIso = initialReturnDate
+    ? clampSearchDate(initialReturnDate, { min: selectedIso, max: maxDate })
+    : null;
+
+  // Only the first visible day of each strip is state (it moves when the arrows are used).
+  const [onwardWindowStart, setOnwardWindowStart] = useState(selectedIso);
+  const [returnWindowStart, setReturnWindowStart] = useState(selectedReturnIso ?? selectedIso);
   const router = useRouter();
+
+  const keepStartInRange = (start: string, min: string) => {
+    const upper = lastStripStart < min ? min : lastStripStart;
+    if (start < min) return min;
+    if (start > upper) return upper;
+    return start;
+  };
+  const stripContains = (start: string, iso: string) => iso >= start && iso <= addDaysValue(start, STRIP_DAYS - 1);
+
+  const onwardStart = keepStartInRange(
+    stripContains(onwardWindowStart, selectedIso) ? onwardWindowStart : selectedIso,
+    today,
+  );
+  const returnFocus = selectedReturnIso ?? selectedIso;
+  const returnStart = keepStartInRange(
+    stripContains(returnWindowStart, returnFocus) ? returnWindowStart : returnFocus,
+    selectedIso,
+  );
+
+  function buildStrip(start: string, selected: string | null, min: string) {
+    return Array.from({ length: STRIP_DAYS }, (_, index) => {
+      const iso = addDaysValue(start, index);
+      const date = dateFromIso(iso);
+      return {
+        iso,
+        date,
+        label: formatDate(date),
+        isSelected: iso === selected,
+        isDisabled: iso < min || iso > maxDate,
+      };
+    });
+  }
+
+  const dates = buildStrip(onwardStart, selectedIso, today);
+  const returnDates = isRoundTrip ? buildStrip(returnStart, selectedReturnIso, selectedIso) : [];
 
   function updateTripType(value: "One way" | "Round trip") {
     setTripTypeState(value);
     const params = new URLSearchParams(window.location.search);
     params.set("fromCityName", from);
     params.set("toCityName", to);
+    params.set("onward", selectedIso);
     params.set("tripType", value);
     if (value !== "Round trip") params.delete("return");
     router.push(`/buses/${encodeURIComponent(from)}-to-${encodeURIComponent(to)}?${params.toString()}`, {
@@ -67,51 +110,15 @@ export default function DateSelector({
     });
   }
 
-  const dates = useMemo(
-    () =>
-      Array.from({ length: 7 }, (_, index) => {
-        const date = new Date(initial.getTime() + (startOffset + index) * DAY_MS);
-        return {
-          date,
-          offset: startOffset + index,
-          label: formatDate(date),
-          isSelected: selectedOffset === startOffset + index,
-        };
-      }),
-    [initial, selectedOffset, startOffset],
-  );
-
-  const returnDates = useMemo(() => {
-    if (!isRoundTrip) return [];
-    const base = initialReturn ?? initial;
-    return Array.from({ length: 7 }, (_, index) => {
-      const date = new Date(base.getTime() + (startOffset + index) * DAY_MS);
-      return {
-        date,
-        offset: startOffset + index,
-        label: formatDate(date),
-        isSelected: selectedReturnOffset === startOffset + index,
-      };
-    });
-  }, [initial, initialReturn, isRoundTrip, selectedReturnOffset, startOffset]);
-
-  const selectDate = (date: Date, offset: number) => {
-    setSelectedOffset(offset);
-
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    const onward = `${year}-${month}-${day}`;
-
+  const selectDate = (iso: string) => {
     const params = new URLSearchParams(window.location.search);
     params.set("fromCityName", from);
     params.set("toCityName", to);
-    params.set("onward", onward);
+    params.set("onward", iso);
     params.set("tripType", tripTypeState);
-    if (tripTypeState === "Round trip") {
-      const ret = returnDates.find((item) => item.isSelected);
-      if (ret) params.set("return", formatISO(ret.date));
-      else params.delete("return");
+    params.delete("date");
+    if (tripTypeState === "Round trip" && selectedReturnIso && selectedReturnIso >= iso) {
+      params.set("return", selectedReturnIso);
     } else {
       params.delete("return");
     }
@@ -119,36 +126,38 @@ export default function DateSelector({
       scroll: false,
     });
 
-    onChange?.({ onward: date, return: undefined });
+    onChange?.({ onward: dateFromIso(iso), return: undefined });
   };
 
-  const selectReturnDate = (date: Date, offset: number) => {
-    setSelectedReturnOffset(offset);
-
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    const ret = `${year}-${month}-${day}`;
-
+  const selectReturnDate = (iso: string) => {
     const params = new URLSearchParams(window.location.search);
     params.set("fromCityName", from);
     params.set("toCityName", to);
-    params.set("onward", formatISO(dates.find((item) => item.isSelected)?.date ?? initial));
-    params.set("return", ret);
+    params.set("onward", selectedIso);
+    params.set("return", iso);
     params.set("tripType", "Round trip");
+    params.delete("date");
     router.push(`/buses/${encodeURIComponent(from)}-to-${encodeURIComponent(to)}?${params.toString()}`, {
       scroll: false,
     });
 
-    onChange?.({ onward: dates.find((item) => item.isSelected)?.date ?? initial, return: date });
+    onChange?.({ onward: dateFromIso(selectedIso), return: dateFromIso(iso) });
   };
 
-  const shiftDates = (direction: -1 | 1) => {
-    setStartOffset((current) => Math.max(0, current + direction));
+  const shiftOnward = (direction: -1 | 1) => {
+    setOnwardWindowStart(keepStartInRange(addDaysValue(onwardStart, direction * STRIP_DAYS), today));
+  };
+  const shiftReturn = (direction: -1 | 1) => {
+    setReturnWindowStart(keepStartInRange(addDaysValue(returnStart, direction * STRIP_DAYS), selectedIso));
   };
 
-  const selectedDate = dates.find((item) => item.isSelected)?.date ?? initial;
-  const selectedReturnDate = returnDates.find((item) => item.isSelected)?.date;
+  const canGoEarlier = onwardStart > today;
+  const canGoLater = addDaysValue(onwardStart, STRIP_DAYS - 1) < maxDate;
+  const canGoEarlierReturn = returnStart > selectedIso;
+  const canGoLaterReturn = addDaysValue(returnStart, STRIP_DAYS - 1) < maxDate;
+
+  const selectedDate = dateFromIso(selectedIso);
+  const selectedReturnDate = selectedReturnIso ? dateFromIso(selectedReturnIso) : undefined;
   const fareLabel = selectedFare
     ? `${selectedFare.currency === "KES" ? "KSH" : selectedFare.currency} ${(selectedFare.priceCents / 100).toLocaleString("en-KE", { maximumFractionDigits: 0 })}`
     : "Selected";
@@ -211,21 +220,22 @@ export default function DateSelector({
         <button
           type="button"
           aria-label="Earlier dates"
-          disabled={startOffset === 0}
-          onClick={() => shiftDates(-1)}
+          disabled={!canGoEarlier}
+          onClick={() => shiftOnward(-1)}
           className="grid h-[62px] w-9 flex-none place-items-center rounded-lg text-[18px] text-brand disabled:cursor-default disabled:text-[#cbd5e1]"
         >
           ←
         </button>
 
         <div className="grid min-w-0 flex-1 grid-cols-7">
-          {dates.map(({ date, offset, label, isSelected }) => (
+          {dates.map(({ iso, label, isSelected, isDisabled }) => (
             <button
-              key={`outbound-${date.toISOString()}-${offset}`}
+              key={`outbound-${iso}`}
               type="button"
               aria-pressed={isSelected}
-              onClick={() => selectDate(date, offset)}
-              className={`relative flex h-[62px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-center text-[#252a31] transition-colors after:absolute after:bottom-0 after:left-4 after:right-4 after:h-[3px] after:rounded-t-full ${isSelected ? "bg-brand/[0.06] after:bg-brand" : "hover:bg-[#f8fafc] after:bg-transparent"}`}
+              disabled={isDisabled}
+              onClick={() => selectDate(iso)}
+              className={`relative flex h-[62px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-center text-[#252a31] transition-colors disabled:cursor-not-allowed disabled:opacity-40 after:absolute after:bottom-0 after:left-4 after:right-4 after:h-[3px] after:rounded-t-full ${isSelected ? "bg-brand/[0.06] after:bg-brand" : "hover:bg-[#f8fafc] after:bg-transparent"}`}
             >
               <span className={`text-[12px] font-semibold leading-4 sm:text-[13px] ${isSelected ? "text-ink-strong" : "text-[#475569]"}`}>
                 {label}
@@ -242,8 +252,9 @@ export default function DateSelector({
         <button
           type="button"
           aria-label="Later dates"
-          onClick={() => shiftDates(1)}
-          className="grid h-[62px] w-9 flex-none place-items-center rounded-lg text-[18px] text-brand"
+          disabled={!canGoLater}
+          onClick={() => shiftOnward(1)}
+          className="grid h-[62px] w-9 flex-none place-items-center rounded-lg text-[18px] text-brand disabled:cursor-default disabled:text-[#cbd5e1]"
         >
           →
         </button>
@@ -254,21 +265,22 @@ export default function DateSelector({
           <button
             type="button"
             aria-label="Earlier return dates"
-            disabled={startOffset === 0}
-            onClick={() => shiftDates(-1)}
+            disabled={!canGoEarlierReturn}
+            onClick={() => shiftReturn(-1)}
             className="grid h-[62px] w-9 flex-none place-items-center rounded-lg text-[18px] text-brand disabled:cursor-default disabled:text-[#cbd5e1]"
           >
             ←
           </button>
 
           <div className="grid min-w-0 flex-1 grid-cols-7">
-            {returnDates.map(({ date, offset, label, isSelected }) => (
+            {returnDates.map(({ iso, label, isSelected, isDisabled }) => (
               <button
-                key={`return-${date.toISOString()}-${offset}`}
+                key={`return-${iso}`}
                 type="button"
                 aria-pressed={isSelected}
-                onClick={() => selectReturnDate(date, offset)}
-                className={`relative flex h-[62px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-center text-[#252a31] transition-colors after:absolute after:bottom-0 after:left-4 after:right-4 after:h-[3px] after:rounded-t-full ${isSelected ? "bg-brand/[0.06] after:bg-brand" : "hover:bg-[#f8fafc] after:bg-transparent"}`}
+                disabled={isDisabled}
+                onClick={() => selectReturnDate(iso)}
+                className={`relative flex h-[62px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-center text-[#252a31] transition-colors disabled:cursor-not-allowed disabled:opacity-40 after:absolute after:bottom-0 after:left-4 after:right-4 after:h-[3px] after:rounded-t-full ${isSelected ? "bg-brand/[0.06] after:bg-brand" : "hover:bg-[#f8fafc] after:bg-transparent"}`}
               >
                 <span className={`text-[12px] font-semibold leading-4 sm:text-[13px] ${isSelected ? "text-ink-strong" : "text-[#475569]"}`}>
                   {label}
@@ -285,8 +297,9 @@ export default function DateSelector({
           <button
             type="button"
             aria-label="Later return dates"
-            onClick={() => shiftDates(1)}
-            className="grid h-[62px] w-9 flex-none place-items-center rounded-lg text-[18px] text-brand"
+            disabled={!canGoLaterReturn}
+            onClick={() => shiftReturn(1)}
+            className="grid h-[62px] w-9 flex-none place-items-center rounded-lg text-[18px] text-brand disabled:cursor-default disabled:text-[#cbd5e1]"
           >
             →
           </button>
@@ -294,11 +307,4 @@ export default function DateSelector({
       )}
     </section>
   );
-}
-
-function formatISO(date: Date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
 }

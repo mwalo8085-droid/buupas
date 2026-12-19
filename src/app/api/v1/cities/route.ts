@@ -1,4 +1,3 @@
-﻿
 import type { NextRequest } from "next/server";
 import { api, json } from "@/server/http";
 import { listCities } from "@/server/services/bus";

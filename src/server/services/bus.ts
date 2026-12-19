@@ -1,4 +1,4 @@
-import { all, one, newId, run, type SqlValue } from "../db-pg";
+import { all, one, newId, run, type SqlValue } from "../db";
 import { badRequest, conflict, notFound } from "../http";
 import { addDays, todayInNairobi, tripInstants } from "../time";
 import { parseJsonArray } from "../util";
@@ -1498,6 +1498,42 @@ export async function setRouteStatus(
   return await updateRoute(id, { status });
 }
 
+export async function setBusStatus(id: string, status: BusStatus): Promise<Bus | undefined> {
+  return await updateBus(id, { status });
+}
+
+export async function setOperatorStatus(
+  id: string,
+  status: OperatorStatus,
+): Promise<Operator | undefined> {
+  return await updateOperator(id, { status });
+}
+
+export async function setTrainStatus(id: string, status: string): Promise<Train | undefined> {
+  return await updateTrain(id, { status });
+}
+
+export async function setTrainRouteStatus(
+  id: string,
+  status: string,
+): Promise<TrainRoute | undefined> {
+  return await updateTrainRoute(id, { status });
+}
+
+export async function setTrainScheduleStatus(
+  id: string,
+  status: TrainStatus,
+): Promise<TrainSchedule | undefined> {
+  return await updateTrainSchedule(id, { status });
+}
+
+export async function setTrainStationStatus(
+  id: string,
+  status: string,
+): Promise<TrainStation | undefined> {
+  return await updateTrainStation(id, { status });
+}
+
 export async function deleteRoute(id: string): Promise<void> {
   const existing = await getRoute(id);
   if (!existing) throw notFound("Route not found.");
@@ -2456,16 +2492,16 @@ export type CreateTrainScheduleInput = {
 };
 
 export type UpdateTrainScheduleInput = {
-  train_route_id?: string;
-  operator_id?: string;
-  train_id?: string | null;
-  depart_time?: string;
-  arrival_time?: string;
-  duration_min?: number | null;
-  price_cents?: number | null;
+  trainRouteId?: string;
+  operatorId?: string;
+  trainId?: string | null;
+  departTime?: string;
+  arrivalTime?: string;
+  durationMin?: number | null;
+  priceCents?: number | null;
   currency?: string | null;
-  train_class?: string | null;
-  total_seats?: number | null;
+  trainClass?: string | null;
+  totalSeats?: number | null;
   amenities?: string[] | null;
   status?: string | null;
 };
@@ -2667,67 +2703,67 @@ export async function updateTrainSchedule(id: string, input: UpdateTrainSchedule
   const updates: string[] = [];
   const params: SqlValue[] = [];
 
-  if (input.train_route_id !== undefined) {
-    const trainRouteId = requiredString({ train_route_id: input.train_route_id }, "train_route_id", { min: 1, max: 100 });
+  if (input.trainRouteId !== undefined) {
+    const trainRouteId = requiredString({ trainRouteId: input.trainRouteId }, "trainRouteId", { min: 1, max: 100 });
     updates.push("train_route_id = ?");
     params.push(trainRouteId);
   }
-  if (input.operator_id !== undefined) {
-    const operatorId = requiredString({ operator_id: input.operator_id }, "operator_id", { min: 1, max: 100 });
+  if (input.operatorId !== undefined) {
+    const operatorId = requiredString({ operatorId: input.operatorId }, "operatorId", { min: 1, max: 100 });
     updates.push("operator_id = ?");
     params.push(operatorId);
   }
-  if (input.train_id !== null && input.train_id !== undefined) {
-    const train_id = input.train_id;
-    if (train_id) {
-      const train = await one<{ id: string }>("SELECT id FROM trains WHERE id = ?", train_id);
+  if (input.trainId !== null && input.trainId !== undefined) {
+    const trainId = input.trainId;
+    if (trainId) {
+      const train = await one<{ id: string }>("SELECT id FROM trains WHERE id = ?", trainId);
       if (!train) throw notFound("Train not found.");
     }
     updates.push("train_id = ?");
-    params.push(input.train_id);
+    params.push(input.trainId);
   }
-  if (input.depart_time !== undefined) {
-    const depart_time = requiredString({ depart_time: input.depart_time }, "departTime", {
+  if (input.departTime !== undefined) {
+    const departTime = requiredString({ departTime: input.departTime }, "departTime", {
       min: 5,
       max: 5,
       pattern: /^([0-1]\d|2[0-3]):[0-5]\d$/,
       patternMessage: '"departTime" must be in HH:MM format.',
     });
     updates.push("depart_time = ?");
-    params.push(depart_time);
+    params.push(departTime);
   }
-  if (input.arrival_time !== undefined) {
-    const arrival_time = requiredString({ arrival_time: input.arrival_time }, "arrivalTime", {
+  if (input.arrivalTime !== undefined) {
+    const arrivalTime = requiredString({ arrivalTime: input.arrivalTime }, "arrivalTime", {
       min: 5,
       max: 5,
       pattern: /^([0-1]\d|2[0-3]):[0-5]\d$/,
       patternMessage: '"arrivalTime" must be in HH:MM format.',
     });
     updates.push("arrival_time = ?");
-    params.push(arrival_time);
+    params.push(arrivalTime);
   }
-  if (input.duration_min !== null && input.duration_min !== undefined) {
-    const duration_min = requiredNumber({ duration_min: input.duration_min }, "duration_min", { min: 1, integer: true });
+  if (input.durationMin !== null && input.durationMin !== undefined) {
+    const durationMin = requiredNumber({ durationMin: input.durationMin }, "durationMin", { min: 1, integer: true });
     updates.push("duration_min = ?");
-    params.push(duration_min);
+    params.push(durationMin);
   }
-  if (input.price_cents !== null && input.price_cents !== undefined) {
-    const price_cents = requiredNumber({ price_cents: input.price_cents }, "price_cents", { min: 0 });
+  if (input.priceCents !== null && input.priceCents !== undefined) {
+    const priceCents = requiredNumber({ priceCents: input.priceCents }, "priceCents", { min: 0 });
     updates.push("price_cents = ?");
-    params.push(price_cents);
+    params.push(priceCents);
   }
   if (input.currency !== null && input.currency !== undefined) {
     const currency = optionalString({ currency: input.currency }, "currency", { max: 10 });
     updates.push("currency = ?");
     params.push(currency);
   }
-  if (input.train_class !== null && input.train_class !== undefined) {
+  if (input.trainClass !== null && input.trainClass !== undefined) {
     updates.push("train_class = ?");
-    params.push(input.train_class);
+    params.push(input.trainClass);
   }
-  if (input.total_seats !== null && input.total_seats !== undefined) {
+  if (input.totalSeats !== null && input.totalSeats !== undefined) {
     updates.push("total_seats = ?");
-    params.push(input.total_seats);
+    params.push(input.totalSeats);
   }
   if (input.amenities !== null && input.amenities !== undefined) {
     updates.push("amenities = ?");

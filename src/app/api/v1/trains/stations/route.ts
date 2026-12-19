@@ -1,11 +1,7 @@
-﻿import type { NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import { api, json, created, readJson } from "@/server/http";
 import { requireAdmin } from "@/server/auth";
-import {
-  listTrainStations,
-  createTrainStation,
-  type TrainStation,
-} from "@/server/services/bus";
+import { listTrainStations, createTrainStation, type TrainStation } from "@/server/services/bus";
 
 export const dynamic = "force-dynamic";
 
@@ -20,4 +16,3 @@ export const POST = api(async (request: NextRequest) => {
   const station = await createTrainStation(body as { code: string; name: string; fullName: string; status?: string });
   return created({ station });
 });
-

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useAuth } from "@/components/auth-context";
 import { bookingApi, errorMessage } from "@/lib/api";
 import { formatMoney } from "@/lib/format";
-import type { AuthCredentials, BookingDetail } from "@/types/api";
+import type { AuthCredentials, BookingDetail, PublicUser } from "@/types/api";
 
 interface ManageAccountModalProps {
   open: boolean;
@@ -140,7 +140,7 @@ function Stat({ value, label }: { value: string; label: string }) {
   );
 }
 
-function AdminUserPanel({ user, bookings, notice, onClick, busy }: { user: any; bookings: BookingDetail[] | null; notice: string | null; onClick: () => void; busy: boolean }) {
+function AdminUserPanel({ user, bookings, notice, onClick, busy }: { user: PublicUser; bookings: BookingDetail[] | null; notice: string | null; onClick: () => void; busy: boolean }) {
   return (
     <div className="flex min-h-[420px] flex-col">
       <div className="mb-2 text-[10px] font-bold uppercase tracking-[2.5px] text-[#b0b7c3]">My account</div>
