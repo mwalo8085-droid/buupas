@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 export const GET = api<Context>(async (request, context) => {
   await requireAdmin(request);
   const { id } = await context.params;
-  const schedule = getScheduleDetail(id);
+  const schedule = await getScheduleDetail(id);
   if (!schedule) throw notFound("Schedule not found.");
   return json({ schedule });
 });
@@ -24,7 +24,7 @@ export const PUT = api<Context>(async (request, context) => {
   await requireAdmin(request);
   const { id } = await context.params;
   const body = await readJson(request);
-  const schedule = updateSchedule(id, body as UpdateScheduleInput);
+  const schedule = await updateSchedule(id, body as UpdateScheduleInput);
   if (!schedule) throw notFound("Schedule not found.");
   return json({ schedule });
 });
@@ -33,7 +33,7 @@ export const PATCH = api<Context>(async (request, context) => {
   await requireAdmin(request);
   const { id } = await context.params;
   const body = await readJson(request);
-  const schedule = updateSchedule(id, body as UpdateScheduleInput);
+  const schedule = await updateSchedule(id, body as UpdateScheduleInput);
   if (!schedule) throw notFound("Schedule not found.");
   return json({ schedule });
 });
@@ -41,6 +41,6 @@ export const PATCH = api<Context>(async (request, context) => {
 export const DELETE = api<Context>(async (request, context) => {
   await requireAdmin(request);
   const { id } = await context.params;
-  deleteSchedule(id);
+  await deleteSchedule(id);
   return json({ ok: true });
 });

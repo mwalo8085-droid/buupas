@@ -36,13 +36,13 @@ export const GET = api(async (request: NextRequest) => {
   const sortDir = params.get("sortDir")?.trim();
   if (sortDir) filters.sortDir = sortDir as ScheduleFilters["sortDir"];
 
-  return json({ schedules: listSchedules(filters) });
+  return json({ schedules: await listSchedules(filters) });
 });
 
 export const POST = api(async (request: NextRequest) => {
   await requireAdmin(request);
   const body = await readJson(request);
-  const schedule = createSchedule(body as CreateScheduleInput);
+  const schedule = await createSchedule(body as CreateScheduleInput);
   return created({ schedule });
 });
 

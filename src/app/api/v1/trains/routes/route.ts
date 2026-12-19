@@ -11,13 +11,13 @@ export const dynamic = "force-dynamic";
 
 export const GET = api(async (request: NextRequest) => {
   await requireAdmin(request);
-  return json({ routes: listTrainRoutes() });
+  return json({ routes: await listTrainRoutes() });
 });
 
 export const POST = api(async (request: NextRequest) => {
   await requireAdmin(request);
   const body = await readJson(request);
-  const route = createTrainRoute(body as {
+  const route = await createTrainRoute(body as {
     originStationId: string;
     destinationStationId: string;
     distanceKm?: number;

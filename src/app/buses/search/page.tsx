@@ -47,24 +47,24 @@ export default async function BusSearchPage({
   let lookupFailed = false;
 
   try {
-    outboundTrips = searchTrips({
+    outboundTrips = (await searchTrips({
       from,
       to,
       date: onwardDate,
       passengers: 1,
-    }).trips;
+    })).trips;
   } catch {
     lookupFailed = true;
   }
 
   if (tripType === "Round trip" && returnDate) {
     try {
-      returnTrips = searchTrips({
+      returnTrips = (await searchTrips({
         from: to,
         to: from,
         date: returnDate,
         passengers: 1,
-      }).trips;
+      })).trips;
     } catch {
       // Return lookup failed; continue with outbound only.
     }

@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRightIcon, BusIcon, SearchIcon, XIcon } from "@/components/icons";
+import OperatorLogoSelector from "@/components/OperatorLogoSelector";
 import { busApi } from "@/lib/api";
+import { normalizeOperatorLogoUrl } from "@/lib/format";
 import type { Operator } from "@/types/api";
 
 const STATUSES: { value: "active" | "inactive"; label: string }[] = [
@@ -43,6 +45,7 @@ export default function AdminOperators({ initialOperators }: AdminOperatorsProps
   const [deleteOperatorId, setDeleteOperatorId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [createOperatorOpen, setCreateOperatorOpen] = useState(false);
+  const [createLogoUrl, setCreateLogoUrl] = useState<string | null>(null);
   const visible = useMemo(() => {
   let result = operators.filter((operator) => {
     const text = `${operator.name} ${operator.registrationNumber ?? ""} ${operator.contactPerson ?? ""}`.toLowerCase();
@@ -248,7 +251,7 @@ return (
                     <div className="flex items-center gap-3">
                       {operator.logoUrl ? (
                         <img
-                          src={operator.logoUrl}
+                          src={normalizeOperatorLogoUrl(operator.logoUrl) ?? undefined}
                           alt=""
                           className="h-9 w-9 rounded-full object-cover"
                         />
@@ -418,18 +421,20 @@ return (
               event.preventDefault();
               const formData = new FormData(event.currentTarget);
               const name = formData.get("name") as string;
+              const slug = formData.get("slug") as string;
               const email = formData.get("email") as string || null;
               const phone = formData.get("phone") as string || null;
               const address = formData.get("address") as string || null;
               const contactPerson = formData.get("contactPerson") as string || null;
               const registrationNumber = formData.get("registrationNumber") as string || null;
-              const logoUrl = formData.get("logoUrl") as string || null;
+              const logoUrl = editOperator?.logoUrl ?? null;
               const rating = Number(formData.get("rating"));
               const status = formData.get("status") as "active" | "inactive";
 
               setLoading(true);
               try {
                 const updated = await busApi.updateOperator(editOperator.id, {
+                  slug,
                   name,
                   email,
                   phone,
@@ -483,7 +488,12 @@ return (
                 </div>
                 <div>
                   <p className="text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#94a3b8]">Logo URL</p>
-                  <input name="logoUrl" type="url" defaultValue={editOperator.logoUrl ?? ""} className="mt-1 block w-full rounded-lg border border-[#e2e8f0] bg-white px-3 py-2 text-[12px] font-semibold text-[#111827] outline-none focus:border-[#cf2264]" />
+                  <OperatorLogoSelector
+                    value={editOperator?.logoUrl ?? null}
+                    onChange={(logoUrl) =>
+                      setEditOperator(editOperator ? { ...editOperator, logoUrl } : null)
+                    }
+                  />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
@@ -537,7 +547,7 @@ return (
               const address = formData.get("address") as string || undefined;
               const contactPerson = formData.get("contactPerson") as string || undefined;
               const registrationNumber = formData.get("registrationNumber") as string || undefined;
-              const logoUrl = formData.get("logoUrl") as string || undefined;
+              const logoUrl = createLogoUrl;
               const rating = Number(formData.get("rating")) || 0;
               const status = formData.get("status") as "active" | "inactive";
 
@@ -597,7 +607,10 @@ return (
                 </div>
                 <div>
                   <p className="text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#94a3b8]">Logo URL</p>
-                  <input name="logoUrl" type="url" className="mt-1 block w-full rounded-lg border border-[#e2e8f0] bg-white px-3 py-2 text-[12px] font-semibold text-[#111827] outline-none focus:border-[#cf2264]" />
+                  <OperatorLogoSelector
+                    value={createLogoUrl}
+                    onChange={setCreateLogoUrl}
+                  />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>

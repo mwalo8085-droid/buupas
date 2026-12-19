@@ -43,7 +43,7 @@ export const GET = api(async (request: NextRequest) => {
   const pageSize = params.get("pageSize")?.trim();
   if (pageSize) filters.pageSize = Number(pageSize);
 
-  const result = listAdminBookings(filters);
+  const result = await listAdminBookings(filters);
   return json(result);
 });
 

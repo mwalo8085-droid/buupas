@@ -35,13 +35,13 @@ export const GET = api(async (request: NextRequest) => {
   const sortDir = params.get("sortDir")?.trim();
   if (sortDir) filters.sortDir = sortDir as TrainFilters["sortDir"];
 
-  return json({ schedules: listTrainSchedules(filters) });
+  return json({ schedules: await listTrainSchedules(filters) });
 });
 
 export const POST = api(async (request: NextRequest) => {
   await requireAdmin(request);
   const body = await readJson(request);
-  const schedule = createTrainSchedule(body as {
+  const schedule = await createTrainSchedule(body as {
     routeId: string;
     operatorId: string;
     departTime: string;

@@ -1,8 +1,11 @@
 "use client";
 
+import type { FunctionComponent } from "react";
+
 import {
   BusIcon,
   HotelIcon,
+  IconProps,
   PlaneIcon,
   TourIcon,
   TrainIcon,
@@ -13,7 +16,15 @@ interface ProductNavProps {
   activeProduct?: string;
 }
 
-const PRODUCTS = [
+interface ProductItem {
+  label: string;
+  Icon: FunctionComponent<IconProps>;
+  href: string;
+  external: boolean;
+  badge?: string;
+}
+
+const PRODUCTS: ProductItem[] = [
   {
     label: "Buses",
     Icon: BusIcon,

@@ -8,5 +8,6 @@ type Context = { params: Promise<{ reference: string }> };
 export const GET = api<Context>(async (request: NextRequest, context) => {
   const session = await optionalUser(request);
   const { reference } = await context.params;
-  return json({ booking: await getBooking(reference, session?.user.id ?? null) });
+  const accessToken = request.headers.get("X-Access-Token") ?? undefined;
+  return json({ booking: await getBooking(reference, session?.user.id ?? null, accessToken) });
 });

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 
 const mockExec = vi.fn();
@@ -8,12 +9,18 @@ const mockDb = {
   prepare: mockPrepare,
 };
 
-vi.mock("../db", () => ({
+const mockClientQuery = vi.fn().mockResolvedValue({ rows: [], rowCount: 0 });
+
+vi.mock("../db-pg", () => ({
   getDb: vi.fn(() => mockDb),
   all: vi.fn(() => []),
   one: vi.fn(() => undefined),
   run: vi.fn(() => ({ changes: 1, lastInsertRowid: 1 })),
-  transaction: vi.fn((fn) => fn()),
+  sqliteToPostgres: vi.fn((sql: string) => sql),
+  transaction: vi.fn(async (fn) => {
+    const mockClient = { query: mockClientQuery };
+    return fn(mockClient);
+  }),
   nowIso: () => "2026-12-15T00:00:00.000Z",
   isoFromNow: (ms: number) => new Date(Date.now() + ms).toISOString(),
   newId: () => `test-id-${Math.random().toString(36).slice(2)}`,
@@ -27,11 +34,11 @@ import {
   BUS_HOLD_MS,
   HOTEL_HOLD_MS,
 } from "./bookings";
-import { all, one, run } from "../db";
+import { all, one, run } from "../db-pg";
 
-const mockAll = vi.mocked(all);
-const mockOne = vi.mocked(one);
-const mockRun = vi.mocked(run);
+const mockAll = all as any;
+const mockOne = one as any;
+const mockRun = run as any;
 
 const scheduleRow = {
   id: "sch_1",
@@ -83,6 +90,8 @@ const bookingRow = {
   expires_at: null,
   confirmed_at: null,
   cancelled_at: null,
+  confirmed_by: null,
+  access_token_hash: null,
   created_at: "2026-12-15T00:00:00.000Z",
   updated_at: "2026-12-15T00:00:00.000Z",
 };
@@ -99,6 +108,7 @@ function resetMocks() {
   mockRun.mockReturnValue({ changes: 1, lastInsertRowid: 1 });
   mockExec.mockReturnValue(undefined);
   mockOne.mockReturnValue(undefined);
+  mockClientQuery.mockResolvedValue({ rows: [], rowCount: 0 });
 }
 
 beforeEach(() => {
@@ -111,14 +121,14 @@ afterEach(() => {
 });
 
 describe("createBusBooking", () => {
-  it("creates a guest bus booking successfully", () => {
+  it("creates a guest bus booking successfully", async () => {
     mockOne
       .mockReturnValueOnce(scheduleRow)  // getSchedule
       .mockReturnValueOnce(undefined)    // reference check (not found)
       .mockReturnValueOnce(bookingRow);  // getBookingRow
     mockAll.mockReturnValue([]);
 
-    const booking = createBusBooking(null, {
+    const booking = await createBusBooking(null, {
       scheduleId: "sch_1",
       travelDate: "2026-12-20",
       seats: [{ seatNumber: 1, passengerName: "John Doe", passengerPhone: "+254700123456" }],
@@ -132,28 +142,28 @@ describe("createBusBooking", () => {
     expect(booking.totalCents).toBe(150000);
   });
 
-  it("throws when the schedule does not exist", () => {
+  it("throws when the schedule does not exist", async () => {
     mockOne.mockReturnValue(undefined);
 
-    expect(() =>
+    await expect(
       createBusBooking(null, {
         scheduleId: "nonexistent",
         travelDate: "2026-12-20",
         seats: [{ seatNumber: 1, passengerName: "John Doe" }],
         contact: { name: "John Doe", phone: "+254700123456" },
       }),
-    ).toThrow(/That bus trip does not exist/);
+    ).rejects.toThrow(/That bus trip does not exist/);
   });
 
-  it("rejects past travel dates", () => {
-    expect(() =>
+  it("rejects past travel dates", async () => {
+    await expect(
       createBusBooking(null, {
         scheduleId: "sch_1",
         travelDate: "2020-01-01",
         seats: [{ seatNumber: 1, passengerName: "John Doe" }],
         contact: { name: "John Doe", phone: "+254700123456" },
       }),
-    ).toThrow(/cannot be in the past/);
+    ).rejects.toThrow(/must be today or a future date/);
   });
 
   it("holds expire after BUS_HOLD_MS", () => {
@@ -162,7 +172,7 @@ describe("createBusBooking", () => {
 });
 
 describe("createHotelBooking", () => {
-  it("creates a guest hotel booking successfully", () => {
+  it("creates a guest hotel booking successfully", async () => {
     mockOne
       .mockReturnValueOnce(roomTypeRow)   // getRoomType
       .mockReturnValueOnce(roomTypeRow)   // countAvailableRooms → getRoomType
@@ -171,7 +181,7 @@ describe("createHotelBooking", () => {
       .mockReturnValueOnce(hotelBookingRow); // getBookingRow
     mockAll.mockReturnValue([]);
 
-    const booking = createHotelBooking(null, {
+    const booking = await createHotelBooking(null, {
       roomTypeId: "rm_1",
       checkIn: "2026-12-20",
       checkOut: "2026-12-23",
@@ -187,10 +197,10 @@ describe("createHotelBooking", () => {
     expect(booking.totalCents).toBe(950000 * 3 * 1);
   });
 
-  it("throws when the room type does not exist", () => {
+  it("throws when the room type does not exist", async () => {
     mockOne.mockReturnValue(undefined);
 
-    expect(() =>
+    await expect(
       createHotelBooking(null, {
         roomTypeId: "nonexistent",
         checkIn: "2026-12-20",
@@ -199,11 +209,11 @@ describe("createHotelBooking", () => {
         adults: 2,
         contact: { name: "John Doe", phone: "+254700123456" },
       }),
-    ).toThrow(/That room type does not exist/);
+    ).rejects.toThrow(/That room type does not exist/);
   });
 
-  it("rejects past check-in dates", () => {
-    expect(() =>
+  it("rejects past check-in dates", async () => {
+    await expect(
       createHotelBooking(null, {
         roomTypeId: "rm_1",
         checkIn: "2020-01-01",
@@ -212,7 +222,7 @@ describe("createHotelBooking", () => {
         adults: 2,
         contact: { name: "John Doe", phone: "+254700123456" },
       }),
-    ).toThrow(/cannot be in the past/);
+    ).rejects.toThrow(/cannot be in the past/);
   });
 
   it("holds expire after HOTEL_HOLD_MS", () => {
@@ -221,15 +231,88 @@ describe("createHotelBooking", () => {
 });
 
 describe("getBooking", () => {
-  it("throws notFound for nonexistent reference", () => {
+  const testToken = "bpt_" + createHash("sha256").update("test-get-token").digest("hex");
+  const testTokenHash = createHash("sha256").update(testToken).digest("hex");
+  const routeBooking = { ...bookingRow, access_token_hash: testTokenHash };
+
+  it("throws unauthorized when no access token for guest access", async () => {
+    mockOne.mockReturnValueOnce(routeBooking);
+    await expect(getBooking("BP-A1B2C3D4E5", null)).rejects.toThrow(/Access token is required/);
+  });
+
+  it("throws unauthorized when invalid access token for guest access", async () => {
+    mockOne.mockReturnValueOnce(routeBooking);
+    await expect(getBooking("BP-A1B2C3D4E5", null, "wrong-token")).rejects.toThrow(
+      /Invalid access token/,
+    );
+  });
+
+  it("throws notFound for nonexistent reference", async () => {
     mockOne.mockReturnValue(undefined);
-    expect(() => getBooking("BP-NONEXISTENT", null)).toThrow(/not found/i);
+    await expect(getBooking("BP-NONEXISTENT", null, testToken)).rejects.toThrow(/not found/i);
+  });
+
+  it("succeeds with valid access token for guest access", async () => {
+    mockOne
+      .mockReturnValueOnce(routeBooking) // getBookingRow
+      .mockReturnValueOnce(routeBooking); // verifyAccessToken → getBookingRow
+    mockAll.mockReturnValue([]);
+    const result = await getBooking("BP-A1B2C3D4E5", null, testToken);
+    expect(result.reference).toBe("BP-A1B2C3D4E5");
+    expect(result.status).toBe("pending");
+  });
+
+  it("succeeds for authenticated owner", async () => {
+    mockOne.mockReturnValueOnce({ ...bookingRow, user_id: "owner_1" });
+    mockAll.mockReturnValue([]);
+    const result = await getBooking("BP-A1B2C3D4E5", "owner_1");
+    expect(result.reference).toBe("BP-A1B2C3D4E5");
+  });
+
+  it("rejects authenticated non-owner", async () => {
+    mockOne.mockReturnValueOnce({ ...bookingRow, user_id: "owner_1" });
+    await expect(getBooking("BP-A1B2C3D4E5", "user_2")).rejects.toThrow(/not found/i);
   });
 });
 
 describe("cancelBooking", () => {
-  it("throws notFound for nonexistent reference", () => {
+  const testToken = "bpt_" + createHash("sha256").update("test-cancel-token").digest("hex");
+  const testTokenHash = createHash("sha256").update(testToken).digest("hex");
+  const routeBooking = { ...bookingRow, access_token_hash: testTokenHash };
+
+  it("throws unauthorized when no access token for guest cancellation", async () => {
+    mockOne.mockReturnValueOnce(routeBooking);
+    await expect(cancelBooking("BP-A1B2C3D4E5", null)).rejects.toThrow(/Access token is required/);
+  });
+
+  it("throws unauthorized when invalid access token for guest cancellation", async () => {
+    mockOne
+      .mockReturnValueOnce(routeBooking) // getBookingRow in cancelBooking
+      .mockReturnValueOnce(routeBooking); // getBookingRow in verifyAccessToken
+    await expect(cancelBooking("BP-A1B2C3D4E5", null, "wrong-token")).rejects.toThrow(
+      /Invalid access token/,
+    );
+  });
+
+  it("throws notFound for nonexistent reference", async () => {
     mockOne.mockReturnValue(undefined);
-    expect(() => cancelBooking("BP-NONEXISTENT")).toThrow(/not found/i);
+    await expect(cancelBooking("BP-NONEXISTENT", null, testToken)).rejects.toThrow(
+      /not found/i,
+    );
+  });
+
+  it("succeeds for authenticated owner", async () => {
+    mockOne
+      .mockReturnValueOnce({ ...bookingRow, user_id: "owner_1", status: "pending" }) // ownedBooking in cancelBooking
+      .mockReturnValueOnce({ ...bookingRow, user_id: "owner_1" }); // ownedBooking in final getBooking
+    mockRun.mockReturnValue({ changes: 1, lastInsertRowid: 0 });
+    mockAll.mockReturnValue([]);
+    const result = await cancelBooking("BP-A1B2C3D4E5", "owner_1");
+    expect(result.reference).toBe("BP-A1B2C3D4E5");
+  });
+
+  it("rejects authenticated non-owner", async () => {
+    mockOne.mockReturnValueOnce({ ...bookingRow, user_id: "owner_1" });
+    await expect(cancelBooking("BP-A1B2C3D4E5", "user_2")).rejects.toThrow(/not found/i);
   });
 });

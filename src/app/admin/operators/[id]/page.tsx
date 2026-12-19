@@ -6,7 +6,7 @@ export default async function AdminOperatorProfilePage({
   params,
 }: Readonly<{ params: Promise<{ id: string }> }>) {
   const { id } = await params;
-  const operator = getOperator(id);
+  const operator = await getOperator(id);
   if (!operator) throw notFound("Operator not found.");
   return <AdminOperatorProfile initialOperator={operator} />;
 }

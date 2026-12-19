@@ -12,9 +12,10 @@ import hotelsRoutes from "./routes/hotels";
 import operatorsRoutes from "./routes/operators";
 import paymentsRoutes from "./routes/payments";
 import schedulesRoutes from "./routes/schedules";
+import busTripsRoutes from "./routes/bus-trips";
 import trainsRoutes from "./routes/trains";
 
-const app = express();
+const app: express.Application = express();
 const PORT = process.env.PORT || 3001;
 
 app.use(cors());
@@ -46,6 +47,9 @@ app.use("/api/v1/payments", paymentsRoutes);
 
 // Schedules routes
 app.use("/api/v1/schedules", schedulesRoutes);
+
+// Bus trips routes
+app.use("/api/v1/bus/trips", busTripsRoutes);
 
 // Trains routes
 app.use("/api/v1/trains", trainsRoutes);

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 
-vi.mock("./db", () => ({
+vi.mock("./db-pg", () => ({
   getDb: vi.fn(),
   all: vi.fn(),
   one: vi.fn(),
@@ -19,7 +19,7 @@ import {
   isAdminUser,
   loginAdmin,
 } from "./auth";
-import { one, run } from "./db";
+import { one, run } from "./db-pg";
 
 const mockedOne = vi.mocked(one);
 const mockedRun = vi.mocked(run);

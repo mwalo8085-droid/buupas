@@ -1,7 +1,7 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import type { NextRequest } from "next/server";
-import { all, isoFromNow, newId, nowIso, one, run } from "./db";
+import { all, isoFromNow, newId, nowIso, one, run } from "./db-pg";
 import { badRequest, conflict, forbidden, tooManyRequests, unauthorized } from "./http";
 
 const scryptAsync = promisify(scrypt);
@@ -118,11 +118,11 @@ function serializeUser(user: UserRow): PublicUser {
 }
 
 async function findUserByEmail(email: string): Promise<UserRow | undefined> {
-  return one<UserRow>("SELECT * FROM users WHERE email = ?", email);
+  return await one<UserRow>("SELECT * FROM users WHERE email = ?", email);
 }
 
 async function findUserById(id: string): Promise<UserRow | undefined> {
-  return one<UserRow>("SELECT * FROM users WHERE id = ?", id);
+  return await one<UserRow>("SELECT * FROM users WHERE id = ?", id);
 }
 
 /** Register a new customer account with email and password. Registration is optional. */
@@ -211,8 +211,11 @@ async function createSession(user: UserRow): Promise<{
   const token = `bps_${randomBytes(32).toString("hex")}`;
   const expiresAt = isoFromNow(SESSION_TTL_MS);
   const now = nowIso();
+
   await run(
-    "INSERT INTO sessions (id, user_id, token_hash, expires_at, created_at, last_used_at) VALUES (?, ?, ?, ?, ?, ?)",
+    `INSERT INTO sessions
+      (id, user_id, token_hash, expires_at, created_at, last_used_at)
+     VALUES (?, ?, ?, ?, ?, ?)`,
     newId(),
     user.id,
     hashToken(token),
@@ -220,7 +223,12 @@ async function createSession(user: UserRow): Promise<{
     now,
     now,
   );
-  return { token, expiresAt, user: serializeUser(user) };
+
+  return {
+    token,
+    expiresAt,
+    user: serializeUser(user),
+  };
 }
 
 function bearerToken(request: NextRequest): string | null {
@@ -303,7 +311,7 @@ export async function loginAdmin(email: string, password: string) {
   if (!user) {
     const now = nowIso();
     await run(
-      "INSERT INTO users (id, name, email, phone, password_hash, created_at, updated_at) VALUES (?, ?, ?, ?, NULL, ?, ?)",
+      "INSERT INTO users (id, name, email, phone, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
       newId(),
       "BuuPass Admin",
       expectedEmail,
@@ -400,5 +408,5 @@ export async function listAllUsers(): Promise<CustomerSummary[]> {
      ORDER BY u.created_at DESC
      LIMIT 200`,
   );
-  return users.map((user) => ({ ...user }));
+  return users.map((user: CustomerSummary) => ({ ...user }));
 }

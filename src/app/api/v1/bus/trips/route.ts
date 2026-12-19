@@ -24,4 +24,3 @@ export const GET = api(async (request: NextRequest) => {
     }),
   );
 });
-

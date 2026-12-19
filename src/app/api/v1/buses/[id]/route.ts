@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 export const GET = api<Context>(async (request, context) => {
   await requireAdmin(request);
   const { id } = await context.params;
-  const bus = getBus(id);
+  const bus = await getBus(id);
   if (!bus) throw notFound("Bus not found.");
   return json({ bus });
 });
@@ -24,7 +24,7 @@ export const PUT = api<Context>(async (request, context) => {
   await requireAdmin(request);
   const { id } = await context.params;
   const body = await readJson(request);
-  const bus = updateBus(id, body as UpdateBusInput);
+  const bus = await updateBus(id, body as UpdateBusInput);
   if (!bus) throw notFound("Bus not found.");
   return json({ bus });
 });
@@ -33,7 +33,7 @@ export const PATCH = api<Context>(async (request, context) => {
   await requireAdmin(request);
   const { id } = await context.params;
   const body = await readJson(request);
-  const bus = updateBus(id, body as UpdateBusInput);
+  const bus = await updateBus(id, body as UpdateBusInput);
   if (!bus) throw notFound("Bus not found.");
   return json({ bus });
 });
@@ -41,6 +41,6 @@ export const PATCH = api<Context>(async (request, context) => {
 export const DELETE = api<Context>(async (request, context) => {
   await requireAdmin(request);
   const { id } = await context.params;
-  deleteBus(id);
+  await deleteBus(id);
   return json({ ok: true });
 });

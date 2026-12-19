@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const GET = api<Context>(async (request, context) => {
   await requireAdmin(request);
   const { reference } = await context.params;
-  const booking = getAdminBooking(reference);
+  const booking = await getAdminBooking(reference);
   if (!booking) throw notFound("Booking not found.");
   return json({ booking });
 });

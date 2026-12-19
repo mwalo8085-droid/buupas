@@ -8,10 +8,10 @@ type Context = { params: Promise<{ reference: string }> };
 export const dynamic = "force-dynamic";
 
 export const POST = api<Context>(async (request, context) => {
-  await requireAdmin(request);
+  const session = await requireAdmin(request);
   const { reference } = await context.params;
   try {
-    const booking = confirmAdminBooking(reference);
+    const booking = await confirmAdminBooking(reference, session.user.id ?? null);
     return json({ booking });
   } catch (error) {
     if (error instanceof Error && error.message.includes("not found")) {

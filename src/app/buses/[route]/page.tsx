@@ -45,7 +45,7 @@ export default async function PublicBusSearchPage({
   let lookupError = "";
 
   try {
-    outboundTrips = searchTrips({ from, to, date: onwardDate, passengers: 1 }).trips;
+    outboundTrips = (await searchTrips({ from, to, date: onwardDate, passengers: 1 })).trips;
   } catch (error) {
     lookupError =
       error instanceof ApiError && error.status === 400
@@ -55,7 +55,7 @@ export default async function PublicBusSearchPage({
 
   if (tripType === "Round trip" && returnDate) {
     try {
-      returnTrips = searchTrips({ from: to, to: from, date: returnDate, passengers: 1 }).trips;
+      returnTrips = (await searchTrips({ from: to, to: from, date: returnDate, passengers: 1 })).trips;
     } catch {
       // Return lookup failed; continue with outbound only.
     }

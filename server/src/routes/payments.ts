@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { pool, nowIso, newId } from "../db";
 
-const router = Router();
+const router: Router = Router();
 
 // POST /api/v1/payments
 router.post("/", async (req, res) => {
@@ -9,6 +9,11 @@ router.post("/", async (req, res) => {
 
   if (!bookingReference || !provider) {
     return res.status(400).json({ error: { code: "invalid_request", message: "bookingReference and provider are required" } });
+  }
+
+  const allowedProviders = ["mpesa", "airtel", "card", "whatsapp"];
+  if (!allowedProviders.includes(provider)) {
+    return res.status(400).json({ error: { code: "invalid_request", message: `Provider must be one of: ${allowedProviders.join(", ")}.` } });
   }
 
   const bookingResult = await pool.query("SELECT * FROM bookings WHERE reference = $1", [bookingReference]);
@@ -33,15 +38,15 @@ router.post("/", async (req, res) => {
 
   await pool.query(
     `INSERT INTO payments (id, booking_id, provider, status, amount_cents, currency, phone, created_at)
-     VALUES ($1, $2, $3, 'whatsapp', $4, $5, $6, $7)`,
-    [paymentId, booking.id, booking.total_cents, booking.currency, phone ?? null, now]
+     VALUES ($1, $2, $3, 'pending', $4, $5, $6, $7)`,
+    [paymentId, booking.id, provider, booking.total_cents, booking.currency, phone ?? null, now],
   );
 
   return res.status(201).json({
     payment: {
       id: paymentId,
       bookingReference,
-      provider: "whatsapp",
+      provider,
       status: "pending",
       amountCents: booking.total_cents,
       currency: booking.currency,

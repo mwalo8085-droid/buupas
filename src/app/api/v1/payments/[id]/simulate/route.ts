@@ -8,6 +8,7 @@ import { confirmAdminBooking } from "@/server/services/bookings";
 export const dynamic = "force-dynamic";
 
 export const POST = api(async (request: NextRequest, context: { params: Promise<{ id: string }> }) => {
+  const session = await requireUser(request);
   const { id } = await context.params;
   const body = await request.json();
   const status = requiredEnum(body, "status", ["succeeded", "failed"]);
@@ -33,7 +34,7 @@ export const POST = api(async (request: NextRequest, context: { params: Promise<
 
   // If payment succeeded, confirm the booking
   if (status === "succeeded") {
-    await confirmAdminBooking(payment.booking_id);
+    await confirmAdminBooking(payment.booking_id, session.user.id ?? null);
   }
 
   return json({

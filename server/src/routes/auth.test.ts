@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { createHmac } from "node:crypto";
 import type { Request, Response } from "express";
+import type { PoolClient } from "pg";
 
 process.env.DATABASE_URL = process.env.DATABASE_URL || "postgresql://localhost:5432/test";
 
@@ -17,7 +18,7 @@ vi.mock("../db", () => {
     release: vi.fn(),
   };
 
-  async function mockTransaction(fn: (client: typeof mockClient) => Promise<any>) {
+  async function mockTransaction(fn: (client: PoolClient) => Promise<any>) {
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
@@ -83,12 +84,21 @@ function createMockReq(body: any = {}, headers: Record<string, string> = {}): Re
   return { body, headers } as unknown as Request;
 }
 
-function createMockRes(): Response {
-  const res: any = {};
-  res.status = vi.fn().mockReturnValue(res);
-  res.json = vi.fn().mockReturnValue(res);
-  res.send = vi.fn().mockReturnValue(res);
-  return res as unknown as Response;
+type MockRes = Response & {
+  status: ReturnType<typeof vi.fn>;
+  json: ReturnType<typeof vi.fn>;
+  send: ReturnType<typeof vi.fn>;
+};
+
+function createMockRes(): MockRes {
+  const statusMock = vi.fn();
+  const jsonMock = vi.fn();
+  const sendMock = vi.fn();
+  const retVal = { status: statusMock, json: jsonMock, send: sendMock };
+  statusMock.mockReturnValue(retVal);
+  jsonMock.mockReturnValue(retVal);
+  sendMock.mockReturnValue(retVal);
+  return retVal as unknown as MockRes;
 }
 
 beforeEach(() => {
