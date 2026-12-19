@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { bookingApi, errorMessage } from "@/lib/api";
 import { formatDate, formatDateTime, formatMoney, formatTime } from "@/lib/format";
+import { buildBusReservationMessage } from "@/lib/whatsapp";
 import type { BookingDetail } from "@/types/api";
 
 function statusClass(status: BookingDetail["status"]) {
@@ -232,8 +233,14 @@ export default function BookingPayment({ reference }: { reference: string }) {
                   <button
                     type="button"
                     onClick={() => {
-                      const phone = String(whatsappNumber).replace(/[^+\d]/g, "");
-                      const message = `Hello, I'd like to pay for my booking ${booking.reference}. Amount: ${formatMoney(booking.totalCents, booking.currency)}`;
+                      const phone = whatsappNumber.replace(/\D/g, "");
+                      if (!phone) return;
+
+                      const message =
+                        booking.productType === "bus" && booking.bus
+                          ? buildBusReservationMessage(booking)
+                          : `Hello, I'd like to pay for my booking ${booking.reference}. Amount: ${formatMoney(booking.totalCents, booking.currency)}`;
+
                       window.location.href = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
                     }}
                     className="mt-3 w-full h-10 rounded-xl bg-[#2dd4bf] text-[12px] font-extrabold text-[#065f46] hover:bg-[#34d399] transition-colors"
