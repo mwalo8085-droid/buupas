@@ -17,6 +17,26 @@ export type BusRoute = {
   currency: string;
 };
 
+export type AdminBusRoute = {
+  id: string;
+  originId: string;
+  originName: string;
+  originCounty: string | null;
+  originCountry: string;
+  destinationId: string;
+  destinationName: string;
+  destinationCounty: string | null;
+  destinationCountry: string;
+  distanceKm: number | null;
+  durationMin: number;
+  basePriceCents: number;
+  currency: string;
+  status: "active" | "inactive";
+  createdAt: string;
+  updatedAt: string;
+  scheduleCount: number;
+};
+
 export type Trip = {
   scheduleId: string;
   operator: { id: string; name: string; rating: number; logoUrl: string | null };

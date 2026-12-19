@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { pool } from "../db";
 
-const router = Router();
+const router: Router = Router();
 
 // GET /api/v1/trains
 router.get("/", async (req, res) => {

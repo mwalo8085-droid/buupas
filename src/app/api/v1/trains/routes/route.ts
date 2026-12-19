@@ -13,16 +13,14 @@ export const GET = api(async (request: NextRequest) => {
 export const POST = api(async (request: NextRequest) => {
   await requireAdmin(request);
   const body = await readJson(request);
-  const route = await createTrainRoute(
-    body as {
-      originStationId: string;
-      destinationStationId: string;
-      distanceKm?: number;
-      durationMin?: number;
-      basePriceCents?: number;
-      currency?: string;
-      status?: string;
-    },
-  );
+  const route = await createTrainRoute(body as {
+    originStationId: string;
+    destinationStationId: string;
+    distanceKm?: number;
+    durationMin?: number;
+    basePriceCents?: number;
+    currency?: string;
+    status?: string;
+  });
   return created({ route });
 });

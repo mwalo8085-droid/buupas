@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 
-vi.mock("./db", () => ({
+vi.mock("./db-pg", () => ({
   getDb: vi.fn(),
   all: vi.fn(),
   one: vi.fn(),
@@ -19,7 +19,7 @@ import {
   isAdminUser,
   loginAdmin,
 } from "./auth";
-import { one, run } from "./db";
+import { one, run } from "./db-pg";
 
 const mockedOne = vi.mocked(one);
 const mockedRun = vi.mocked(run);
@@ -57,7 +57,7 @@ beforeEach(() => {
   putEnv("ADMIN_EMAIL", "admin@example.com");
   putEnv("ADMIN_PASSWORD", "SecurePass1!");
   mockedOne.mockResolvedValue(undefined);
-  mockedRun.mockResolvedValue({ changes: 1 });
+  mockedRun.mockResolvedValue({ changes: 1, lastInsertRowid: 0 });
 });
 
 afterEach(() => {
@@ -80,7 +80,7 @@ const userRow = {
 describe("registerCustomer", () => {
   it("registers a new customer with email and password", async () => {
     mockedOne.mockResolvedValueOnce(undefined); // no existing user
-    mockedRun.mockResolvedValue({ changes: 1 });
+    mockedRun.mockResolvedValue({ changes: 1, lastInsertRowid: 0 });
     mockedOne.mockResolvedValueOnce(userRow); // created user lookup
 
     const result = await registerCustomer(email, password);
@@ -117,7 +117,7 @@ describe("registerCustomer", () => {
     putEnv("ADMIN_PASSWORD", "SecurePass1!");
 
     mockedOne.mockResolvedValueOnce(undefined); // no existing user
-    mockedRun.mockResolvedValue({ changes: 1 });
+    mockedRun.mockResolvedValue({ changes: 1, lastInsertRowid: 0 });
     mockedOne.mockResolvedValueOnce(userRow); // created user lookup
 
     const result = await registerCustomer(email, password);
@@ -201,7 +201,7 @@ describe("authenticateToken", () => {
 
 describe("logout", () => {
   it("deletes the session identified by token hash", async () => {
-    mockedRun.mockResolvedValue({ changes: 1 });
+    mockedRun.mockResolvedValue({ changes: 1, lastInsertRowid: 0 });
 
     await logout("some-token-hash");
 
@@ -241,7 +241,7 @@ describe("admin credentials in production", () => {
     const adminUser = { id: "admin_1", name: "BuuPass Admin", email: "marcellomaria10733@gmail.com", phone: null, created_at: "x", updated_at: "x" };
     mockedOne.mockResolvedValueOnce(undefined) // no existing admin user
       .mockResolvedValueOnce(adminUser); // created user lookup
-    mockedRun.mockResolvedValue({ changes: 1 });
+    mockedRun.mockResolvedValue({ changes: 1, lastInsertRowid: 0 });
 
     await expect(loginAdmin("marcellomaria10733@gmail.com", "ChangeMe123!")).resolves.toBeDefined();
   });

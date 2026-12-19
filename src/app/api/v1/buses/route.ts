@@ -6,7 +6,6 @@ import { listBuses, createBus, type BusFilters, type CreateBusInput } from "@/se
 export const dynamic = "force-dynamic";
 
 export const GET = api(async (request: NextRequest) => {
-  await requireAdmin(request);
   const params = request.nextUrl.searchParams;
   const filters: BusFilters = {};
 

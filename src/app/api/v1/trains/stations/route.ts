@@ -13,8 +13,6 @@ export const GET = api(async (request: NextRequest) => {
 export const POST = api(async (request: NextRequest) => {
   await requireAdmin(request);
   const body = await readJson(request);
-  const station = await createTrainStation(
-    body as { code: string; name: string; fullName: string; status?: string },
-  );
+  const station = await createTrainStation(body as { code: string; name: string; fullName: string; status?: string });
   return created({ station });
 });

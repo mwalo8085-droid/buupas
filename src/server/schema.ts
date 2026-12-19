@@ -305,10 +305,20 @@ VALUES ('payment_whatsapp_number', '', to_char(now() AT TIME ZONE 'UTC', 'YYYY-M
 ON CONFLICT (key) DO NOTHING;
 `;
 
+const BOOKING_ACCESS_TOKEN_MIGRATION = `
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS access_token_hash TEXT;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS confirmed_by TEXT;
+`;
+
 export const MIGRATIONS: Migration[] = [
   {
     id: "0001_initial_schema",
     description: "Create all BuuPass tables and indexes (SQLite schema v11 equivalent).",
     sql: INITIAL_SCHEMA,
+  },
+  {
+    id: "0002_booking_access_token_and_confirmed_by",
+    description: "Add guest booking access token hash and confirming administrator columns.",
+    sql: BOOKING_ACCESS_TOKEN_MIGRATION,
   },
 ];

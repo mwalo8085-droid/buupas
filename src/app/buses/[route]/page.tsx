@@ -56,8 +56,7 @@ export default async function PublicBusSearchPage({ params, searchParams }: Rout
 
   if (tripType === "Round trip" && returnDate) {
     try {
-      returnTrips = (await searchTrips({ from: to, to: from, date: returnDate, passengers: 1 }))
-        .trips;
+      returnTrips = (await searchTrips({ from: to, to: from, date: returnDate, passengers: 1 })).trips;
     } catch {
       // Return lookup failed; continue with outbound only.
     }

@@ -188,7 +188,7 @@ describe("bus search and booking", () => {
       }),
     ).rejects.toMatchObject({ status: 409, code: "seat_unavailable" });
 
-    await cancelBooking(booking.reference);
+    await cancelBooking(booking.reference, null, booking.accessToken);
     expect((await getTrip(trip.scheduleId, travelDate)).bookedSeats).toEqual([]);
   });
 
@@ -249,7 +249,7 @@ describe("bus search and booking", () => {
       booking.reference,
     );
     expect(await expireStaleBookings()).toBeGreaterThanOrEqual(1);
-    expect((await getBooking(booking.reference)).status).toBe("expired");
+    expect((await getBooking(booking.reference, null, booking.accessToken)).status).toBe("expired");
     expect((await getTrip(trip.scheduleId, travelDate)).bookedSeats).not.toContain(20);
   });
 });
@@ -268,7 +268,7 @@ describe("hotels", () => {
       adults: 2,
       children: 0,
     });
-    expect(result.hotels.length).toBeGreaterThan(0);
+    expect(result.length).toBeGreaterThan(0);
     const hotel = await getHotel("nairobi-skyline-hotel", {
       checkIn,
       checkOut,
@@ -323,7 +323,7 @@ describe("admin booking management", () => {
     expect(reference).toBeDefined();
     const detail = await getAdminBooking(reference!);
     expect(detail?.reference).toBe(reference);
-    await confirmAdminBooking(reference!);
+    await confirmAdminBooking(reference!, null);
     expect((await getAdminBooking(reference!))?.status).toBe("confirmed");
     await cancelAdminBooking(reference!);
     expect((await getAdminBooking(reference!))?.status).toBe("cancelled");

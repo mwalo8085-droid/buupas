@@ -98,3 +98,21 @@ export function plural(count: number, singular: string, pluralForm?: string) {
   return `${count} ${count === 1 ? singular : pluralForm ?? `${singular}s`}`;
 }
 
+const PARTNER_LOGOS_PREFIX = "/images/partners/";
+
+/**
+ * Normalize an operator logo URL for rendering.
+ *
+ * Operator logos are stored as filename-only values (e.g. "abuya") by
+ * OperatorLogoSelector. Filename-only values are expanded to
+ * /images/partners/{filename}.webp. Absolute HTTP/HTTPS URLs and
+ * root-relative paths (including already-prefixed /images/partners/
+ * paths) are returned unchanged. Null or empty values return null.
+ */
+export function normalizeOperatorLogoUrl(logoUrl: string | null): string | null {
+  if (!logoUrl) return null;
+  if (/^https?:\/\//i.test(logoUrl)) return logoUrl;
+  if (logoUrl.startsWith("/")) return logoUrl;
+  return `${PARTNER_LOGOS_PREFIX}${logoUrl}.webp`;
+}
+

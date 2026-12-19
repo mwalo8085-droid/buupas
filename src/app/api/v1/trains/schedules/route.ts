@@ -41,21 +41,19 @@ export const GET = api(async (request: NextRequest) => {
 export const POST = api(async (request: NextRequest) => {
   await requireAdmin(request);
   const body = await readJson(request);
-  const schedule = await createTrainSchedule(
-    body as {
-      routeId: string;
-      operatorId: string;
-      departTime: string;
-      arrivalTime: string;
-      durationMin?: number;
-      priceCents?: number;
-      currency?: string;
-      trainClass?: string;
-      totalSeats?: number;
-      amenities?: string[];
-      trainId?: string;
-      status?: TrainSchedule["status"];
-    },
-  );
+  const schedule = await createTrainSchedule(body as {
+    routeId: string;
+    operatorId: string;
+    departTime: string;
+    arrivalTime: string;
+    durationMin?: number;
+    priceCents?: number;
+    currency?: string;
+    trainClass?: string;
+    totalSeats?: number;
+    amenities?: string[];
+    trainId?: string;
+    status?: TrainSchedule["status"];
+  });
   return created({ schedule });
 });

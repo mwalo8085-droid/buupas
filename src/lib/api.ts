@@ -1,4 +1,5 @@
 ﻿import type {
+  AdminBusRoute,
   AdminBooking,
   AdminBookingListResponse,
   AuthCredentials,
@@ -67,11 +68,14 @@ export type ApiRequestOptions = {
 
 /**
  * On the browser we stay same-origin so the session cookie is sent automatically.
- * On the server we call the app over HTTP; deploy-time override with INTERNAL_API_URL.
+ * On the server we call the internal server service over HTTP; Vercel service
+ * bindings inject the target's base URL into SERVER_URL. Fall back to
+ * INTERNAL_API_URL for local/dev overrides.
  */
 function defaultBaseUrl(): string {
   if (typeof window !== "undefined") return "";
   const configured =
+    process.env.SERVER_URL ??
     process.env.INTERNAL_API_URL ??
     process.env.NEXT_PUBLIC_SITE_URL ??
     process.env.NEXT_PUBLIC_APP_URL ??
@@ -175,6 +179,67 @@ export const busApi = {
       signal,
     });
     return result.routes;
+  },
+   
+
+  async listAdminRoutes(filters: {
+    query?: string;
+    status?: "active" | "inactive";
+    sortBy?: "name" | "origin" | "destination" | "status" | "created_at";
+    sortDir?: "asc" | "desc";
+    signal?: AbortSignal;
+  } = {}): Promise<AdminBusRoute[]> {
+    const result = await apiRequest<{ routes: AdminBusRoute[] }>("/bus/routes/admin", {
+      query: {
+        query: filters.query,
+        status: filters.status,
+        sortBy: filters.sortBy,
+        sortDir: filters.sortDir,
+      },
+      signal: filters.signal,
+    });
+    return result.routes;
+  },
+
+  async createRoute(input: {
+    originCityId: string;
+    destinationCityId: string;
+    distanceKm?: number;
+    durationMin: number;
+    basePriceCents: number;
+    currency?: string;
+    status?: "active" | "inactive";
+  }): Promise<AdminBusRoute> {
+    const result = await apiRequest<{ route: AdminBusRoute }>("/bus/routes", {
+      method: "POST",
+      body: input,
+    });
+    return result.route;
+  },
+
+  async updateRoute(
+    id: string,
+    input: {
+      originCityId?: string;
+      destinationCityId?: string;
+      distanceKm?: number | null;
+      durationMin?: number;
+      basePriceCents?: number | null;
+      currency?: string | null;
+      status?: "active" | "inactive";
+    },
+  ): Promise<AdminBusRoute> {
+    const result = await apiRequest<{ route: AdminBusRoute }>(
+      `/bus/routes/${encodeURIComponent(id)}`,
+      { method: "PATCH", body: input },
+    );
+    return result.route;
+  },
+
+  async deleteRoute(id: string): Promise<void> {
+    await apiRequest<void>(`/bus/routes/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
   },
 
   async operators(query = "", signal?: AbortSignal): Promise<Operator[]> {
@@ -317,7 +382,7 @@ export const busApi = {
     address?: string;
     contactPerson?: string;
     registrationNumber?: string;
-    logoUrl?: string;
+    logoUrl?: string | null;
     status?: string;
   }): Promise<Operator> {
     const result = await apiRequest<{ operator: Operator }>("/operators", {
@@ -330,6 +395,7 @@ export const busApi = {
   async updateOperator(
     id: string,
     input: {
+      slug?: string;
       name?: string;
       rating?: number;
       email?: string | null;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/auth-context";
 import { bookingApi, errorMessage } from "@/lib/api";
@@ -175,7 +175,7 @@ function AdminUserPanel({ user, bookings, notice, onClick, busy }: { user: Publi
   );
 }
 
-function AuthForm({ step, email, setEmail, password, setPassword, acceptedTerms, setAcceptedTerms, busy, error, setError, setNotice, onSubmit, setStep }: { step: "signin" | "register"; email: string; setEmail: (v: string) => void; password: string; setPassword: (v: string) => void; acceptedTerms: boolean; setAcceptedTerms: (v: boolean) => void; busy: boolean; error: string | null; setError: (v: string) => void; setNotice: (v: string) => void; onSubmit: (e: React.FormEvent<HTMLFormElement>) => void; setStep: (v: "signin" | "register") => void }) {
+function AuthForm({ step, email, setEmail, password, setPassword, acceptedTerms, setAcceptedTerms, busy, error, setError, setNotice, onSubmit, setStep }: { step: "signin" | "register"; email: string; setEmail: (v: string) => void; password: string; setPassword: (v: string) => void; acceptedTerms: boolean; setAcceptedTerms: (v: boolean) => void; busy: boolean; error: string | null; setError: (v: string) => void; setNotice: (v: string) => void; onSubmit: (e: React.FormEvent<HTMLFormElement>) => void; setStep: Dispatch<SetStateAction<"signin" | "register">> }) {
   return (
     <div>
       <div className="mb-2 text-[10px] font-bold uppercase tracking-[2.5px] text-[#b0b7c3]">{step === "signin" ? "Sign in" : "Create an account"}</div>

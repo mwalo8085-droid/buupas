@@ -38,32 +38,28 @@ export default async function BusSearchPage({ searchParams }: SearchPageProps) {
   let lookupFailed = false;
 
   try {
-    outboundTrips = (
-      await searchTrips({
-        from,
-        to,
-        date: onwardDate,
-        passengers: 1,
-      })
-    ).trips;
+    outboundTrips = (await searchTrips({
+      from,
+      to,
+      date: onwardDate,
+      passengers: 1,
+    })).trips;
   } catch {
     lookupFailed = true;
   }
 
   if (tripType === "Round trip" && returnDate) {
     try {
-      returnTrips = (
-        await searchTrips({
-          from: to,
-          to: from,
-          date: returnDate,
-          passengers: 1,
-        })
-      ).trips;
-    } catch {
-      // Return lookup failed; continue with outbound only.
+      returnTrips = (await searchTrips({
+        from: to,
+        to: from,
+        date: returnDate,
+        passengers: 1,
+      })).trips;
+      } catch {
+        // Return lookup failed; continue with outbound only.
+      }
     }
-  }
 
   const cheapestTrip = outboundTrips.reduce<AvailableBusTrip | undefined>(
     (cheapest, trip) => (!cheapest || trip.priceCents < cheapest.priceCents ? trip : cheapest),

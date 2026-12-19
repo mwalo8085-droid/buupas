@@ -22,6 +22,7 @@ const navigation = [
   { label: "Overview", href: "/admin", active: true },
   { label: "Bookings", href: "/admin/bookings" },
   { label: "Bus network", href: "/admin/buses" },
+  { label: "Bus routes", href: "/admin/routes" },
   { label: "Operators", href: "/admin/operators" },
   { label: "Schedules", href: "/admin/schedules" },
   { label: "Trains", href: "/admin/trains" },
@@ -68,7 +69,7 @@ export default async function AdminPage() {
   const bookings: BookingDetail[] = await listAllBookings();
   const customers = await listAllUsers();
   const routes = await searchRoutes({});
-  const hotels = (await searchHotels({ rooms: 1, adults: 1, children: 0 })).hotels;
+  const hotels = await searchHotels({ rooms: 1, adults: 1, children: 0 });
 
   const confirmed = bookings.filter((booking) => booking.status === "confirmed");
   const pending = bookings.filter((booking) => booking.status === "pending");

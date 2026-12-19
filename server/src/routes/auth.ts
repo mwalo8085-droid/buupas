@@ -3,7 +3,7 @@ import { promisify } from "node:util";
 import { Router, type Request, type Response } from "express";
 import { pool, nowIso, newId, transaction } from "../db";
 
-const router = Router();
+const router: Router = Router();
 
 const scryptAsync = promisify(scrypt);
 

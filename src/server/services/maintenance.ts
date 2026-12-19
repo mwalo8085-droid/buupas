@@ -7,13 +7,22 @@ import { all, nowIso, run, transaction } from "../db";
  */
 export async function expireStaleBookings(): Promise<number> {
   const now = nowIso();
-  const stale = await all<{ id: string }>(
-    "SELECT id FROM bookings WHERE status = 'pending' AND expires_at IS NOT NULL AND expires_at <= ?",
-    now,
-  );
-  if (stale.length === 0) return 0;
 
-  await transaction(async () => {
+  return await transaction(async () => {
+    // Advisory lock prevents concurrent expiry processing across instances
+    const lockResult = await all<{ acquired: number }>(
+      "SELECT pg_try_advisory_xact_lock(2345678901) AS acquired",
+    );
+    if (!lockResult[0]?.acquired) {
+      return 0;
+    }
+
+    const stale = await all<{ id: string }>(
+      `SELECT id FROM bookings WHERE status = 'pending' AND expires_at IS NOT NULL AND expires_at <= ? FOR UPDATE SKIP LOCKED`,
+      now,
+    );
+    if (stale.length === 0) return 0;
+
     for (const booking of stale) {
       await run(
         "UPDATE bookings SET status = 'expired', updated_at = ? WHERE id = ? AND status = 'pending'",
@@ -28,7 +37,6 @@ export async function expireStaleBookings(): Promise<number> {
         booking.id,
       );
     }
+    return stale.length;
   });
-
-  return stale.length;
 }

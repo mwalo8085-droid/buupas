@@ -2,9 +2,9 @@ import { all, nowIso, one, run } from "../db";
 import { badRequest, conflict, notFound } from "../http";
 import { nightsBetween, todayInNairobi } from "../time";
 import { parseJsonArray } from "../util";
+import { requiredString, requiredNumber } from "../validate";
 import { expireStaleBookings } from "./maintenance";
 import type { HotelSummary } from "@/types/api";
-import { requiredString, requiredNumber } from "../validate";
 
 type HotelRow = {
   id: string;
@@ -97,10 +97,8 @@ async function bookedRooms(roomTypeId: string, stay: Stay): Promise<number> {
   return row?.booked ?? 0;
 }
 
-async function availableRooms(room: RoomTypeRow, stay: Stay | null): Promise<number> {
-  return stay
-    ? Math.max(0, room.total_rooms - (await bookedRooms(room.id, stay)))
-    : room.total_rooms;
+export async function availableRooms(room: RoomTypeRow, stay: Stay): Promise<number> {
+  return stay ? Math.max(0, room.total_rooms - (await bookedRooms(room.id, stay))) : room.total_rooms;
 }
 
 function roomFits(room: RoomTypeRow, rooms: number, adults: number, children: number): boolean {
@@ -163,44 +161,107 @@ export async function searchHotels(input: HotelSearchInput) {
       )
     : await all<HotelRow>(`${HOTEL_SELECT} ORDER BY h.guest_rating DESC, h.name`);
 
-  const hotels = (
-    await Promise.all(
-      rows.map(async (hotel) => {
-        const rooms = await all<RoomTypeRow>(
-          "SELECT * FROM room_types WHERE hotel_id = ? ORDER BY price_per_night_cents",
-          hotel.id,
-        );
-        const fitsAndAvailable = await Promise.all(
-          rooms.map(
-            async (room) =>
-              roomFits(room, input.rooms, input.adults, input.children) &&
-              (await availableRooms(room, stay)) >= input.rooms,
-          ),
-        );
-        const matching = rooms.filter((_, index) => fitsAndAvailable[index]);
+  const hotels = await Promise.all(
+    rows.map(async (hotelRow) => {
+      const roomTypes = await all<RoomTypeRow>(
+        "SELECT * FROM room_types WHERE hotel_id = ? ORDER BY price_per_night_cents",
+        hotelRow.id,
+      );
+      const matching = await roomsWithDetails(roomTypes, stay, input);
+      if (stay && matching.length === 0) return null;
 
-        if (stay && matching.length === 0) return null;
+      const cheapest = matching[0] ?? roomTypes[0];
+      const cheapestPrice = (cheapest as { pricePerNightCents?: number; price_per_night_cents?: number }).pricePerNightCents ?? (cheapest as { pricePerNightCents?: number; price_per_night_cents?: number }).price_per_night_cents;
+      return {
+        ...serializeHotel(hotelRow),
+        fromPricePerNightCents: cheapestPrice ?? null,
+        currency: cheapest?.currency ?? "KES",
+        availableRoomTypes: matching.length,
+        nights: stay?.nights ?? null,
+        lowestStayTotalCents: stay && cheapestPrice != null
+          ? cheapestPrice * stay.nights * input.rooms
+          : null,
+      };
+    }),
+  );
 
-        const cheapest = matching[0] ?? rooms[0];
-        return {
-          ...serializeHotel(hotel),
-          fromPricePerNightCents: cheapest?.price_per_night_cents ?? null,
-          currency: cheapest?.currency ?? "KES",
-          availableRoomTypes: matching.length,
-          nights: stay?.nights ?? null,
-          lowestStayTotalCents:
-            stay && cheapest ? cheapest.price_per_night_cents * stay.nights * input.rooms : null,
-        };
-      }),
-    )
-  ).filter((hotel): hotel is NonNullable<typeof hotel> => hotel !== null);
+  return hotels.filter((hotel) => hotel !== null);
+}
 
-  return {
-    destination: input.destination?.trim() || null,
-    stay,
-    guests: { rooms: input.rooms, adults: input.adults, children: input.children },
-    hotels,
-  };
+async function roomsWithDetails(
+  rooms: RoomTypeRow[],
+  stay: Stay | null,
+  input: HotelSearchInput,
+) {
+  const results: Array<{
+    id: string;
+    name: string;
+    description: string;
+    pricePerNightCents: number | null;
+    currency: string;
+    availableRoomTypes: number;
+    nights: number | null;
+    lowestStayTotalCents: number | null;
+  }> = [];
+
+  for (const room of rooms) {
+    const matching = await roomsWithDetailsHelper([room], stay, input);
+    if (stay && matching.length === 0) continue;
+
+    const cheapest = matching[0] ?? room;
+    results.push({
+      id: room.id,
+      name: room.name,
+      description: room.description,
+      pricePerNightCents: room.price_per_night_cents,
+      currency: room.currency,
+      availableRoomTypes: matching.length,
+      nights: stay?.nights ?? null,
+      lowestStayTotalCents: stay
+        ? room.price_per_night_cents * stay.nights * input.rooms
+        : null,
+    });
+  }
+
+  return results;
+}
+
+async function roomsWithDetailsHelper(
+  rooms: RoomTypeRow[],
+  stay: Stay | null,
+  input: HotelSearchInput,
+) {
+  const results: Array<{
+    id: string;
+    name: string;
+    description: string;
+    pricePerNightCents: number | null;
+    currency: string;
+    availableRoomTypes: number;
+    nights: number | null;
+    lowestStayTotalCents: number | null;
+  }> = [];
+
+  for (const room of rooms) {
+    const available = stay ? await availableRooms(room, stay) : room.total_rooms;
+    const fits = roomFits(room, input.rooms, input.adults, input.children);
+    if (stay && (available === 0 || !fits)) continue;
+
+    results.push({
+      id: room.id,
+      name: room.name,
+      description: room.description,
+      pricePerNightCents: room.price_per_night_cents,
+      currency: room.currency,
+      availableRoomTypes: available,
+      nights: stay?.nights ?? null,
+      lowestStayTotalCents: stay
+        ? room.price_per_night_cents * stay.nights * input.rooms
+        : null,
+    });
+  }
+
+  return results;
 }
 
 export async function getHotel(
@@ -224,30 +285,36 @@ export async function getHotel(
     hotel.id,
   );
 
+  const roomsWithAvailability = await Promise.all(
+    rooms.map(async (room) => ({
+      room,
+      available: stay ? await availableRooms(room, stay) : room.total_rooms,
+    })),
+  );
+
+  const roomsWithDetails = roomsWithAvailability.map(({ room, available }) => {
+    const fits = roomFits(room, input.rooms, input.adults, input.children);
+    return {
+      id: room.id,
+      name: room.name,
+      description: room.description,
+      pricePerNightCents: room.price_per_night_cents,
+      currency: room.currency,
+      maxAdults: room.max_adults,
+      maxChildren: room.max_children,
+      totalRooms: room.total_rooms,
+      availableRooms: available,
+      fitsGuests: fits,
+      bookable: fits && available >= input.rooms,
+      image: room.image,
+      stayTotalCents: stay ? room.price_per_night_cents * stay.nights * input.rooms : null,
+    };
+  });
+
   return {
     ...serializeHotel(hotel),
     stay,
-    rooms: await Promise.all(
-      rooms.map(async (room) => {
-        const available = await availableRooms(room, stay);
-        const fits = roomFits(room, input.rooms, input.adults, input.children);
-        return {
-          id: room.id,
-          name: room.name,
-          description: room.description,
-          pricePerNightCents: room.price_per_night_cents,
-          currency: room.currency,
-          maxAdults: room.max_adults,
-          maxChildren: room.max_children,
-          totalRooms: room.total_rooms,
-          availableRooms: available,
-          fitsGuests: fits,
-          bookable: fits && available >= input.rooms,
-          image: room.image,
-          stayTotalCents: stay ? room.price_per_night_cents * stay.nights * input.rooms : null,
-        };
-      }),
-    ),
+    rooms: roomsWithDetails,
   };
 }
 

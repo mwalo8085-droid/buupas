@@ -298,36 +298,160 @@ const SCHEMA_STATEMENTS = [
     value TEXT NOT NULL,
     updated_at TEXT NOT NULL
   );`,
+
+  // Migration tracking (versioned, repeatable schema migrations)
+  `CREATE TABLE IF NOT EXISTS schema_migrations (
+    version INTEGER PRIMARY KEY,
+    applied_at TEXT NOT NULL
+  );`,
+];
+
+// ---------------------------------------------------------------------------
+// Versioned, repeatable schema migrations.
+//
+// Each migration is idempotent (safe to re-run) and is applied at most once,
+// tracked by version in the schema_migrations table. Existing PostgreSQL
+// records are preserved; only additive, backward-compatible changes are made.
+// ---------------------------------------------------------------------------
+
+const SCHEMA_VERSION = 8;
+
+const MIGRATIONS: Array<{ version: number; up: string[] }> = [
+  {
+    version: 1,
+    up: SCHEMA_STATEMENTS.map((stmt) => stmt),
+  },
+  {
+    version: 2,
+    up: [
+      // cities.status was missing from the base schema; add it with a default.
+      `ALTER TABLE cities ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'inactive'))`,
+      `CREATE INDEX IF NOT EXISTS idx_cities_status ON cities(status)`,
+    ],
+  },
+  {
+    version: 3,
+    up: [
+      // schedules composite unique constraint on (route_id, operator_id, depart_time).
+      `ALTER TABLE schedules ADD CONSTRAINT schedules_route_operator_depart_time_uniq UNIQUE (route_id, operator_id, depart_time)`,
+    ],
+  },
+  {
+    version: 4,
+    up: [
+      // train_schedules composite unique constraint on (train_route_id, operator_id, depart_time).
+      `ALTER TABLE train_schedules ADD CONSTRAINT train_schedules_train_route_operator_depart_time_uniq UNIQUE (train_route_id, operator_id, depart_time)`,
+    ],
+  },
+  {
+    version: 5,
+    up: [
+      // booking access token hash for secure guest booking access.
+      `ALTER TABLE bookings ADD COLUMN IF NOT EXISTS access_token_hash TEXT`,
+    ],
+  },
+  {
+    version: 6,
+    up: [
+      // Idempotency keys for booking creation requests.
+      `CREATE TABLE IF NOT EXISTS idempotency_keys (
+        key TEXT PRIMARY KEY,
+        payload_hash TEXT NOT NULL,
+        booking_reference TEXT,
+        response_body TEXT,
+        created_at TEXT NOT NULL
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_idempotency_keys_booking_reference ON idempotency_keys(booking_reference)`,
+    ],
+  },
+  {
+    version: 7,
+    up: [
+      // Record which administrator confirmed a booking payment.
+      `ALTER TABLE bookings ADD COLUMN IF NOT EXISTS confirmed_by TEXT REFERENCES users(id)`,
+      `CREATE INDEX IF NOT EXISTS idx_bookings_confirmed_by ON bookings(confirmed_by)`,
+    ],
+  },
+  {
+    version: 8,
+    up: [
+      // Index to speed up expiry queries (pending bookings past their expiry).
+      `CREATE INDEX IF NOT EXISTS idx_bookings_expire_pending ON bookings(status, expires_at) WHERE status = 'pending'`,
+      // Advisory lock tracking table to prevent duplicate expiry processing across instances.
+      `CREATE TABLE IF NOT EXISTS expiry_locks (
+        id INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+        locked_at TEXT NOT NULL,
+        locked_by TEXT NOT NULL
+      )`,
+    ],
+  },
 ];
 
 export async function runMigrations(): Promise<void> {
   const client = await pool.connect();
+  let applied = 0;
   try {
     await client.query("BEGIN");
-    for (const stmt of SCHEMA_STATEMENTS) {
-      await client.query(stmt);
+
+    // Ensure the migrations tracking table exists before anything else.
+    await client.query(
+      `CREATE TABLE IF NOT EXISTS schema_migrations (
+        version INTEGER PRIMARY KEY,
+        applied_at TEXT NOT NULL
+      )`,
+    );
+
+    // Determine which migrations have already been applied.
+    const appliedResult = await client.query(
+      "SELECT version FROM schema_migrations ORDER BY version",
+    );
+    const appliedVersions = new Set(appliedResult.rows.map((row) => Number(row.version)));
+
+    const now = new Date().toISOString();
+
+    for (const migration of MIGRATIONS) {
+      if (appliedVersions.has(migration.version)) continue;
+
+      // Apply every statement in the migration. Each statement is idempotent
+      // (IF NOT EXISTS / ADD COLUMN IF NOT EXISTS / constraint re-add is
+      // guarded by the version check, so a migration runs at most once).
+      for (const stmt of migration.up) {
+        await client.query(stmt);
+      }
+
+      await client.query(
+        "INSERT INTO schema_migrations (version, applied_at) VALUES ($1, $2) ON CONFLICT (version) DO NOTHING",
+        [migration.version, now],
+      );
+      applied += 1;
     }
+
     await client.query("COMMIT");
   } catch (err) {
-    await client.query("ROLLBACK");
+    await client.query("ROLLBACK").catch(() => {});
     throw err;
   } finally {
     client.release();
   }
-  console.log("Database schema initialized");
+
+  if (applied > 0) {
+    console.log(`Database schema migrated to version ${SCHEMA_VERSION} (${applied} migration(s) applied)`);
+  } else {
+    console.log(`Database schema already at version ${SCHEMA_VERSION}`);
+  }
   await seedDatabase();
 }
 
 // Starter seed data: replace with your real list of cities
-const cities: [string, string, string, string][] = [
-  ["nairobi", "Nairobi", "Nairobi", "Kenya"],
-  ["mombasa", "Mombasa", "Mombasa", "Kenya"],
-  ["kisumu", "Kisumu", "Kisumu", "Kenya"],
-  ["nakuru", "Nakuru", "Nakuru", "Kenya"],
-  ["eldoret", "Eldoret", "Uasin Gishu", "Kenya"],
-  ["nyeri", "Nyeri", "Nyeri", "Kenya"],
-  ["malindi", "Malindi", "Kilifi", "Kenya"],
-  ["voi", "Voi", "Taita-Taveta", "Kenya"],
+const cities: [string, string, string, string, string][] = [
+  ["nairobi", "Nairobi", "Nairobi", "Kenya", "active"],
+  ["mombasa", "Mombasa", "Mombasa", "Kenya", "active"],
+  ["kisumu", "Kisumu", "Kisumu", "Kenya", "active"],
+  ["nakuru", "Nakuru", "Nakuru", "Kenya", "active"],
+  ["eldoret", "Eldoret", "Uasin Gishu", "Kenya", "active"],
+  ["nyeri", "Nyeri", "Nyeri", "Kenya", "active"],
+  ["malindi", "Malindi", "Kilifi", "Kenya", "active"],
+  ["voi", "Voi", "Taita-Taveta", "Kenya", "active"],
 ];
 
 // Default operators
@@ -343,12 +467,12 @@ export async function seedDatabase(): Promise<void> {
   try {
     await client.query("BEGIN");
 
-    for (const [id, name, county, country] of cities) {
+    for (const [id, name, county, country, status] of cities) {
       await client.query(
-        `INSERT INTO cities (id, name, county, country, created_at)
-         VALUES ($1, $2, $3, $4, $5)
+        `INSERT INTO cities (id, name, county, country, status, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6)
          ON CONFLICT DO NOTHING`,
-        [id, name, county, country, now]
+        [id, name, county, country, status, now]
       );
     }
 

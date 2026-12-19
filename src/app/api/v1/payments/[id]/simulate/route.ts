@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const POST = api(
   async (request: NextRequest, context: { params: Promise<{ id: string }> }) => {
     // Marking a payment as paid confirms the booking, so only administrators may do it.
-    await requireAdmin(request);
+    const session = await requireAdmin(request);
     const { id } = await context.params;
     const body = await request.json();
     const status = requiredEnum(body, "status", ["succeeded", "failed"]);
@@ -52,7 +52,7 @@ export const POST = api(
 
     // If payment succeeded, confirm the booking
     if (status === "succeeded") {
-      await confirmAdminBooking(booking.reference);
+      await confirmAdminBooking(booking.reference, session.user.id);
     }
 
     return json({
