@@ -47,3 +47,5 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 latest buupas.zip
+.vercel
+.env*
