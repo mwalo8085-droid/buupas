@@ -267,6 +267,11 @@ export type BookingPayment = {
 export type BookingDetail = {
   id: string;
   reference: string;
+  /**
+   * Secret that lets a guest (not signed in) open this booking again. Only present in the
+   * response that creates a bus booking; the server stores just a hash of it.
+   */
+  accessToken?: string;
   productType: "bus" | "hotel";
   status: "pending" | "confirmed" | "cancelled" | "expired";
   currency: string;

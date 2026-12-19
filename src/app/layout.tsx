@@ -2,24 +2,79 @@ import type { Metadata } from "next";
 
 import "./globals.css";
 import AuthProvider from "@/components/AuthProvider";
+import JsonLd from "@/components/JsonLd";
+import { SITE_NAME, SITE_URL, SOCIAL_PROFILES, absoluteUrl } from "@/lib/site";
 
+const DEFAULT_TITLE = "BuuPass – Book Bus Tickets Online in Kenya & East Africa";
+const DEFAULT_DESCRIPTION =
+  "Compare bus companies and book bus tickets online across Kenya and East Africa. Pick your seat in minutes, no account needed. Also hotels and tours.";
+
+// Note: no site-wide `alternates.canonical` here on purpose. A canonical set in the root layout
+// would be inherited by every page and tell Google they are all copies of the home page.
+// Each page declares its own canonical.
 export const metadata: Metadata = {
-  metadataBase: new URL("https://buupass.com"),
+  metadataBase: new URL(SITE_URL),
   title: {
-    template: "%s | BuuPass",
-    default: "BuuPass – Bus, Hotel & Travel Booking",
+    template: `%s | ${SITE_NAME}`,
+    default: DEFAULT_TITLE,
   },
-  description:
-    "Book buses, hotels, flights and tours across Kenya and East Africa with BuuPass.",
+  description: DEFAULT_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: [
+    "bus tickets Kenya",
+    "book bus online",
+    "Nairobi bus booking",
+    "bus companies in Kenya",
+    "Nairobi to Mombasa bus",
+    "Nairobi to Kisumu bus",
+  ],
   openGraph: {
-    siteName: "BuuPass",
-    title: "BuuPass – Bus, Hotel & Travel Booking",
-    description:
-      "Book buses, hotels, flights and tours across Kenya and East Africa with BuuPass.",
+    siteName: SITE_NAME,
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
     type: "website",
-    url: "https://bupass.com",
+    url: SITE_URL,
+    locale: "en_KE",
+    images: [{ url: "/images/brand/og-image.png", width: 1200, height: 630, alt: "BuuPass bus booking" }],
   },
+  twitter: {
+    card: "summary_large_image",
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    images: ["/images/brand/og-image.png"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
+  },
+  // Paste the token from Search Console (HTML tag method) into NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
+  // or verify the domain with a DNS record and leave it empty.
+  verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+    ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
+    : undefined,
 };
+
+const siteStructuredData = [
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "@id": absoluteUrl("/#organization"),
+    name: SITE_NAME,
+    url: SITE_URL,
+    logo: absoluteUrl("/icon.png"),
+    sameAs: SOCIAL_PROFILES,
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "@id": absoluteUrl("/#website"),
+    name: SITE_NAME,
+    url: SITE_URL,
+    inLanguage: "en-KE",
+    publisher: { "@id": absoluteUrl("/#organization") },
+  },
+];
 
 export default function RootLayout({
   children,
@@ -35,6 +90,7 @@ export default function RootLayout({
         />
       </head>
       <body>
+        <JsonLd data={siteStructuredData} />
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>

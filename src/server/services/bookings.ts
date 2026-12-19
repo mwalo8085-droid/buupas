@@ -1,4 +1,4 @@
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import {
   all,
   isoFromNow,
@@ -74,8 +74,7 @@ function generateAccessToken(): string {
 }
 
 function createAccessTokenHash(token: string): string {
-  const crypto = require("node:crypto");
-  return crypto.createHash("sha256").update(token).digest("hex");
+  return createHash("sha256").update(token).digest("hex");
 }
 
 async function verifyAccessToken(
@@ -487,32 +486,61 @@ export async function listAllBookings(status?: string): Promise<BookingDetail[]>
   return await Promise.all(rows.map(async (row) => await buildBookingDetail(row)));
 }
 
+/**
+ * Resolve a booking for a caller who is not (or not only) identified by an account.
+ * Bus guest bookings carry a secret access token that is handed to the browser when the
+ * booking is created; the short reference alone is never sufficient for them.
+ */
+async function guestBooking(
+  reference: string,
+  accessToken: string | null | undefined,
+  action: "access" | "cancellation",
+): Promise<BookingRow> {
+  const row = await getBookingRow(reference);
+  if (!row) throw notFound("Booking not found.");
+  if (row.access_token_hash) {
+    if (!accessToken) {
+      throw unauthorized(
+        `Access token is required for guest booking ${action}.`,
+      );
+    }
+    const valid = await verifyAccessToken(reference, accessToken);
+    if (!valid) {
+      throw unauthorized("Invalid access token for this booking.");
+    }
+  }
+  // Hotel guest bookings have no access_token_hash; reference access is preserved.
+  return row;
+}
+
+/**
+ * A signed-in customer owns their bookings outright. If the booking was made as a guest
+ * (user_id is null) the guest link still works for them while they are signed in, as long
+ * as it carries a valid token.
+ */
+async function resolveBooking(
+  reference: string,
+  userId: string | null | undefined,
+  accessToken: string | null | undefined,
+  action: "access" | "cancellation",
+): Promise<BookingRow> {
+  if (!userId) return await guestBooking(reference, accessToken, action);
+  try {
+    return await ownedBooking(reference, userId);
+  } catch (error) {
+    if (!accessToken) throw error;
+    const row = await getBookingRow(reference);
+    if (!row || row.user_id) throw error;
+    return await guestBooking(reference, accessToken, action);
+  }
+}
+
 export async function getBooking(
   reference: string,
   userId?: string | null,
   accessToken?: string | null,
 ): Promise<BookingDetail> {
-  let booking: BookingRow;
-  if (userId) {
-    booking = await ownedBooking(reference, userId);
-  } else {
-    const row = await getBookingRow(reference);
-    if (!row) throw notFound("Booking not found.");
-    if (row.access_token_hash) {
-      // Bus guest bookings carry an access token; reference alone is never sufficient.
-      if (!accessToken) {
-        throw unauthorized(
-          "Access token is required for guest booking access.",
-        );
-      }
-      const valid = await verifyAccessToken(reference, accessToken);
-      if (!valid) {
-        throw unauthorized("Invalid access token for this booking.");
-      }
-    }
-    // Hotel guest bookings have no access_token_hash; reference access is preserved.
-    booking = row;
-  }
+  const booking = await resolveBooking(reference, userId, accessToken, "access");
   return await buildBookingDetail(booking);
 }
 
@@ -521,25 +549,12 @@ export async function cancelBooking(
   userId?: string | null,
   accessToken?: string | null,
 ): Promise<BookingDetail> {
-  let booking: BookingRow;
-  if (userId) {
-    booking = await ownedBooking(reference, userId);
-  } else {
-    const row = await getBookingRow(reference);
-    if (!row) throw notFound("Booking not found.");
-    if (row.access_token_hash) {
-      if (!accessToken) {
-        throw unauthorized(
-          "Access token is required for guest booking cancellation.",
-        );
-      }
-      const valid = await verifyAccessToken(reference, accessToken);
-      if (!valid) {
-        throw unauthorized("Invalid access token for this booking.");
-      }
-    }
-    booking = row;
-  }
+  const booking = await resolveBooking(
+    reference,
+    userId,
+    accessToken,
+    "cancellation",
+  );
 
   if (booking.status === "cancelled") {
     return await buildBookingDetail(booking);

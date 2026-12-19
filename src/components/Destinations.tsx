@@ -1,4 +1,6 @@
+import Link from "next/link";
 import type { Destination } from "@/types";
+import { routePath } from "@/lib/site";
 
 const DESTINATIONS: Destination[] = [
   { city: "Kisumu", country: "Kenya", image: "kisumu", span: 5 },
@@ -30,9 +32,10 @@ export default function Destinations() {
 
         <div className="grid grid-cols-1 gap-[10px] sm:grid-cols-2 lg:grid-cols-12">
           {DESTINATIONS.map(({ city, country, image, span }) => (
-            <a
+            <Link
               key={city}
-              href={`/${city}`}
+              href={routePath("nairobi", city.toLowerCase().replace(/\s+/g, "-"))}
+              aria-label={`Bus tickets from Nairobi to ${city}`}
               className={`city-card group relative h-[220px] overflow-hidden rounded-[3px] sm:h-[260px] lg:h-[297px] ${SPAN[span]}`}
             >
               <div
@@ -51,7 +54,7 @@ export default function Destinations() {
                   {country}
                 </p>
               </div>
-            </a>
+            </Link>
           ))}
         </div>
       </div>

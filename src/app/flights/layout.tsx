@@ -7,6 +7,8 @@ export const metadata: Metadata = {
     template: "%s | BuuPass Flights",
     default: "Flights | BuuPass",
   },
+  // Flights currently show sample data. Remove this line when real inventory goes live.
+  robots: { index: false, follow: true },
 };
 
 export default function FlightsLayout({

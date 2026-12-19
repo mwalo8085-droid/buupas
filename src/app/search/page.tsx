@@ -3,6 +3,7 @@ import Link from "next/link";
 export const metadata = {
   title: "Flight Search | BuuPass",
   description: "Book cheap flights in Kenya and across Africa with BuuPass.",
+  robots: { index: false, follow: true },
 };
 
 export default function SearchPage() {

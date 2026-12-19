@@ -11,6 +11,16 @@ const nextConfig: NextConfig = {
     ],
   },
 
+  async headers() {
+    return [
+      {
+        // API responses are data, not pages: keep them out of Google's index.
+        source: "/api/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+    ];
+  },
+
   experimental: {
     // Bounded static-generation worker pool: on high-core machines Next spawns
     // one worker per CPU, which exhausts memory in constrained build sandboxes.

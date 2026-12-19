@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { bookingApi, errorMessage } from "@/lib/api";
+import { bookingApi, errorMessage, isApiError } from "@/lib/api";
+import { readBookingToken, saveBookingToken } from "@/lib/bookingAccess";
 import { formatDate, formatDateTime, formatMoney, formatTime } from "@/lib/format";
 import { buildBusReservationMessage } from "@/lib/whatsapp";
 import type { BookingDetail } from "@/types/api";
@@ -13,7 +14,18 @@ function statusClass(status: BookingDetail["status"]) {
   return "bg-[#f1f5f9] text-[#64748b]";
 }
 
-export default function BookingPayment({ reference }: { reference: string }) {
+/** Shown when a guest opens a booking link that has lost its access token. */
+const LOST_LINK_MESSAGE =
+  "We could not open this booking from this link. Use the link you were given right after booking, or message us on WhatsApp with your booking reference and we will help.";
+
+export default function BookingPayment({
+  reference,
+  accessToken: tokenFromLink,
+}: {
+  reference: string;
+  /** The `?t=` value from the booking link, if the visitor came through one. */
+  accessToken?: string;
+}) {
   const [booking, setBooking] = useState<BookingDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -22,42 +34,38 @@ export default function BookingPayment({ reference }: { reference: string }) {
   const [whatsappNumber, setWhatsappNumber] = useState(
     () => process.env.NEXT_PUBLIC_PAYMENT_WHATSAPP_NUMBER ?? "",
   );
-  const [whatsappLoading, setWhatsappLoading] = useState(false);
+  // Guests have no account, so the booking is opened with a secret token that comes either
+  // from the link (?t=...) or from this browser's storage (saved when the booking was made).
+  const tokenRef = useRef<string | undefined>(tokenFromLink);
 
-  const load = useCallback(async (signal?: AbortSignal) => {
-    try {
-      const result = await bookingApi.get(reference, signal);
-      setBooking(result);
-      setError("");
-      return result;
-    } catch (cause) {
-      if (signal?.aborted) return null;
-      setError(errorMessage(cause, "We could not load this booking."));
-      return null;
-    } finally {
-      if (!signal?.aborted) setLoading(false);
-    }
-  }, [reference]);
+  const loadError = (cause: unknown) =>
+    isApiError(cause) && cause.status === 401
+      ? LOST_LINK_MESSAGE
+      : errorMessage(cause, "We could not load this booking.");
 
   useEffect(() => {
     const controller = new AbortController();
 
+    const token = tokenFromLink || readBookingToken(reference);
+    tokenRef.current = token;
+    if (tokenFromLink) saveBookingToken(reference, tokenFromLink);
+
     bookingApi
-      .get(reference, controller.signal)
+      .get(reference, controller.signal, token)
       .then((result) => {
         setBooking(result);
         setError("");
       })
       .catch((cause) => {
         if (controller.signal.aborted) return;
-        setError(errorMessage(cause, "We could not load this booking."));
+        setError(loadError(cause));
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
 
     return () => controller.abort();
-  }, [reference]);
+  }, [reference, tokenFromLink]);
 
   const cancelBooking = async () => {
     if (!booking || busy) return;
@@ -66,7 +74,7 @@ export default function BookingPayment({ reference }: { reference: string }) {
     setBusy(true);
     setActionError("");
     try {
-      setBooking(await bookingApi.cancel(booking.reference));
+      setBooking(await bookingApi.cancel(booking.reference, tokenRef.current));
     } catch (cause) {
       setActionError(errorMessage(cause, "The booking could not be cancelled."));
     } finally {
@@ -271,6 +279,11 @@ export default function BookingPayment({ reference }: { reference: string }) {
                 >
                   Cancel booking
                 </button>
+              )}
+              {actionError && (
+                <p role="alert" className="mt-2 text-[12px] font-semibold text-[#b91c1c]">
+                  {actionError}
+                </p>
               )}
             </section>
           </aside>

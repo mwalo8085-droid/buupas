@@ -1,6 +1,8 @@
 import type { FooterColumn } from "@/types";
 import Link from "next/link";
 import { FacebookIcon, InstagramIcon, XIcon } from "@/components/icons";
+import { routePath } from "@/lib/site";
+import { listPopularRoutes, listSeoOperators } from "@/server/services/seo";
 
 const COLUMNS: FooterColumn[] = [
   {
@@ -14,31 +16,46 @@ const COLUMNS: FooterColumn[] = [
     ],
   },
   {
-    title: "Top Routes",
-    links: [
-      { label: "Nairobi - Kitale", href: "/Nairobi-to-Kitale" },
-      { label: "Nairobi - Malaba", href: "/Nairobi-to-Malaba" },
-      { label: "Nairobi - Bungoma", href: "/Nairobi-to-Bungoma" },
-    ],
-  },
-  {
     title: "Our Products",
     links: [
       { label: "BMS", href: "https://blog.buupass.com/2024/11/27/revolutionizing-bus-operations-with-the-buupass-bus-management-system/" },
       { label: "Parcel", href: "https://blog.buupass.com/2024/11/28/the-buupass-parcel-management-system-pms/" },
     ],
   },
-  {
-    title: "Bus Operators",
-    links: [
-      { label: "Easy Coach online booking", href: "/operator/easy-coach" },
-      { label: "Mash Poa online booking", href: "/operator/mash-poa" },
-      { label: "Mozaico bus online booking", href: "/operator/mozaico" },
-    ],
-  },
 ];
 
-export default function Footer() {
+/** Route and operator links come from the database so they always point at real pages. */
+async function loadDynamicColumns(): Promise<FooterColumn[]> {
+  try {
+    const [routes, operators] = await Promise.all([listPopularRoutes(6), listSeoOperators(6)]);
+    const columns: FooterColumn[] = [];
+    if (routes.length > 0) {
+      columns.push({
+        title: "Top Routes",
+        links: routes.map((route) => ({
+          label: `${route.originName} - ${route.destinationName}`,
+          href: routePath(route.originId, route.destinationId),
+        })),
+      });
+    }
+    if (operators.length > 0) {
+      columns.push({
+        title: "Bus Operators",
+        links: operators.map((operator) => ({
+          label: `${operator.name} online booking`,
+          href: `/operator/${operator.slug}`,
+        })),
+      });
+    }
+    return columns;
+  } catch (error) {
+    console.error("Footer: could not load routes/operators", error);
+    return [];
+  }
+}
+
+export default async function Footer() {
+  const columns = [...COLUMNS, ...(await loadDynamicColumns())];
   return (
     <footer className="border-t border-[#f0f0f0] bg-white pb-10 pt-5">
       <div className="mx-auto w-full max-w-[1200px] px-4">
@@ -68,7 +85,7 @@ export default function Footer() {
           </div>
 
           <div className="grid w-full grid-cols-2 gap-8 sm:grid-cols-4 lg:w-[1000px] lg:gap-0">
-            {COLUMNS.map((col) => (
+            {columns.map((col) => (
               <div key={col.title}>
                 <h5 className="mb-[15px] text-[12px] font-bold uppercase leading-5 tracking-[0.33px] text-[#252a31]">
                   {col.title}

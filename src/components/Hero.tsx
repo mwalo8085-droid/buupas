@@ -14,13 +14,9 @@ export default function Hero() {
         <p className="text-[12px] font-semibold uppercase leading-[18px] tracking-[3.6px] text-white/70">
           Why pay more to travel?
         </p>
-        <p
-          role="heading"
-          aria-level={1}
-          className="max-w-[620px] text-[22px] font-extrabold leading-[29px] tracking-[-0.4px] text-white lg:max-w-[500px] lg:text-[40px] lg:leading-[44px] xl:max-w-[620px]"
-        >
+        <h1 className="max-w-[620px] text-[22px] font-extrabold leading-[29px] tracking-[-0.4px] text-white lg:max-w-[500px] lg:text-[40px] lg:leading-[44px] xl:max-w-[620px]">
           Book bus tickets across Kenya at the best fares
-        </p>
+        </h1>
       </div>
     </section>
   );

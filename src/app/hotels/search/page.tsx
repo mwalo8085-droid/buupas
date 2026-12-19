@@ -5,6 +5,7 @@ import HotelSearchHeader from "@/components/hotels/HotelSearchHeader";
 export const metadata: Metadata = {
   title: "Hotel Search Results | BuuPass",
   description: "Find and compare hotels for your stay.",
+  robots: { index: false, follow: true },
 };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;

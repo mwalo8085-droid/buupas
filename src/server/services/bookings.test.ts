@@ -276,6 +276,26 @@ describe("getBooking", () => {
     mockOne.mockResolvedValueOnce({ ...bookingRow, user_id: "owner_1" });
     await expect(getBooking("BP-A1B2C3D4E5", "user_2")).rejects.toThrow(/not found/i);
   });
+
+  it("lets a signed-in customer open a guest booking with its token", async () => {
+    const guestRow = { ...routeBooking, user_id: null };
+    mockOne
+      .mockResolvedValueOnce(guestRow) // ownedBooking → getBookingRow (not the owner)
+      .mockResolvedValueOnce(guestRow) // resolveBooking → getBookingRow
+      .mockResolvedValueOnce(guestRow) // guestBooking → getBookingRow
+      .mockResolvedValueOnce(guestRow); // verifyAccessToken → getBookingRow
+    mockAll.mockResolvedValue([]);
+    const result = await getBooking("BP-A1B2C3D4E5", "user_2", testToken);
+    expect(result.reference).toBe("BP-A1B2C3D4E5");
+  });
+
+  it("does not let a signed-in customer open someone else's account booking with a token", async () => {
+    const ownedRow = { ...routeBooking, user_id: "owner_1" };
+    mockOne
+      .mockResolvedValueOnce(ownedRow)
+      .mockResolvedValueOnce(ownedRow);
+    await expect(getBooking("BP-A1B2C3D4E5", "user_2", testToken)).rejects.toThrow(/not found/i);
+  });
 });
 
 describe("cancelBooking", () => {

@@ -64,6 +64,8 @@ export type ApiRequestOptions = {
   /** Overrides the origin; used by server components. */
   baseUrl?: string;
   token?: string;
+  /** Guest booking secret, sent as `X-Access-Token`. */
+  accessToken?: string;
 };
 
 /**
@@ -95,6 +97,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   const headers: Record<string, string> = {};
   if (options.body !== undefined) headers["content-type"] = "application/json";
   if (options.token) headers.authorization = `Bearer ${options.token}`;
+  if (options.accessToken) headers["x-access-token"] = options.accessToken;
 
   let response: Response;
   try {
@@ -895,18 +898,19 @@ export const bookingApi = {
     return result.bookings;
   },
 
-  async get(reference: string, signal?: AbortSignal): Promise<BookingDetail> {
+  /** `accessToken` is the guest secret returned when the booking was created. */
+  async get(reference: string, signal?: AbortSignal, accessToken?: string): Promise<BookingDetail> {
     const result = await apiRequest<{ booking: BookingDetail }>(
       `/bookings/${encodeURIComponent(reference)}`,
-      { signal },
+      { signal, accessToken },
     );
     return result.booking;
   },
 
-  async cancel(reference: string): Promise<BookingDetail> {
+  async cancel(reference: string, accessToken?: string): Promise<BookingDetail> {
     const result = await apiRequest<{ booking: BookingDetail }>(
       `/bookings/${encodeURIComponent(reference)}/cancel`,
-      { method: "POST" },
+      { method: "POST", accessToken },
     );
     return result.booking;
   },

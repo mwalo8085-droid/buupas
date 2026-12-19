@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth-context";
 import { ApiError, busApi, bookingApi, errorMessage } from "@/lib/api";
+import { bookingHref, saveBookingToken } from "@/lib/bookingAccess";
 import { formatDate, formatDuration, formatMoney, formatTime } from "@/lib/format";
 import type { TripDetail } from "@/types/api";
 
@@ -118,7 +119,10 @@ export default function BusBooking({ scheduleId, travelDate }: { scheduleId: str
         },
         notes: notes.trim() || undefined,
       });
-      router.push(`/bookings/${booking.reference}`);
+      // Guests are not signed in, so the server hands back a one-time access token.
+      // Keep it and carry it in the link, otherwise the booking page cannot be opened.
+      if (booking.accessToken) saveBookingToken(booking.reference, booking.accessToken);
+      router.push(bookingHref(booking.reference, booking.accessToken));
     } catch (cause) {
       if (cause instanceof ApiError && cause.code === "seat_unavailable") {
         const taken = (cause.details as { seats?: number[] } | undefined)?.seats ?? [];

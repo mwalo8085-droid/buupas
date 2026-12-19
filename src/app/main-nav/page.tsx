@@ -3,6 +3,7 @@ import MainNav from "@/components/MainNav";
 
 export const metadata: Metadata = {
   title: "Main nav – BuuPass",
+  robots: { index: false, follow: false },
 };
 
 export default function MainNavPreviewPage() {
