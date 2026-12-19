@@ -58,6 +58,10 @@ const TRIP_SELECT = `
   JOIN cities dc ON dc.id = rt.destination_city_id
 `;
 
+// A trip is publicly bookable only while the trip, its route and its operator are all active.
+// Admins switch these off to take a trip off sale.
+const PUBLICLY_BOOKABLE = `sch.status = 'active' AND rt.status = 'active' AND o.status = 'active'`;
+
 export async function resolveCity(input: string): Promise<CityRow | undefined> {
   const term = input.split(",")[0]?.trim().toLowerCase();
   if (!term) return undefined;
@@ -265,6 +269,7 @@ export async function searchTrips(input: {
   const rows = await all<TripRow>(
     `${TRIP_SELECT}
      WHERE rt.origin_city_id = ? AND rt.destination_city_id = ?
+      AND ${PUBLICLY_BOOKABLE}
      ORDER BY sch.depart_time`,
     travelDate,
     from.id,
@@ -286,7 +291,7 @@ export async function getTrip(scheduleId: string, date: string): Promise<Trip & 
   const travelDate = await requireTravelDate(date);
   await expireStaleBookings();
 
-  const row = await one<TripRow>(`${TRIP_SELECT} WHERE sch.id = ?`, travelDate, scheduleId);
+  const row = await one<TripRow>(`${TRIP_SELECT} WHERE sch.id = ? AND ${PUBLICLY_BOOKABLE}`, travelDate, scheduleId);
   if (!row) throw notFound("That bus trip does not exist.");
 
   const booked = await all<{ seat_number: number }>(
@@ -336,7 +341,7 @@ export async function getSchedule(scheduleId: string): Promise<ScheduleRow | und
      JOIN operators o ON o.id = sch.operator_id
      JOIN cities oc ON oc.id = rt.origin_city_id
      JOIN cities dc ON dc.id = rt.destination_city_id
-     WHERE sch.id = ?`,
+     WHERE sch.id = ? AND ${PUBLICLY_BOOKABLE}`,
     scheduleId,
   );
 }
@@ -941,12 +946,12 @@ export async function listBuses(filters: BusFilters = {}): Promise<Bus[]> {
   if (filters.query) {
     const like = `%${filters.query.toLowerCase()}%`;
     conditions.push(
-      `LOWER(registration_number) LIKE ? OR LOWER(name) LIKE ?`,
+      `LOWER(b.registration_number) LIKE ? OR LOWER(b.name) LIKE ?`,
     );
     params.push(like, like);
   }
   if (filters.operatorId) {
-    conditions.push("operator_id = ?");
+    conditions.push("b.operator_id = ?");
     params.push(filters.operatorId);
   }
   if (filters.status) {
@@ -1816,14 +1821,6 @@ export async function deleteOperator(id: string): Promise<void> {
     throw conflict("operator_in_use", "Cannot delete an operator that has buses assigned.");
   }
 
-  const routesAssigned = await one<{ count: string }>(
-    "SELECT COUNT(*) AS count FROM routes WHERE operator_id = ?",
-    id,
-  );
-  if (Number(routesAssigned?.count ?? 0) > 0) {
-    throw conflict("operator_in_use", "Cannot delete an operator that has routes assigned.");
-  }
-
   const schedulesAssigned = await one<{ count: string }>(
     "SELECT COUNT(*) AS count FROM schedules WHERE operator_id = ?",
     id,
@@ -2589,7 +2586,7 @@ export async function listTrainSchedules(filters: TrainScheduleFilters = {}): Pr
   const rows = await all<TrainScheduleRow>(
     `SELECT ts.id, ts.train_route_id, ts.operator_id, ts.train_id,
             o.name AS operator_name, tr.name AS train_name, tr.train_number AS train_number,
-            trr.train_route_id AS train_route_name,
+            trr.id AS train_route_name,
             os.id AS origin_id, os.name AS origin_name,
             ds.id AS destination_id, ds.name AS destination_name,
             ts.depart_time, ts.arrival_time, ts.duration_min,
@@ -2613,7 +2610,7 @@ export async function getTrainSchedule(id: string): Promise<TrainSchedule | unde
   const row = await one<TrainScheduleRow>(
     `SELECT ts.id, ts.train_route_id, ts.operator_id, ts.train_id,
             o.name AS operator_name, tr.name AS train_name, tr.train_number AS train_number,
-            trr.train_route_id AS train_route_name,
+            trr.id AS train_route_name,
             os.id AS origin_id, os.name AS origin_name,
             ds.id AS destination_id, ds.name AS destination_name,
             ts.depart_time, ts.arrival_time, ts.duration_min,

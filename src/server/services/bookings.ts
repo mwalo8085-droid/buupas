@@ -929,11 +929,11 @@ export async function listAdminBookings(
             b.expires_at, b.confirmed_at, b.cancelled_at, b.created_at, b.updated_at,
             bp.status AS payment_status,
             bp.created_at AS latest_payment_created_at,
-            bs.travel_date,
-            sch.route_id,
-            rt.origin_city_id || ' → ' || rt.destination_city_id AS route_name,
-            sch.operator_id,
-            o.name AS operator_name
+            MIN(bs.travel_date) AS travel_date,
+            MIN(sch.route_id) AS route_id,
+            MIN(rt.origin_city_id || ' → ' || rt.destination_city_id) AS route_name,
+            MIN(sch.operator_id) AS operator_id,
+            MIN(o.name) AS operator_name
      FROM bookings b
      LEFT JOIN booking_seats bs ON bs.booking_id = b.id
      LEFT JOIN schedules sch ON sch.id = bs.schedule_id
@@ -943,7 +943,7 @@ export async function listAdminBookings(
        SELECT MAX(created_at) FROM payments WHERE booking_id = b.id
      )
      ${where}
-     GROUP BY b.id
+     GROUP BY b.id, bp.status, bp.created_at
      ORDER BY ${sortColumn} ${sortDir}
      LIMIT ? OFFSET ?`,
     ...params,

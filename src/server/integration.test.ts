@@ -188,7 +188,7 @@ describe("bus search and booking", () => {
       }),
     ).rejects.toMatchObject({ status: 409, code: "seat_unavailable" });
 
-    await cancelBooking(booking.reference);
+    await cancelBooking(booking.reference, null, booking.accessToken);
     expect((await getTrip(trip.scheduleId, travelDate)).bookedSeats).toEqual([]);
   });
 
@@ -249,7 +249,7 @@ describe("bus search and booking", () => {
       booking.reference,
     );
     expect(await expireStaleBookings()).toBeGreaterThanOrEqual(1);
-    expect((await getBooking(booking.reference)).status).toBe("expired");
+    expect((await getBooking(booking.reference, null, booking.accessToken)).status).toBe("expired");
     expect((await getTrip(trip.scheduleId, travelDate)).bookedSeats).not.toContain(20);
   });
 });
