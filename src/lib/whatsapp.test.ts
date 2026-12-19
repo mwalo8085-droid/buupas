@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildBusReservationMessage, idPassportFromNotes, withIdPassport } from "./whatsapp";
+import { buildBusReservationMessage } from "./whatsapp";
 import type { BookingDetail } from "@/types/api";
 
 const booking = {
@@ -10,6 +10,7 @@ const booking = {
   currency: "KES",
   totalCents: 700000,
   contact: { name: "Mwangi", phone: "0728724296", email: null },
+  // Legacy notes may contain an ID/passport number. It must never enter the message.
   notes: "ID/Passport: 53168839\nWindow seat please",
   createdAt: "",
   updatedAt: "",
@@ -19,7 +20,7 @@ const booking = {
   payments: [],
   bus: {
     travelDate: "2026-12-19",
-    departureAt: "2026-12-19T12:00:00.000Z", // 3:00 PM in Nairobi (UTC+3)
+    departureAt: "2026-12-19T12:00:00.000Z",
     arrivalAt: "2026-12-20T08:00:00.000Z",
     operatorName: "Buupass",
     route: { from: "Nairobi", to: "Kampala" },
@@ -32,7 +33,7 @@ const booking = {
 } as unknown as BookingDetail;
 
 describe("bus reservation WhatsApp message", () => {
-  it("matches the agreed format", () => {
+  it("includes the booking details in the agreed format", () => {
     expect(buildBusReservationMessage(booking)).toBe(
       [
         "Good day, Buupass Bus Service.",
@@ -45,7 +46,6 @@ describe("bus reservation WhatsApp message", () => {
         "Seat(s): 11, 12 (2 seats)",
         "Passenger: Mwangi",
         "Phone: 0728724296",
-        "ID/Passport: 53168839",
         "Booking reference: BP-ABC123DEF4",
         "Amount Due: KES 7,000",
         "",
@@ -56,27 +56,27 @@ describe("bus reservation WhatsApp message", () => {
     );
   });
 
-  it("handles one seat, several passengers and no ID", () => {
-    const single = {
+  it("handles a single seat and multiple passengers", () => {
+    const multiplePassengers = {
       ...booking,
-      notes: null,
       bus: {
         ...booking.bus!,
         seats: [
           { seatNumber: 5, passengerName: "Jane", passengerPhone: null, priceCents: 1 },
           { seatNumber: 6, passengerName: "John", passengerPhone: null, priceCents: 1 },
-        ].slice(0, 1),
+        ],
       },
     } as BookingDetail;
-    const message = buildBusReservationMessage(single);
-    expect(message).toContain("Seat(s): 5 (1 seat)");
-    expect(message).not.toContain("ID/Passport");
+
+    const message = buildBusReservationMessage(multiplePassengers);
+    expect(message).toContain("Seat(s): 5, 6 (2 seats)");
+    expect(message).toContain("Passenger: Jane, John");
   });
 
-  it("stores and reads the ID/Passport from the booking notes", () => {
-    expect(withIdPassport(" 123 ", "hello")).toBe("ID/Passport: 123\nhello");
-    expect(withIdPassport("", "")).toBeUndefined();
-    expect(idPassportFromNotes("ID/Passport: A1234567")).toBe("A1234567");
-    expect(idPassportFromNotes(null)).toBeNull();
+  it("never includes ID/passport details from legacy booking notes", () => {
+    const message = buildBusReservationMessage(booking);
+    expect(message).not.toContain("ID/Passport");
+    expect(message).not.toContain("53168839");
+    expect(message).not.toContain("Window seat please");
   });
 });
