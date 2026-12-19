@@ -1,0 +1,83 @@
+--- a/src/components/BusBooking.tsx
++++ b/src/components/BusBooking.tsx
+@@ -5,6 +5,7 @@
+ import { useRouter } from "next/navigation";
+ import { useAuth } from "@/components/auth-context";
+ import { ApiError, busApi, bookingApi, errorMessage } from "@/lib/api";
++import { withIdPassport } from "@/lib/whatsapp";
+ import { formatDate, formatDuration, formatMoney, formatTime } from "@/lib/format";
+ import type { TripDetail } from "@/types/api";
+ 
+@@ -20,6 +21,7 @@
+   const [passengerNames, setPassengerNames] = useState<Record<number, string>>({});
+   const [contact, setContact] = useState({ name: "", phone: "", email: "" });
+   const [notes, setNotes] = useState("");
++  const [idNumber, setIdNumber] = useState("");
+   const [submitting, setSubmitting] = useState(false);
+   const [error, setError] = useState("");
+ 
+@@ -94,6 +96,11 @@
+       return;
+     }
+ 
++    if (idNumber.trim().length < 3) {
++      setError("Enter the lead passenger's ID or passport number.");
++      return;
++    }
++
+     const missing = selected.find((seat) => (passengerNames[seat] ?? "").trim().length < 2);
+     if (missing !== undefined) {
+       setError(`Enter the passenger name for seat ${missing}.`);
+@@ -116,7 +123,7 @@
+           phone: contactPhone.trim(),
+           email: contactEmail.trim() || undefined,
+         },
+-        notes: notes.trim() || undefined,
++        notes: withIdPassport(idNumber, notes),
+       });
+       router.push(`/bookings/${booking.reference}`);
+     } catch (cause) {
+@@ -281,6 +288,12 @@
+                       className="h-11 w-full rounded-xl border border-line px-3 text-[13px] font-semibold outline-none focus:border-brand"
+                     />
+                     <input
++                      value={idNumber}
++                      onChange={(event) => setIdNumber(event.target.value)}
++                      placeholder="ID / Passport number"
++                      className="h-11 w-full rounded-xl border border-line px-3 text-[13px] font-semibold outline-none focus:border-brand"
++                    />
++                    <input
+                       value={contactEmail}
+                       onChange={(event) => setContact((current) => ({ ...current, email: event.target.value }))}
+                       placeholder="Email (optional)"
+@@ -327,7 +340,7 @@
+                     {submitting ? "Holding your seats…" : "Continue to payment"}
+                   </button>
+                   <p className="mt-3 text-center text-[11px] font-medium text-[#94a3b8]">
+-                    Seats are held for 15 minutes. Payment is simulated in this environment.
++                    Seats are held for 15 minutes. You pay and confirm your seats through WhatsApp on the next page.
+                   </p>
+                 </section>
+               </aside>
+--- a/src/components/BookingPayment.tsx
++++ b/src/components/BookingPayment.tsx
+@@ -4,6 +4,7 @@
+ import Link from "next/link";
+ import { bookingApi, errorMessage } from "@/lib/api";
+ import { formatDate, formatDateTime, formatMoney, formatTime } from "@/lib/format";
++import { buildBusReservationMessage } from "@/lib/whatsapp";
+ import type { BookingDetail } from "@/types/api";
+ 
+ function statusClass(status: BookingDetail["status"]) {
+@@ -233,7 +234,10 @@
+                     type="button"
+                     onClick={() => {
+                       const phone = String(whatsappNumber).replace(/[^+\d]/g, "");
+-                      const message = `Hello, I'd like to pay for my booking ${booking.reference}. Amount: ${formatMoney(booking.totalCents, booking.currency)}`;
++                      const message =
++                        booking.productType === "bus"
++                          ? buildBusReservationMessage(booking)
++                          : `Hello, I'd like to pay for my booking ${booking.reference}. Amount: ${formatMoney(booking.totalCents, booking.currency)}`;
+                       window.location.href = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+                     }}
+                     className="mt-3 w-full h-10 rounded-xl bg-[#2dd4bf] text-[12px] font-extrabold text-[#065f46] hover:bg-[#34d399] transition-colors"

@@ -1,0 +1,8 @@
+WHAT IS IN THIS ZIP
+1. fix-database-column.sql   -> run once in Neon SQL Editor. Fixes "Something went wrong" on "Continue to payment".
+2. src/lib/whatsapp.ts       -> NEW file: builds the WhatsApp reservation message in your format.
+   src/lib/whatsapp.test.ts  -> NEW file: tests for it.
+3. whatsapp-form-changes.patch -> the small edits to src/components/BusBooking.tsx and src/components/BookingPayment.tsx
+   (adds the ID/Passport box, uses the new message, replaces the "Payment is simulated" text).
+   Apply with:   git apply --3way whatsapp-form-changes.patch
+   If it does not apply cleanly (your files are newer than mine), send me your latest project zip and I will apply it for you.
