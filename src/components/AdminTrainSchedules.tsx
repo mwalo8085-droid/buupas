@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRightIcon, SearchIcon, XIcon } from "@/components/icons";
+import AdminTrainScheduleForm from "@/components/AdminTrainScheduleForm";
 import { trainApi } from "@/lib/api";
 import type { TrainSchedule } from "@/types/api";
 
@@ -29,8 +30,7 @@ export default function AdminTrainSchedules({
 
   const [selectedSchedule, setSelectedSchedule] = useState<TrainSchedule | null>(null);
   const [editSchedule, setEditSchedule] = useState<TrainSchedule | null>(null);
-  const [deleteScheduleId, setDeleteScheduleId] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState<string | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
 
   const routes = useMemo(() => {
     const map = new Map<string, string>();
@@ -134,7 +134,10 @@ export default function AdminTrainSchedules({
           </div>
           <button
             type="button"
-            onClick={() => setEditSchedule(null)}
+            onClick={() => {
+              setEditSchedule(null);
+              setFormOpen(true);
+            }}
             className="inline-flex h-10 items-center justify-center rounded-xl bg-[#cf2264] px-4 text-[12px] font-extrabold text-white hover:bg-[#b81d58] shadow-[0_10px_22px_-12px_rgba(207,34,100,0.8)]"
           >
             Add schedule
@@ -281,15 +284,18 @@ export default function AdminTrainSchedules({
                     <td className="px-5 py-4 text-right">
                       <button
                         type="button"
-                        onClick={() => setSelectedSchedule(schedule)}
-                        className="font-extrabold text-[#cf2264] hover:underline mr-3"
+                        onClick={() => handleToggleStatus(schedule.id, schedule.status)}
+                        className="mr-3 font-extrabold text-[#64748b] hover:text-[#cf2264] hover:underline"
                       >
-                        Details
+                        {schedule.status === "active" ? "Deactivate" : "Activate"}
                       </button>
                       <button
                         type="button"
-                        onClick={() => setEditSchedule(schedule)}
-                        className="font-extrabold text-[#64748b] hover:text-[#cf2264] hover:underline"
+                        onClick={() => {
+                          setEditSchedule(schedule);
+                          setFormOpen(true);
+                        }}
+                        className="font-extrabold text-[#cf2264] hover:underline"
                       >
                         Edit
                       </button>
@@ -299,7 +305,9 @@ export default function AdminTrainSchedules({
                 {visible.length === 0 && (
                   <tr>
                     <td colSpan={9} className="px-5 py-16 text-center text-[12px] font-semibold text-[#94a3b8]">
-                      No schedules match your filters.
+                      {schedules.length === 0
+                      ? "No train schedules yet. Press “Add schedule” to put a train on sale."
+                      : "No schedules match your filters."}
                     </td>
                   </tr>
                 )}
@@ -308,6 +316,26 @@ export default function AdminTrainSchedules({
           </div>
         </section>
       </main>
+
+      {formOpen && (
+        <AdminTrainScheduleForm
+          key={editSchedule?.id ?? "new"}
+          schedule={editSchedule}
+          onClose={() => setFormOpen(false)}
+          onSaved={(saved) => {
+            setSchedules((prev) =>
+              prev.some((item) => item.id === saved.id)
+                ? prev.map((item) => (item.id === saved.id ? saved : item))
+                : [...prev, saved],
+            );
+            setFormOpen(false);
+          }}
+          onDeleted={(id) => {
+            setSchedules((prev) => prev.filter((item) => item.id !== id));
+            setFormOpen(false);
+          }}
+        />
+      )}
     </div>
   );
 }

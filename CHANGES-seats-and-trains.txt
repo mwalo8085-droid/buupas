@@ -1,25 +1,7 @@
-BUUPASS v4
 
-DATABASE (recommended): run database-update.sql once in Neon -> SQL Editor.
-  Safe to run twice. Train booking needs it. The seat-block table also creates itself on first use.
-
-1. SEAT AVAILABILITY (buses) is now on Admin -> Schedules
-   - New purple "Seat availability" panel above the table, a "Seats blocked daily" card, a
-     "Seats" column showing how many are blocked, and a "Seats" button on every row.
-   - The "Seats" button opens a side panel: type a percentage and press "Fill randomly"
-     (spread evenly front to back), or click seats yourself and press "Save seats".
-   - Schedules run daily, so blocked seats apply to EVERY day. There is no date picker.
-   - Blocked seats show as taken for customers and cannot be booked.
-
-2. TRAIN SEARCH now works like bus search
-   - "From" lists only stations that have a train service; "To" lists only stations a train
-     runs to from the chosen "From". Swap works only when the reverse route exists.
-   - With nothing searched, the page lists every route you can book. If a link points at a
-     route with no service, it shows where trains from that station do go.
-   - A route appears once it has an ACTIVE schedule (Admin -> Trains -> Schedules).
-
-NEW IN THIS VERSION
-  database-update.sql, src/server/services/seat-block-table.ts, src/app/api/v1/admin/schedules/seat-blocks/
-CHANGED
-  AdminSchedules.tsx, AdminSeatManager.tsx, AdminScheduleDetails.tsx, TrainSearchForm.tsx, app/trains/page.tsx,
-  services/seat-blocks.ts, services/bus.ts, services/bookings.ts, services/train-trips.ts, schema.ts (migration 0004)
+V5: TRAIN SCHEDULES CAN NOW BE CREATED IN ADMIN
+  Admin -> Trains -> Train schedules -> "Add schedule" opens a form (route, operator, train,
+  departure, journey time, arrival, fare, seats, class, status). Edit, Activate/Deactivate
+  and Delete are on each row. The Route column now shows "Nairobi -> Mombasa" (it showed an id)
+  and the route/operator/search filters on that page now work.
+  New: src/components/AdminTrainScheduleForm.tsx

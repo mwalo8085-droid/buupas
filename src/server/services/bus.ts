@@ -1932,6 +1932,9 @@ export type TrainScheduleRow = {
 
 export type TrainScheduleFilters = {
   query?: string;
+  routeId?: string;
+  operatorId?: string;
+  trainId?: string;
   train_route_id?: string;
   operator_id?: string;
   train_id?: string;
@@ -2559,21 +2562,24 @@ export async function listTrainSchedules(filters: TrainScheduleFilters = {}): Pr
   if (filters.query) {
     const like = `%${filters.query.toLowerCase()}%`;
     conditions.push(
-      `LOWER(ts.depart_time) LIKE ? OR LOWER(ts.arrival_time) LIKE ?`,
+      `(LOWER(ts.depart_time) LIKE ? OR LOWER(ts.arrival_time) LIKE ? OR LOWER(o.name) LIKE ? OR LOWER(os.name) LIKE ? OR LOWER(ds.name) LIKE ?)`,
     );
-    params.push(like, like);
+    params.push(like, like, like, like, like);
   }
-  if (filters.train_route_id) {
+  const routeId = filters.routeId ?? filters.train_route_id;
+  if (routeId) {
     conditions.push("ts.train_route_id = ?");
-    params.push(filters.train_route_id);
+    params.push(routeId);
   }
-  if (filters.operator_id) {
+  const operatorId = filters.operatorId ?? filters.operator_id;
+  if (operatorId) {
     conditions.push("ts.operator_id = ?");
-    params.push(filters.operator_id);
+    params.push(operatorId);
   }
-  if (filters.train_id) {
+  const trainId = filters.trainId ?? filters.train_id;
+  if (trainId) {
     conditions.push("ts.train_id = ?");
-    params.push(filters.train_id);
+    params.push(trainId);
   }
   if (filters.status) {
     conditions.push("ts.status = ?");
@@ -2597,7 +2603,7 @@ export async function listTrainSchedules(filters: TrainScheduleFilters = {}): Pr
   const rows = await all<TrainScheduleRow>(
     `SELECT ts.id, ts.train_route_id, ts.operator_id, ts.train_id,
             o.name AS operator_name, tr.name AS train_name, tr.train_number AS train_number,
-            trr.id AS train_route_name,
+            (os.name || ' → ' || ds.name) AS train_route_name,
             os.id AS origin_id, os.name AS origin_name,
             ds.id AS destination_id, ds.name AS destination_name,
             ts.depart_time, ts.arrival_time, ts.duration_min,
@@ -2621,7 +2627,7 @@ export async function getTrainSchedule(id: string): Promise<TrainSchedule | unde
   const row = await one<TrainScheduleRow>(
     `SELECT ts.id, ts.train_route_id, ts.operator_id, ts.train_id,
             o.name AS operator_name, tr.name AS train_name, tr.train_number AS train_number,
-            trr.id AS train_route_name,
+            (os.name || ' → ' || ds.name) AS train_route_name,
             os.id AS origin_id, os.name AS origin_name,
             ds.id AS destination_id, ds.name AS destination_name,
             ts.depart_time, ts.arrival_time, ts.duration_min,
