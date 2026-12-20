@@ -42,8 +42,8 @@ export default function ScrollHeader({
           <Link href="/" aria-label="BuuPass home" className="shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/images/brand/buupass-lg.webp"
-              alt="buupass.com"
+              src="/images/brand/buupass-wordmark.svg"
+              alt="BuuPass"
               width={118}
               height={27}
               className="h-auto w-[118px]"

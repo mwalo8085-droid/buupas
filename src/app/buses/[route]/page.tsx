@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import BusSearchResults from "@/components/BusSearchResults";
+import Breadcrumbs from "@/components/Breadcrumbs";
 import RouteSeoContent from "@/components/RouteSeoContent";
 import BusSearchSummary from "@/components/BusSearchSummary";
 import DateSelector from "@/components/DateSelector";
@@ -10,14 +11,17 @@ import { ApiError } from "@/server/http";
 import { resolveCity, searchTrips } from "@/server/services/bus";
 import {
   getSeoRoute,
+  listRouteDepartures,
   listRouteOperators,
   listRoutesFromCity,
+  type RouteDeparture,
   type SeoOperator,
   type SeoRoute,
 } from "@/server/services/seo";
 import { clampSearchDate } from "@/lib/format";
 import { routeDescription, routeTitle } from "@/lib/seo-copy";
-import { absoluteUrl, parseRouteSlug, routePath } from "@/lib/site";
+import { pageMetadata } from "@/lib/metadata";
+import { parseRouteSlug, routePath, routeSlug, titleCaseSlug } from "@/lib/site";
 
 interface RouteSearchProps {
   params: Promise<{ route: string }>;
@@ -33,6 +37,7 @@ interface RouteSearchProps {
 type RouteSeo = {
   route: SeoRoute;
   operators: SeoOperator[];
+  departures: RouteDeparture[];
   related: SeoRoute[];
 };
 
@@ -48,12 +53,17 @@ async function loadRouteSeo(routeParam: string): Promise<RouteSeo | null> {
     if (!origin || !destination) return null;
     const route = await getSeoRoute(origin.id, destination.id);
     if (!route) return null;
-    const [operators, fromOrigin] = await Promise.all([
+    const [operators, departures, fromOrigin, fromDestination] = await Promise.all([
       listRouteOperators(origin.id, destination.id),
+      listRouteDepartures(origin.id, destination.id),
       listRoutesFromCity(origin.id, 9),
+      listRoutesFromCity(destination.id, 4),
     ]);
-    const related = fromOrigin.filter((item) => item.destinationId !== destination.id).slice(0, 8);
-    return { route, operators, related };
+    // The return journey first (people search both directions), then other routes from the same city.
+    const reverse = fromDestination.filter((item) => item.destinationId === origin.id);
+    const sameOrigin = fromOrigin.filter((item) => item.destinationId !== destination.id);
+    const related = [...reverse, ...sameOrigin].slice(0, 8);
+    return { route, operators, departures, related };
   } catch (error) {
     // SEO data must never break booking: fall back to the plain search page.
     console.error("bus route page: could not load SEO data", error);
@@ -70,19 +80,14 @@ export async function generateMetadata({ params }: Pick<RouteSearchProps, "param
     return { title: "Bus tickets", robots: { index: false, follow: true } };
   }
 
-  const title = routeTitle(seo.route);
-  const description = routeDescription({ ...seo.route, operatorCount: seo.operators.length });
   // Always canonicalise to the clean city-id URL. The same page is reachable with names,
   // dates and passenger counts in the query string; those must all point back here.
-  const canonical = absoluteUrl(routePath(seo.route.originId, seo.route.destinationId));
-
-  return {
-    title,
-    description,
-    alternates: { canonical },
-    openGraph: { title, description, url: canonical, type: "website" },
-    twitter: { title, description },
-  };
+  return pageMetadata({
+    title: routeTitle(seo.route),
+    absoluteTitle: true,
+    description: routeDescription({ ...seo.route, operatorCount: seo.operators.length }),
+    path: routePath(seo.route.originId, seo.route.destinationId),
+  });
 }
 
 export default async function PublicBusSearchPage({ params, searchParams }: RouteSearchProps) {
@@ -98,8 +103,9 @@ export default async function PublicBusSearchPage({ params, searchParams }: Rout
 
   const routeFrom = routeParts[0] ? decodeURIComponent(routeParts[0]) : "Nairobi";
   const routeTo = routeParts[1] ? decodeURIComponent(routeParts[1]) : "Nakuru";
-  const from = query.fromCityName?.trim() || routeFrom;
-  const to = query.toCityName?.trim() || routeTo;
+  // Show the real city names ("Nairobi"), not the URL slug ("nairobi"), in headings and the search bar.
+  const from = query.fromCityName?.trim() || seo?.route.originName || titleCaseSlug(routeFrom);
+  const to = query.toCityName?.trim() || seo?.route.destinationName || titleCaseSlug(routeTo);
   // Dates from the URL can be stale (old tab, bookmark, visitor in another timezone). Move them into the
   // range the API accepts instead of showing an error page.
   const onwardDate = clampSearchDate(query.onward);
@@ -150,9 +156,20 @@ export default async function PublicBusSearchPage({ params, searchParams }: Rout
                 ? { priceCents: cheapestTrip.priceCents, currency: cheapestTrip.currency }
                 : undefined
             }
+            routeSlug={seo ? routeSlug(seo.route.originId, seo.route.destinationId) : undefined}
           />
 
+          {seo && (
+            <Breadcrumbs
+              items={[
+                { name: "Home", href: "/" },
+                { name: "Bus tickets", href: "/buses" },
+                { name: `${seo.route.originName} to ${seo.route.destinationName}`, href: routePath(seo.route.originId, seo.route.destinationId) },
+              ]}
+            />
+          )}
           <BusSearchSummary resultCount={outboundTrips.length + (returnTrips?.length ?? 0)} />
+          <div id="available-buses" className="scroll-mt-24">
           <BusSearchResults
             trips={outboundTrips}
             returnTrips={returnTrips}
@@ -163,8 +180,16 @@ export default async function PublicBusSearchPage({ params, searchParams }: Rout
             tripType={tripType}
             errorMessage={lookupError}
           />
+          </div>
 
-          {seo && <RouteSeoContent route={seo.route} operators={seo.operators} related={seo.related} />}
+          {seo && (
+            <RouteSeoContent
+              route={seo.route}
+              operators={seo.operators}
+              departures={seo.departures}
+              related={seo.related}
+            />
+          )}
         </div>
       </main>
     </>

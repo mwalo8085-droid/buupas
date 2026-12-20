@@ -150,7 +150,7 @@ export default function Tours() {
                 Blog
               </a>
               <a
-                href="https://buupass.com/contact-us.html"
+                href="/contact-us"
                 className="mh-link flex flex-col items-center gap-4 min-w-[38px] text-white/92 text-[10.5px] font-semibold leading-[13px] no-underline"
               >
                 <span className="mh-link__ring inline-flex items-center justify-center w-[36px] h-[36px] rounded-full border border-white/30 bg-black/45">
@@ -165,9 +165,9 @@ export default function Tours() {
               <p className="mh-greet__eyebrow uppercase text-[11px] font-semibold tracking-[0.26em] text-white/72 mb-6">
                 Tailor-made Kenya tours
               </p>
-              <h1 className="mh-greet__title text-[min(20px,calc((100vw-2*16px)/21.6))] font-bold leading-1.3 text-white">
+              <p className="mh-greet__title text-[min(20px,calc((100vw-2*16px)/21.6))] font-bold leading-1.3 text-white">
                 Plan your Kenya trip with local experts
-              </h1>
+              </p>
             </div>
           </div>
           <nav aria-label="Main" className="mh-tabbar fixed inset-x-0 bottom-0 z-1040 mx-0 my-0 block grid grid-cols-3 border-t border-[#e2e8f0] bg-white px-6 py-[calc(6px+env(safe-area-inset-bottom))] md:hidden">

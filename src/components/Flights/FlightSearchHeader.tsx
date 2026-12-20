@@ -76,7 +76,7 @@ export default function FlightSearchHeader({
             className="relative inline-flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-buupass-primary focus:ring-offset-2 rounded-md p-1 h-full"
           >
             <Image
-              src="https://buupassstatic.blob.core.windows.net/marketplace/assets/images/buupass_logo.png"
+              src="/images/brand/buupass-wordmark.svg"
               alt="BuuPass"
               width={104}
               height={32}

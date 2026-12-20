@@ -46,8 +46,8 @@ const Pagemainheader: React.FC = () => {
           <Link href="/" className="shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/images/brand/buupass-lg.webp"
-              alt="buupass.com"
+              src="/images/brand/buupass-wordmark.svg"
+              alt="BuuPass"
               width={128}
               height={29}
               className="h-[22px] w-[98px] sm:h-[29px] sm:w-[128px]"

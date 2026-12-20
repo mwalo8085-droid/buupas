@@ -100,7 +100,7 @@ export default function ManageAccountModal({ open, onClose }: ManageAccountModal
           <div className="relative z-10 flex w-full flex-col">
             <div className="flex flex-col items-start gap-[10px]">
               <div className="flex min-h-[56px] items-center justify-center rounded-[18px] border border-[#f7943320] bg-white/[0.96] px-[18px] py-[14px] shadow-[0_16px_28px_rgba(0,0,0,0.12)]">
-                <img src="/images/brand/buupass-lg.webp" alt="BuuPass" className="block h-[28px] w-auto" />
+                <img src="/images/brand/buupass-wordmark.svg" alt="BuuPass" className="block h-[28px] w-auto" />
               </div>
               <span className="flex items-center gap-2 rounded-full bg-white/[0.12] px-[10px] py-[6px] text-[10px] font-semibold uppercase tracking-[1.4px] text-white/[0.78]">Trusted travel booking</span>
             </div>

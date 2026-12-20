@@ -12,29 +12,41 @@ export type RouteCopyInput = {
   operatorCount: number;
 };
 
+/** The page's H1. */
 export function routeHeading(route: Pick<RouteCopyInput, "originName" | "destinationName">): string {
-  return `${route.originName} to ${route.destinationName} Bus Tickets`;
+  return `Bus tickets from ${route.originName} to ${route.destinationName}`;
 }
 
+/** Used as an absolute title (the brand is already in it). */
 export function routeTitle(route: Pick<RouteCopyInput, "originName" | "destinationName">): string {
-  return `${routeHeading(route)} – Book Online`;
+  return `Bus Tickets from ${route.originName} to ${route.destinationName} | Book Online – BuuPass`;
 }
 
 export function routeDescription(route: RouteCopyInput): string {
-  const companies =
-    route.operatorCount > 0
-      ? ` Compare ${route.operatorCount} bus ${route.operatorCount === 1 ? "company" : "companies"},`
-      : "";
-  const fare = ` fares from ${formatMoney(route.fromPriceCents, route.currency)},`;
-  const duration = ` about ${formatDuration(route.durationMin)} on the road.`;
+  const fare =
+    route.fromPriceCents > 0 ? `, from ${formatMoney(route.fromPriceCents, route.currency)}` : "";
   return truncate(
-    `Book ${route.originName} to ${route.destinationName} bus tickets online.${companies}${fare}${duration} Choose your seat in minutes, no account needed.`,
+    `Compare available buses, departure times and ticket prices from ${route.originName} to ${route.destinationName}${fare}. Find your journey and book your bus ticket online with BuuPass.`,
+    160,
   );
+}
+
+/** "9:00 AM" from a stored "09:00" departure time. */
+export function formatDepartureTime(value: string): string {
+  const [hours, minutes] = value.split(":").map(Number);
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return value;
+  const period = hours >= 12 ? "PM" : "AM";
+  const hour12 = hours % 12 === 0 ? 12 : hours % 12;
+  return `${hour12}:${String(minutes).padStart(2, "0")} ${period}`;
 }
 
 export type Faq = { question: string; answer: string };
 
-export function routeFaq(route: RouteCopyInput, operatorNames: string[]): Faq[] {
+export function routeFaq(
+  route: RouteCopyInput,
+  operatorNames: string[],
+  departureTimes: string[] = [],
+): Faq[] {
   const { originName: from, destinationName: to } = route;
   const faq: Faq[] = [
     {
@@ -53,6 +65,15 @@ export function routeFaq(route: RouteCopyInput, operatorNames: string[]): Faq[] 
     faq.push({
       question: `Which bus companies travel from ${from} to ${to}?`,
       answer: `You can currently book ${from} to ${to} with ${joinNames(operatorNames)}.`,
+    });
+  }
+
+  if (departureTimes.length > 0) {
+    faq.push({
+      question: `What time do buses leave ${from} for ${to}?`,
+      answer: `Scheduled departures from ${from} to ${to} are at ${joinNames(
+        departureTimes.map(formatDepartureTime),
+      )}. Which of these have seats left depends on the date you travel, so choose your date above to see what is available.`,
     });
   }
 

@@ -112,7 +112,11 @@ const PARTNER_LOGOS_PREFIX = "/images/partners/";
 export function normalizeOperatorLogoUrl(logoUrl: string | null): string | null {
   if (!logoUrl) return null;
   if (/^https?:\/\//i.test(logoUrl)) return logoUrl;
-  if (logoUrl.startsWith("/")) return logoUrl;
+  if (logoUrl.startsWith("/")) {
+    // A path like "/buses/bluenile" is a page, not an image: showing it produces a broken
+    // picture, so treat anything without an image extension as "no logo".
+    return /\.(png|jpe?g|webp|svg|gif|avif)(\?.*)?$/i.test(logoUrl) ? logoUrl : null;
+  }
   return `${PARTNER_LOGOS_PREFIX}${logoUrl}.webp`;
 }
 

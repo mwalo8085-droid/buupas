@@ -16,7 +16,7 @@ export default function SearchPage() {
         <div className="mx-auto max-w-[1476px] px-10 h-[64px] flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2">
             <img
-              src="https://buupass.com/flights/assets/img/company1/buupass-lg.webp"
+              src="/images/brand/buupass-wordmark.svg"
               alt="BuuPass"
               width={130}
               className="h-auto block"
@@ -239,7 +239,7 @@ export default function SearchPage() {
             <div key={i} className="card flex flex-col h-[300px]">
               <div className="h-[160px] rounded-t-[14px] bg-[#f5f7f9] overflow-hidden">
                 <img
-                  src="https://buupass.com/flights/assets/img/company1/buupass-lg.webp"
+                  src="/images/brand/buupass-wordmark.svg"
                   alt="Flight"
                   className="w-full h-full object-cover"
                 />

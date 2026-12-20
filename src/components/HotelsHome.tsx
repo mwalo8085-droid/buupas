@@ -448,7 +448,7 @@ export default function HotelsHome() {
         <header className={styles.header}>
           <Link href="/hotels/home" className={styles.logoLink} aria-label="BuuPass Hotels home">
             <img
-              src="/images/brand/buupass-lg.webp"
+              src="/images/brand/buupass-wordmark.svg"
               alt="BuuPass"
               width={128}
               height={29}
@@ -737,7 +737,7 @@ export default function HotelsHome() {
           <div className={styles.footerBrand}>
             <Link href="/hotels/home">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/images/brand/buupass-lg.webp" alt="BuuPass" width={128} height={29} />
+              <img src="/images/brand/buupass-wordmark.svg" alt="BuuPass" width={128} height={29} />
             </Link>
             <p>Better stays. Better journeys.</p>
             <a className={styles.supportLink} href="mailto:support@buupass.com">
@@ -747,10 +747,10 @@ export default function HotelsHome() {
           </div>
           <div className={styles.footerColumn}>
             <h2>The Company</h2>
-            <a href="https://buupass.com/about-us.html">About us</a>
-            <a href="https://buupass.com/contact-us.html">Contact us</a>
-            <a href="/BuuPass_Website_Terms_of_Use.pdf">Terms &amp; Conditions</a>
-            <a href="/BuuPass_Website_Privacy_Policy.pdf">Privacy Policy</a>
+            <a href="/about-us">About us</a>
+            <a href="/contact-us">Contact us</a>
+            <a href="/terms-and-conditions">Terms &amp; Conditions</a>
+            <a href="/privacy-policy">Privacy Policy</a>
           </div>
           <div className={styles.footerColumn}>
             <h2>Popular hotels</h2>

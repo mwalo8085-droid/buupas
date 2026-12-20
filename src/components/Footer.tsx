@@ -8,10 +8,12 @@ const COLUMNS: FooterColumn[] = [
   {
     title: "The Company",
     links: [
-      { label: "About the Company", href: "https://buupass.com/about-us.html" },
-      { label: "Contact us", href: "https://buupass.com/contact-us.html" },
-      { label: "Terms & Conditions", href: "/BuuPass_Website_Terms_of_Use.pdf" },
-      { label: "Privacy Policy", href: "/BuuPass_Website_Privacy_Policy.pdf" },
+      { label: "About the Company", href: "/about-us" },
+      { label: "Contact us", href: "/contact-us" },
+      { label: "Terms & Conditions", href: "/terms-and-conditions" },
+      { label: "Privacy Policy", href: "/privacy-policy" },
+      { label: "How to book a bus ticket", href: "/how-to-book-a-bus-ticket" },
+      { label: "All bus routes", href: "/buses" },
       { label: "Blog", href: "https://blog.buupass.com/" },
     ],
   },
@@ -43,7 +45,7 @@ async function loadDynamicColumns(): Promise<FooterColumn[]> {
         title: "Bus Operators",
         links: operators.map((operator) => ({
           label: `${operator.name} online booking`,
-          href: `/operator/${operator.slug}`,
+          href: `/operator/${operator.urlSlug}`,
         })),
       });
     }
@@ -64,8 +66,8 @@ export default async function Footer() {
             <Link href="/" className="inline-block">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/images/brand/buupass-lg.webp"
-                alt="buupass.com"
+                src="/images/brand/buupass-wordmark.svg"
+                alt="BuuPass"
                 width={150}
                 height={34}
                 className="h-[34px] w-[150px]"

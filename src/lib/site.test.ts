@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { absoluteUrl, parseRouteSlug, routeSlug, truncate, SITE_URL } from "./site";
+import { absoluteUrl, parseRouteSlug, routeSlug, slugify, titleCaseSlug, truncate, SITE_URL } from "./site";
 
 describe("site helpers", () => {
   it("never uses a preview host as the canonical origin", () => {
@@ -9,7 +9,9 @@ describe("site helpers", () => {
 
   it("builds absolute urls on the canonical host", () => {
     expect(absoluteUrl("/buses")).toBe(`${SITE_URL}/buses`);
-    expect(absoluteUrl()).toBe(`${SITE_URL}/`);
+    // Home has no trailing slash, so canonical, sitemap and JSON-LD all agree.
+    expect(absoluteUrl()).toBe(SITE_URL);
+    expect(absoluteUrl("/")).toBe(SITE_URL);
   });
 
   it("round-trips route slugs", () => {
@@ -25,6 +27,13 @@ describe("site helpers", () => {
   it("rejects slugs that are not a route", () => {
     expect(parseRouteSlug("nairobi")).toBeNull();
     expect(parseRouteSlug("-to-kisumu")).toBeNull();
+  });
+
+  it("makes clean URL slugs from messy operator data", () => {
+    expect(slugify("BLUENILE")).toBe("bluenile");
+    expect(slugify("Greenline safaris")).toBe("greenline-safaris");
+    expect(slugify(" Mash & Co. ")).toBe("mash-and-co");
+    expect(titleCaseSlug("dar-es-salaam")).toBe("Dar Es Salaam");
   });
 
   it("truncates on a word boundary", () => {

@@ -113,7 +113,7 @@ export default function ToursRequest() {
           <Link href="/" aria-label="BuuPass home" className="hidden shrink-0 sm:block">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/images/brand/buupass-lg.webp"
+              src="/images/brand/buupass-wordmark.svg"
               alt="BuuPass"
               width={118}
               height={27}

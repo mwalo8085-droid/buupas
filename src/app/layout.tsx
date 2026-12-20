@@ -20,14 +20,19 @@ export const metadata: Metadata = {
   },
   description: DEFAULT_DESCRIPTION,
   applicationName: SITE_NAME,
-  keywords: [
-    "bus tickets Kenya",
-    "book bus online",
-    "Nairobi bus booking",
-    "bus companies in Kenya",
-    "Nairobi to Mombasa bus",
-    "Nairobi to Kisumu bus",
-  ],
+  manifest: "/manifest.webmanifest",
+  icons: {
+    // SVG for modern browsers, PNG/ICO fallbacks sized for tabs, bookmarks and Google results.
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/icons/icon.svg", type: "image/svg+xml" },
+      { url: "/icons/favicon-16x16.png", sizes: "16x16", type: "image/png" },
+      { url: "/icons/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icons/favicon-48x48.png", sizes: "48x48", type: "image/png" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
   openGraph: {
     siteName: SITE_NAME,
     title: DEFAULT_TITLE,
@@ -62,7 +67,7 @@ const siteStructuredData = [
     "@id": absoluteUrl("/#organization"),
     name: SITE_NAME,
     url: SITE_URL,
-    logo: absoluteUrl("/icon.png"),
+    logo: absoluteUrl("/icons/icon-512.png"),
     sameAs: SOCIAL_PROFILES,
   },
   {

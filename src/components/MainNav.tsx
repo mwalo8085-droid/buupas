@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth-context";
-import buupassLogo from "@/assets/image/buupass-logo.webp";
 import "./MainNav.css";
 
 type NavItem = {
@@ -70,8 +69,8 @@ export default function MainNav({ activeProduct = "Buses" }: MainNavProps) {
           <Link href="/" className="navbar-brand-logo _mt-20 sp-e4" aria-label="BuuPass home">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={buupassLogo.src}
-              alt="buupass.com"
+              src="/images/brand/buupass-wordmark.svg"
+              alt="BuuPass"
               width={130}
               title="Image Title"
               className="sp-e5"

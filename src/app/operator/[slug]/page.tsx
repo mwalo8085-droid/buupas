@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import Footer from "@/components/Footer";
 import JsonLd from "@/components/JsonLd";
 import ScrollHeader from "@/components/ScrollHeader";
 import { formatDuration, formatMoney } from "@/lib/format";
+import Breadcrumbs from "@/components/Breadcrumbs";
+import { pageMetadata } from "@/lib/metadata";
 import { absoluteUrl, routePath, truncate } from "@/lib/site";
 import {
   getSeoOperator,
@@ -34,7 +36,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!data) return { title: "Bus company", robots: { index: false, follow: true } };
 
   const { operator, routes } = data;
-  const title = `${operator.name} Bus Booking – Routes, Fares & Online Tickets`;
+  const title = `${operator.name} Bus Tickets – Routes & Fares`;
   const places = [...new Set(routes.flatMap((route) => [route.originName, route.destinationName]))].slice(0, 5);
   const description = truncate(
     `Book ${operator.name} bus tickets online.${
@@ -43,15 +45,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         : ""
     } Compare fares, pick your seat and book without an account.`,
   );
-  const canonical = absoluteUrl(`/operator/${operator.slug}`);
 
-  return {
-    title,
-    description,
-    alternates: { canonical },
-    openGraph: { title, description, url: canonical, type: "website" },
-    twitter: { title, description },
-  };
+  return pageMetadata({ title, description, path: `/operator/${operator.urlSlug}` });
 }
 
 export default async function OperatorPage({ params }: Props) {
@@ -61,6 +56,16 @@ export default async function OperatorPage({ params }: Props) {
 
   const { operator, routes } = data;
 
+  // `/operator/BLUENILE` and `/operator/Greenline%20safaris` still work, but permanently point
+  // to the one clean URL so Google only ever sees (and the sitemap only lists) that version.
+  if (slug !== operator.urlSlug) permanentRedirect(`/operator/${operator.urlSlug}`);
+
+  const crumbs = [
+    { name: "Home", href: "/" },
+    { name: "Bus tickets", href: "/buses" },
+    { name: operator.name, href: `/operator/${operator.urlSlug}` },
+  ];
+
   return (
     <>
       <ScrollHeader activeProduct="Buses" />
@@ -68,23 +73,17 @@ export default async function OperatorPage({ params }: Props) {
         data={{
           "@context": "https://schema.org",
           "@type": "BreadcrumbList",
-          itemListElement: [
-            { "@type": "ListItem", position: 1, name: "Home", item: absoluteUrl("/") },
-            { "@type": "ListItem", position: 2, name: "Bus tickets", item: absoluteUrl("/buses") },
-            {
-              "@type": "ListItem",
-              position: 3,
-              name: operator.name,
-              item: absoluteUrl(`/operator/${operator.slug}`),
-            },
-          ],
+          itemListElement: crumbs.map((crumb, index) => ({
+            "@type": "ListItem",
+            position: index + 1,
+            name: crumb.name,
+            item: absoluteUrl(crumb.href),
+          })),
         }}
       />
       <main className="min-h-screen bg-[#f8fafc] pb-16 pt-24">
         <div className="bp-container">
-          <Link href="/buses" className="text-[12px] font-bold text-brand hover:underline">
-            ← All bus routes
-          </Link>
+          <Breadcrumbs items={crumbs} />
           <h1 className="mt-2 text-[28px] font-extrabold tracking-[-0.03em] text-ink-strong">
             {operator.name} bus booking
           </h1>

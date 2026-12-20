@@ -1,4 +1,5 @@
 import { all, one } from "../db";
+import { slugify } from "@/lib/site";
 
 /**
  * Read-only queries that feed the sitemap and the public landing pages (routes, operators,
@@ -101,7 +102,10 @@ export async function getSeoRoute(originId: string, destinationId: string): Prom
 
 export type SeoOperator = {
   id: string;
+  /** The slug as stored by the admin (can contain capitals or spaces, e.g. "Greenline safaris"). */
   slug: string;
+  /** Clean, lowercase, hyphenated version used in every public URL and the sitemap. */
+  urlSlug: string;
   name: string;
   rating: number;
   updatedAt: string | null;
@@ -113,6 +117,7 @@ function toSeoOperator(row: SeoOperatorRow): SeoOperator {
   return {
     id: row.id,
     slug: row.slug,
+    urlSlug: slugify(row.slug) || slugify(row.name) || row.id,
     name: row.name,
     rating: Number(row.rating),
     updatedAt: row.updated_at || null,
@@ -135,12 +140,72 @@ export async function listSeoOperators(limit = 200): Promise<SeoOperator[]> {
   return rows.map(toSeoOperator);
 }
 
+/**
+ * Finds an operator from whatever the URL contains: the clean slug (`greenline-safaris`) or the
+ * messy stored one (`Greenline safaris`, `BLUENILE`). Matching ignores case, spaces and symbols.
+ */
 export async function getSeoOperator(slug: string): Promise<SeoOperator | undefined> {
+  let raw = slug;
+  try {
+    raw = decodeURIComponent(slug); // "Greenline%20safaris" -> "Greenline safaris"
+  } catch {
+    // keep the value as it came
+  }
+  const wanted = slugify(raw);
+  if (!wanted) return undefined;
   const row = await one<SeoOperatorRow>(
-    "SELECT id, slug, name, rating, updated_at FROM operators WHERE slug = ? AND status = 'active'",
-    slug,
+    `SELECT id, slug, name, rating, updated_at
+     FROM operators
+     WHERE status = 'active'
+       AND TRIM(BOTH '-' FROM LOWER(REGEXP_REPLACE(slug, '[^a-zA-Z0-9]+', '-', 'g'))) = ?
+     ORDER BY id
+     LIMIT 1`,
+    wanted,
   );
   return row ? toSeoOperator(row) : undefined;
+}
+
+export type RouteDeparture = {
+  departTime: string;
+  durationMin: number;
+  priceCents: number;
+  currency: string;
+  busClass: string;
+  operatorName: string;
+  operatorUrlSlug: string;
+};
+
+/** Every active scheduled departure on a route, in time order. Real data only. */
+export async function listRouteDepartures(originId: string, destinationId: string): Promise<RouteDeparture[]> {
+  const rows = await all<{
+    depart_time: string;
+    duration_min: number;
+    price_cents: number;
+    currency: string;
+    bus_class: string;
+    operator_name: string;
+    operator_slug: string;
+  }>(
+    `SELECT s.depart_time, s.duration_min, s.price_cents, s.currency, s.bus_class,
+            o.name AS operator_name, o.slug AS operator_slug
+     FROM schedules s
+     JOIN routes r ON r.id = s.route_id
+     JOIN operators o ON o.id = s.operator_id
+     WHERE s.status = 'active' AND r.status = 'active' AND o.status = 'active'
+       AND r.origin_city_id = ? AND r.destination_city_id = ?
+     ORDER BY s.depart_time, o.name`,
+    originId,
+    destinationId,
+  );
+  return rows.map((row) => ({
+    departTime: row.depart_time,
+    durationMin: row.duration_min,
+    priceCents: row.price_cents,
+    currency: row.currency,
+    busClass: row.bus_class,
+    operatorName: row.operator_name,
+    operatorUrlSlug: slugify(row.operator_slug) || slugify(row.operator_name),
+  }));
 }
 
 /** Operators running a route, for the route landing page. */

@@ -1,40 +1,84 @@
-Copy these files over the same paths in your project (new files are added, others replaced).
-Then set NEXT_PUBLIC_SITE_URL=https://www.buupass.site in Vercel and redeploy.
+HOW TO APPLY
+1. Unzip over your project (same paths; new files are added, existing ones replaced).
+2. DELETE the files listed under DELETE below (important: the two src/app icon files, or the old blurry icons will still be served).
+3. In Vercel set NEXT_PUBLIC_SITE_URL=https://www.buupass.site and redeploy.
 
-Files:
+NEW OR CHANGED (84):
+.env.example
+design/buupass-logo-source.jpg
 next.config.ts
+public/favicon.ico
+public/icons/apple-touch-icon.png
+public/icons/favicon-16x16.png
+public/icons/favicon-32x32.png
+public/icons/favicon-48x48.png
+public/icons/icon-192.png
+public/icons/icon-512.png
+public/icons/icon.svg
+public/icons/maskable-512.png
+public/images/brand/buupass-logo.png
+public/images/brand/buupass-logo.svg
+public/images/brand/buupass-mark.svg
+public/images/brand/buupass-wordmark.svg
 public/images/brand/og-image.png
+src/app/about-us/page.tsx
 src/app/admin-login/layout.tsx
 src/app/admin/layout.tsx
-src/app/apple-icon.png
+src/app/admin/page.tsx
 src/app/bookings/[reference]/page.tsx
 src/app/buses/[route]/page.tsx
 src/app/buses/book/layout.tsx
 src/app/buses/page.tsx
 src/app/buses/search/layout.tsx
+src/app/contact-us/page.tsx
 src/app/flights/layout.tsx
 src/app/hotels/[slug]/page.tsx
+src/app/hotels/home/page.tsx
 src/app/hotels/search/page.tsx
-src/app/icon.png
+src/app/how-to-book-a-bus-ticket/page.tsx
 src/app/layout.tsx
 src/app/main-nav/page.tsx
+src/app/manifest.ts
+src/app/not-found.tsx
 src/app/operator/[slug]/page.tsx
 src/app/page.tsx
+src/app/privacy-policy/page.tsx
+src/app/referrals/page.tsx
 src/app/robots.ts
 src/app/search/page.tsx
 src/app/sitemap.ts
+src/app/terms-and-conditions/page.tsx
+src/app/tours/layout.tsx
+src/app/tours/request/layout.tsx
 src/components/BookingPayment.tsx
+src/components/Breadcrumbs.tsx
 src/components/BusBooking.tsx
+src/components/BusSearchResults.tsx
+src/components/DateSelector.tsx
 src/components/Destinations.tsx
+src/components/Flights/FlightSearchHeader.tsx
 src/components/Footer.tsx
+src/components/Header.tsx
 src/components/Hero.tsx
+src/components/HotelsHome.tsx
+src/components/InfoPage.tsx
 src/components/JsonLd.tsx
+src/components/MainNav.tsx
+src/components/ManageAccountModal.tsx
 src/components/OperatorLinks.tsx
+src/components/Pagemainheader.tsx
 src/components/PopularRoutes.tsx
 src/components/RouteSeoContent.tsx
+src/components/ScrollHeader.tsx
+src/components/Tours.tsx
+src/components/ToursRequest.tsx
+src/components/hotels/HotelSearchHeader.tsx
 src/lib/api.ts
 src/lib/bookingAccess.test.ts
 src/lib/bookingAccess.ts
+src/lib/format.test.ts
+src/lib/format.ts
+src/lib/metadata.ts
 src/lib/seo-copy.test.ts
 src/lib/seo-copy.ts
 src/lib/site.test.ts
@@ -44,3 +88,11 @@ src/server/services/bookings.test.ts
 src/server/services/bookings.ts
 src/server/services/seo.ts
 src/types/api.ts
+
+DELETE:
+src/app/icon.png  (old blurry icon from the previous zip)
+src/app/apple-icon.png  (old blurry icon from the previous zip)
+public/images/brand/buupass-lg.webp
+public/images/brand/logo.png
+public/seo/favicon.png
+src/assets/image/buupass-logo.webp

@@ -23,11 +23,17 @@ import {
   getSeoRoute,
   listOperatorRoutes,
   listPopularRoutes,
+  listRouteDepartures,
   listRouteOperators,
+  listRoutesFromCity,
   listSeoHotels,
   listSeoOperators,
   listSeoRoutes,
 } from "./services/seo";
+import { renderToStaticMarkup } from "react-dom/server";
+import RouteSeoContent from "@/components/RouteSeoContent";
+import { generateMetadata as routeMetadata } from "@/app/buses/[route]/page";
+import { all as dbAll, run as dbRun } from "./db";
 import { POST as createBusBookingRoute } from "@/app/api/v1/bookings/bus/route";
 import { GET as getBookingRoute } from "@/app/api/v1/bookings/[reference]/route";
 import { POST as cancelBookingRoute } from "@/app/api/v1/bookings/[reference]/cancel/route";
@@ -125,6 +131,87 @@ describe("guest bus booking (no login)", () => {
   });
 });
 
+describe("route pages", () => {
+  it("builds the spec title, description, canonical and share tags for a real route", async () => {
+    const meta = await routeMetadata({ params: Promise.resolve({ route: "nairobi-to-kisumu" }) });
+    expect((meta.title as { absolute: string }).absolute).toBe(
+      "Bus Tickets from Nairobi to Kisumu | Book Online – BuuPass",
+    );
+    expect(meta.description).toMatch(/^Compare available buses, departure times and ticket prices from Nairobi to Kisumu/);
+    expect(meta.description!.length).toBeLessThanOrEqual(160);
+    expect(meta.alternates?.canonical).toBe(`${SITE_URL}/buses/nairobi-to-kisumu`);
+    expect(meta.openGraph?.url).toBe(`${SITE_URL}/buses/nairobi-to-kisumu`);
+    expect(meta.openGraph?.images).toBeDefined();
+    expect((meta.twitter as { card: string }).card).toBe("summary_large_image");
+    expect(meta.robots).toBeUndefined();
+  });
+
+  it("serves URL variants from the same canonical page", async () => {
+    const meta = await routeMetadata({ params: Promise.resolve({ route: "Nairobi-to-Kisumu" }) });
+    expect(meta.alternates?.canonical).toBe(`${SITE_URL}/buses/nairobi-to-kisumu`);
+  });
+
+  it("keeps routes that do not exist out of the index", async () => {
+    const meta = await routeMetadata({ params: Promise.resolve({ route: "nairobi-to-atlantis" }) });
+    expect(meta.robots).toEqual({ index: false, follow: true });
+  });
+
+  it("renders real departures, operators, FAQ and booking call to action as HTML", async () => {
+    const route = (await getSeoRoute("nairobi", "kisumu"))!;
+    const [operators, departures, related] = await Promise.all([
+      listRouteOperators("nairobi", "kisumu"),
+      listRouteDepartures("nairobi", "kisumu"),
+      listRoutesFromCity("nairobi", 5),
+    ]);
+    expect(departures.length).toBeGreaterThan(0);
+
+    const html = renderToStaticMarkup(
+      RouteSeoContent({ route, operators, departures, related }),
+    );
+    expect(html).toContain("Bus tickets from Nairobi to Kisumu");
+    expect(html).toContain('href="#available-buses"');
+    expect(html).toContain("<table");
+    expect(html).toContain(operators[0].name);
+    expect(html).toContain("/how-to-book-a-bus-ticket");
+    expect(html).toContain("application/ld+json");
+    // Every JSON-LD block must be valid JSON.
+    const blocks = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)];
+    expect(blocks.length).toBe(1);
+    for (const block of blocks) expect(() => JSON.parse(block[1])).not.toThrow();
+  });
+});
+
+describe("operator URLs with messy slugs", () => {
+  it("exposes one clean lowercase slug and finds the operator from any spelling", async () => {
+    const now = new Date().toISOString();
+    await dbRun(
+      "INSERT INTO operators (id, slug, name, rating, status, created_at, updated_at) VALUES (?, ?, ?, ?, 'active', ?, ?)",
+      "op_messy", "Greenline safaris", "Greenline operator", 4.2, now, now,
+    );
+    const route = (await listSeoRoutes())[0];
+    const schedule = (await listRouteDepartures(route.originId, route.destinationId))[0];
+    expect(schedule).toBeDefined();
+    const routeRows = await dbAll<{ id: string }>(
+      "SELECT id FROM routes WHERE origin_city_id = ? AND destination_city_id = ?", route.originId, route.destinationId,
+    );
+    await dbRun(
+      `INSERT INTO schedules (id, route_id, operator_id, depart_time, duration_min, price_cents, currency, bus_class, total_seats, status, created_at, updated_at)
+       VALUES (?, ?, ?, '05:15', 360, 150000, 'KES', 'Normal', 40, 'active', ?, ?)`,
+      "sch_messy", routeRows[0].id, "op_messy", now, now,
+    );
+
+    const found = await getSeoOperator("Greenline%20safaris");
+    expect(found?.id).toBe("op_messy");
+    expect(found?.urlSlug).toBe("greenline-safaris");
+    expect((await getSeoOperator("greenline-safaris"))?.id).toBe("op_messy");
+    expect((await getSeoOperator("GREENLINE SAFARIS"))?.id).toBe("op_messy");
+
+    const urls = (await sitemap()).map((entry) => entry.url);
+    expect(urls).toContain(`${SITE_URL}/operator/greenline-safaris`);
+    expect(urls.some((url) => /[A-Z ]|%20/.test(url.replace(SITE_URL, "")))).toBe(false);
+  });
+});
+
 describe("SEO data", () => {
   it("resolves city ids and names used in route URLs", async () => {
     expect((await resolveCity("dar-es-salaam"))?.name).toBe("Dar es Salaam");
@@ -165,9 +252,14 @@ describe("SEO data", () => {
   it("puts every bookable page in the sitemap on the canonical host", async () => {
     const entries = await sitemap();
     const urls = entries.map((entry) => entry.url);
-    expect(urls).toContain(`${SITE_URL}/`);
+    expect(urls).toContain(SITE_URL); // home: no trailing slash, same as its canonical tag
     expect(urls).toContain(`${SITE_URL}/buses`);
     expect(urls).toContain(`${SITE_URL}/buses/nairobi-to-kisumu`);
+    for (const page of ["about-us", "contact-us", "terms-and-conditions", "privacy-policy", "how-to-book-a-bus-ticket"]) {
+      expect(urls).toContain(`${SITE_URL}/${page}`);
+    }
+    // Pages that are not ready for Google stay out.
+    expect(urls.some((url) => /referrals|trainsfrontend|\/flights|tours\/request/.test(url))).toBe(false);
     expect(urls.some((url) => url.startsWith(`${SITE_URL}/operator/`))).toBe(true);
     expect(urls.some((url) => url.startsWith(`${SITE_URL}/hotels/`))).toBe(true);
     // No duplicates, and nothing private.

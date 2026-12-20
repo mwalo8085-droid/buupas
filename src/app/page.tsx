@@ -12,18 +12,19 @@ import Partners from "@/components/Partners";
 import PopularRoutes from "@/components/PopularRoutes";
 import PromoCarousel from "@/components/PromoCarousel";
 import Stats from "@/components/Stats";
-import { SITE_URL } from "@/lib/site";
+import { pageMetadata } from "@/lib/metadata";
 
 // Regenerated at most once an hour so the route and operator links stay current
 // while the page itself is served as fast static HTML.
 export const revalidate = 3600;
 
-export const metadata: Metadata = {
-  title: { absolute: "Book Bus Tickets Online in Kenya | Compare Bus Companies | BuuPass" },
+export const metadata: Metadata = pageMetadata({
+  title: "Book Bus Tickets Online in Kenya – Compare Fares | BuuPass",
+  absoluteTitle: true,
   description:
     "Book bus tickets online across Kenya and East Africa. Compare bus companies and fares for Nairobi, Mombasa, Kisumu and more, pick your seat in minutes. No account needed.",
-  alternates: { canonical: SITE_URL },
-};
+  path: "/",
+});
 
 export default function Home() {
   return (

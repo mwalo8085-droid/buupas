@@ -140,7 +140,7 @@ export default async function AdminPage() {
           <Link href="/" className="flex items-center gap-2.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/images/brand/buupass-lg.webp"
+              src="/images/brand/buupass-wordmark.svg"
               alt="BuuPass"
               width={128}
               height={29}

@@ -30,8 +30,31 @@ export const SOCIAL_PROFILES = [
   "https://twitter.com/buupass",
 ];
 
+/**
+ * Absolute URL on the canonical host. The home page is always returned without a trailing slash
+ * so the canonical tag, the sitemap and structured data all spell it the same way.
+ */
 export function absoluteUrl(path = "/"): string {
-  return new URL(path, SITE_URL).toString();
+  const url = new URL(path, SITE_URL);
+  if (url.pathname === "/" && !url.search && !url.hash) return url.origin;
+  return url.toString();
+}
+
+/** `Greenline Safaris` / `BLUENILE` -> `greenline-safaris` / `bluenile`. Safe for URLs. */
+export function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+/** `nairobi` / `dar-es-salaam` -> `Nairobi` / `Dar Es Salaam`; only used when the database has no name. */
+export function titleCaseSlug(value: string): string {
+  return value
+    .replace(/[-_]+/g, " ")
+    .trim()
+    .replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
 /** `/buses/nairobi-to-kisumu` style slug built from city ids. */

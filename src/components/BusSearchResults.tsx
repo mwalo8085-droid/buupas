@@ -280,7 +280,7 @@ export default function BusSearchResults({
     <div>
       <div className="mb-5 flex items-start justify-between gap-4">
         <h1 className="mt-1 text-[23px] font-extrabold tracking-tight text-[#172033] sm:text-[28px]">
-          {from} <span className="text-brand">→</span> {to}
+          Bus tickets from {from} <span className="text-brand">to</span> {to}
           {isRoundTrip && <span className="ml-2 text-[13px] font-semibold text-[#64748b]">Round trip</span>}
         </h1>
         <p className="mt-1 text-[13px] text-[#64748b]">

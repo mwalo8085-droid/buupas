@@ -20,10 +20,10 @@ export default async function OperatorLinks() {
       className="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1.5 px-4 py-5 text-[13px] leading-[22px]"
     >
       <span className="text-[#888888]">Book online:</span>
-      {operators.map(({ slug, name }) => (
+      {operators.map(({ urlSlug, name }) => (
         <Link
-          key={slug}
-          href={`/operator/${slug}`}
+          key={urlSlug}
+          href={`/operator/${urlSlug}`}
           className="font-semibold text-brand transition-opacity hover:opacity-75"
         >
           {name}

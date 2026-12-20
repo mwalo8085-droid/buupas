@@ -14,6 +14,8 @@ export interface DateSelectorProps {
   tripType?: string;
   service?: string;
   selectedFare?: { priceCents: number; currency: string };
+  /** Clean URL slug of the route, e.g. `nairobi-to-kisumu`. Keeps date changes on the canonical URL. */
+  routeSlug?: string;
   onChange?: (dates: { onward: Date; return?: Date }) => void;
 }
 
@@ -42,8 +44,10 @@ export default function DateSelector({
   tripType = "One way",
   service = "Buses",
   selectedFare,
+  routeSlug,
   onChange,
 }: DateSelectorProps) {
+  const routePathSlug = routeSlug ?? `${encodeURIComponent(from)}-to-${encodeURIComponent(to)}`;
   const [tripTypeState, setTripTypeState] = useState(tripType);
   const isRoundTrip = tripTypeState === "Round trip";
   const today = todayValue();
@@ -105,7 +109,7 @@ export default function DateSelector({
     params.set("onward", selectedIso);
     params.set("tripType", value);
     if (value !== "Round trip") params.delete("return");
-    router.push(`/buses/${encodeURIComponent(from)}-to-${encodeURIComponent(to)}?${params.toString()}`, {
+    router.push(`/buses/${routePathSlug}?${params.toString()}`, {
       scroll: false,
     });
   }
@@ -122,7 +126,7 @@ export default function DateSelector({
     } else {
       params.delete("return");
     }
-    router.push(`/buses/${encodeURIComponent(from)}-to-${encodeURIComponent(to)}?${params.toString()}`, {
+    router.push(`/buses/${routePathSlug}?${params.toString()}`, {
       scroll: false,
     });
 
@@ -137,7 +141,7 @@ export default function DateSelector({
     params.set("return", iso);
     params.set("tripType", "Round trip");
     params.delete("date");
-    router.push(`/buses/${encodeURIComponent(from)}-to-${encodeURIComponent(to)}?${params.toString()}`, {
+    router.push(`/buses/${routePathSlug}?${params.toString()}`, {
       scroll: false,
     });
 
@@ -176,11 +180,11 @@ export default function DateSelector({
           <BusIcon className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="flex min-w-0 items-center gap-2 text-[17px] font-extrabold leading-5 text-ink-strong">
+          <div className="flex min-w-0 items-center gap-2 text-[17px] font-extrabold leading-5 text-ink-strong">
             <span className="truncate">{from}</span>
             <ArrowRightIcon className="h-4 w-4 shrink-0 text-[#94a3b8]" />
             <span className="truncate">{to}</span>
-          </h2>
+          </div>
           <div className="flex items-center gap-2 pt-1">
             <button
               type="button"

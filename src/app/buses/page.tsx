@@ -4,18 +4,21 @@ import Footer from "@/components/Footer";
 import JsonLd from "@/components/JsonLd";
 import ScrollHeader from "@/components/ScrollHeader";
 import { formatDuration, formatMoney } from "@/lib/format";
+import Breadcrumbs from "@/components/Breadcrumbs";
+import { pageMetadata } from "@/lib/metadata";
 import { absoluteUrl, routePath } from "@/lib/site";
 import { listSeoOperators, listSeoRoutes, type SeoOperator, type SeoRoute } from "@/server/services/seo";
 
 // Rebuilt at most once an hour; new routes show up without a redeploy.
 export const revalidate = 3600;
 
-export const metadata: Metadata = {
-  title: "Bus Tickets in Kenya & East Africa – All Routes and Bus Companies",
+export const metadata: Metadata = pageMetadata({
+  title: "Kenya Bus Routes & Companies – Book Tickets Online | BuuPass",
+  absoluteTitle: true,
   description:
     "Browse every bus route and bus company on BuuPass. Compare fares from Nairobi, Mombasa, Kisumu and more, pick your seat and book online without an account.",
-  alternates: { canonical: absoluteUrl("/buses") },
-};
+  path: "/buses",
+});
 
 async function load(): Promise<{ routes: SeoRoute[]; operators: SeoOperator[] }> {
   try {
@@ -56,12 +59,22 @@ export default async function BusesIndexPage() {
       />
       <main className="min-h-screen bg-[#f8fafc] pb-16 pt-24">
         <div className="bp-container">
+          <Breadcrumbs
+            items={[
+              { name: "Home", href: "/" },
+              { name: "Bus tickets", href: "/buses" },
+            ]}
+          />
           <h1 className="text-[28px] font-extrabold tracking-[-0.03em] text-ink-strong">
             Bus tickets in Kenya &amp; East Africa
           </h1>
           <p className="mt-2 max-w-[720px] text-[14px] leading-6 text-muted-txt">
             Pick a route to compare bus companies, fares and departure times, then choose your seat and
-            book online. You do not need an account.
+            book online. You do not need an account. New to booking online? Read{" "}
+            <Link href="/how-to-book-a-bus-ticket" className="font-bold text-brand hover:underline">
+              how to book a bus ticket
+            </Link>
+            .
           </p>
 
           {groups.length === 0 ? (
@@ -107,7 +120,7 @@ export default async function BusesIndexPage() {
                 {operators.map((operator) => (
                   <li key={operator.id}>
                     <Link
-                      href={`/operator/${operator.slug}`}
+                      href={`/operator/${operator.urlSlug}`}
                       className="inline-block rounded-full border border-line px-3 py-1 text-[13px] font-semibold text-brand hover:bg-[#f8fafc]"
                     >
                       {operator.name}

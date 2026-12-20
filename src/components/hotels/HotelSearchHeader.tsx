@@ -136,7 +136,7 @@ export default function HotelSearchHeader({
             className="relative inline-flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-buupass-primary focus:ring-offset-2 rounded-md p-1 h-full"
           >
             <Image
-              src="/images/brand/buupass-lg.webp"
+              src="/images/brand/buupass-wordmark.svg"
               alt="BuuPass"
               width={104}
               height={32}

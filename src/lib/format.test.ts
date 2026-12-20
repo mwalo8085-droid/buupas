@@ -20,6 +20,7 @@ describe("normalizeOperatorLogoUrl", () => {
 
   it("preserves root-relative paths", () => {
     expect(normalizeOperatorLogoUrl("/assets/logo.png")).toBe("/assets/logo.png");
+    expect(normalizeOperatorLogoUrl("/buses/bluenile")).toBeNull();
   });
 
   it("preserves already-prefixed /images/partners/ paths", () => {

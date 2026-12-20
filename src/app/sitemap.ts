@@ -20,6 +20,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl("/buses"), changeFrequency: "daily", priority: 0.9 },
     { url: absoluteUrl("/hotels/home"), changeFrequency: "weekly", priority: 0.6 },
     { url: absoluteUrl("/tours"), changeFrequency: "weekly", priority: 0.5 },
+    { url: absoluteUrl("/how-to-book-a-bus-ticket"), changeFrequency: "monthly", priority: 0.6 },
+    { url: absoluteUrl("/about-us"), changeFrequency: "monthly", priority: 0.4 },
+    { url: absoluteUrl("/contact-us"), changeFrequency: "monthly", priority: 0.4 },
+    { url: absoluteUrl("/terms-and-conditions"), changeFrequency: "yearly", priority: 0.2 },
+    { url: absoluteUrl("/privacy-policy"), changeFrequency: "yearly", priority: 0.2 },
   ];
 
   try {
@@ -39,7 +44,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
     for (const operator of operators) {
       entries.push({
-        url: absoluteUrl(`/operator/${operator.slug}`),
+        url: absoluteUrl(`/operator/${operator.urlSlug}`),
         lastModified: lastModified(operator.updatedAt),
         changeFrequency: "weekly",
         priority: 0.7,
