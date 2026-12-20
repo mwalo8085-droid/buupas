@@ -1,5 +1,5 @@
 import { formatMoney } from "@/lib/format";
-import type { BookingDetail } from "@/types/api";
+import type { BookingDetail, BookingSeat } from "@/types/api";
 
 const NAIROBI = "Africa/Nairobi";
 
@@ -29,19 +29,27 @@ function clockTime(isoInstant: string): string {
   return `${part("hour")}:${part("minute")} ${part("dayPeriod").toUpperCase()}`;
 }
 
-/** Builds the customer-facing WhatsApp reservation message for a bus booking. */
-export function buildBusReservationMessage(booking: BookingDetail): string {
-  const bus = booking.bus;
-  const seats = [...(bus?.seats ?? [])].sort((a, b) => a.seatNumber - b.seatNumber);
+type ReservationTrip = {
+  route: { from: string; to: string };
+  departureAt: string;
+  travelDate: string;
+  seats: BookingSeat[];
+  /** Extra lines shown after the route (for example the train and its class). */
+  extraLines?: string[];
+};
+
+function buildReservationMessage(service: string, booking: BookingDetail, trip: ReservationTrip | null): string {
+  const seats = [...(trip?.seats ?? [])].sort((a, b) => a.seatNumber - b.seatNumber);
   const seatNumbers = seats.map((seat) => seat.seatNumber).join(", ");
   const passengers = [...new Set(
     seats.map((seat) => seat.passengerName.trim()).filter(Boolean),
   )].join(", ");
 
   const details = [
-    bus ? `Route: ${bus.route.from} to ${bus.route.to}` : null,
-    bus ? `Departure: ${clockTime(bus.departureAt)}` : null,
-    bus ? `Date: ${longDate(bus.travelDate)}` : null,
+    trip ? `Route: ${trip.route.from} to ${trip.route.to}` : null,
+    ...(trip?.extraLines ?? []),
+    trip ? `Departure: ${clockTime(trip.departureAt)}` : null,
+    trip ? `Date: ${longDate(trip.travelDate)}` : null,
     seats.length
       ? `Seat(s): ${seatNumbers} (${seats.length} ${seats.length === 1 ? "seat" : "seats"})`
       : null,
@@ -52,7 +60,7 @@ export function buildBusReservationMessage(booking: BookingDetail): string {
   ].filter((line): line is string => Boolean(line));
 
   return [
-    "Good day, Buupass Bus Service.",
+    `Good day, ${service}.`,
     "",
     "I would like to make a seat reservation. Please find my booking details below:",
     "",
@@ -62,4 +70,30 @@ export function buildBusReservationMessage(booking: BookingDetail): string {
     "",
     "Thank you.",
   ].join("\n");
+}
+
+/** Builds the customer-facing WhatsApp reservation message for a bus booking. */
+export function buildBusReservationMessage(booking: BookingDetail): string {
+  return buildReservationMessage("Buupass Bus Service", booking, booking.bus ?? null);
+}
+
+/** Builds the customer-facing WhatsApp reservation message for a train booking. */
+export function buildTrainReservationMessage(booking: BookingDetail): string {
+  const train = booking.train;
+  const trainLabel = train
+    ? [train.trainName, train.trainNumber ? `(${train.trainNumber})` : null].filter(Boolean).join(" ")
+    : "";
+  return buildReservationMessage(
+    "Buupass Train Service",
+    booking,
+    train
+      ? {
+          ...train,
+          extraLines: [
+            trainLabel ? `Train: ${trainLabel}` : null,
+            train.trainClass ? `Class: ${train.trainClass}` : null,
+          ].filter((line): line is string => Boolean(line)),
+        }
+      : null,
+  );
 }

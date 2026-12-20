@@ -25,7 +25,16 @@ import { normalizePhone } from "../auth";
 import { getSchedule, requireTravelDate } from "./bus";
 import { countAvailableRooms, getRoomType, validateStay } from "./hotels";
 import { expireStaleBookings } from "./maintenance";
+import { getBookableTrainSchedule } from "./train-trips";
 import type { BookingDetail } from "@/types/api";
+
+/**
+ * Seats an administrator blocks (already sold offline, reserved, or filled to look busy) are stored
+ * as one confirmed, zero-value booking per trip and date that carries this marker in `notes`.
+ * That way every availability check, seat map and unique-seat guard treats them as taken without
+ * any extra table. They are hidden from customer-facing and admin booking lists.
+ */
+export const ADMIN_SEAT_BLOCK_NOTE = "__admin_seat_block__";
 
 const BUS_HOLD_MS = 15 * 60 * 1000;
 const HOTEL_HOLD_MS = 20 * 60 * 1000;
@@ -34,7 +43,7 @@ export type BookingRow = {
   id: string;
   reference: string;
   user_id: string | null;
-  product_type: "bus" | "hotel";
+  product_type: "bus" | "hotel" | "train";
   status: "pending" | "confirmed" | "cancelled" | "expired";
   currency: string;
   total_cents: number;
@@ -57,7 +66,7 @@ type SeatRequest = {
   passengerPhone: string | null;
 };
 
-async function generateReference(): Promise<string> {
+export async function generateReference(): Promise<string> {
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const reference = `BP-${randomBytes(5).toString("hex").toUpperCase()}`;
     const existing = await one<{ id: string }>(
@@ -337,6 +346,124 @@ SELECT seat_number FROM booking_seats
   return { ...detail, accessToken };
 }
 
+export async function createTrainBooking(
+  userId: string | null,
+  body: Record<string, unknown>,
+  idempotencyKey?: string,
+) {
+  const scheduleId = requiredString(body, "scheduleId", { max: 100 });
+  const travelDate = requireTravelDate(requiredString(body, "travelDate", { max: 10 }), "travelDate");
+  const contact = parseContact(body);
+  const notes = optionalString(body, "notes", { max: 500 });
+
+  if (idempotencyKey) {
+    const existing = await checkIdempotencyKey(idempotencyKey);
+    if (existing?.bookingReference) {
+      const existingBooking = await getBookingRow(existing.bookingReference);
+      if (existingBooking) {
+        return { ...(await buildBookingDetail(existingBooking)), accessToken: undefined };
+      }
+    }
+  }
+
+  const schedule = await getBookableTrainSchedule(scheduleId);
+  const seats = parseSeatRequests(body, schedule.total_seats);
+  await expireStaleBookings();
+
+  const bookingId = newId();
+  const reference = await generateReference();
+  const now = nowIso();
+  const expiresAt = isoFromNow(BUS_HOLD_MS);
+  const totalCents = schedule.price_cents * seats.length;
+
+  // Guests get a one-time access token (only its hash is stored), exactly like bus bookings.
+  const accessToken = userId ? null : generateAccessToken();
+  const accessTokenHash = accessToken ? createAccessTokenHash(accessToken) : null;
+
+  const seatsTaken = async () =>
+    await all<{ seat_number: number }>(
+      `SELECT seat_number FROM train_booking_seats
+        WHERE train_schedule_id = ? AND travel_date = ? AND seat_number IN (${seats.map(() => "?").join(", ")})`,
+      schedule.id,
+      travelDate,
+      ...seats.map((seat) => seat.seatNumber),
+    );
+
+  const taken = await seatsTaken();
+  if (taken.length > 0) {
+    throw conflict("seat_unavailable", "Some of the selected seats are already booked.", {
+      seats: taken.map((seat) => Number(seat.seat_number)),
+    });
+  }
+
+  try {
+    await transaction(async () => {
+      // Lock the schedule so two customers cannot be given the same seat at once.
+      await one("SELECT id FROM train_schedules WHERE id = ? FOR UPDATE", scheduleId);
+
+      const stillTaken = await seatsTaken();
+      if (stillTaken.length > 0) {
+        throw conflict("seat_unavailable", "Some of the selected seats were just booked. Choose different seats.", {
+          seats: stillTaken.map((seat) => Number(seat.seat_number)),
+        });
+      }
+
+      await run(
+        `INSERT INTO bookings
+           (id, reference, user_id, product_type, status, currency, total_cents, contact_name, contact_phone,
+            contact_email, notes, expires_at, confirmed_at, cancelled_at, created_at, updated_at, access_token_hash)
+         VALUES (?, ?, ?, 'train', 'pending', ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, ?)`,
+        bookingId,
+        reference,
+        userId,
+        schedule.currency,
+        totalCents,
+        contact.name,
+        contact.phone,
+        contact.email,
+        notes,
+        expiresAt,
+        now,
+        now,
+        accessTokenHash,
+      );
+
+      for (const seat of seats) {
+        await run(
+          `INSERT INTO train_booking_seats
+             (id, booking_id, train_schedule_id, travel_date, seat_number, passenger_name, passenger_phone, price_cents)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          newId(),
+          bookingId,
+          schedule.id,
+          travelDate,
+          seat.seatNumber,
+          seat.passengerName,
+          seat.passengerPhone,
+          schedule.price_cents,
+        );
+      }
+    });
+  } catch (error) {
+    if (isUniqueViolation(error, "train_booking_seats")) {
+      throw conflict("seat_unavailable", "Some of the selected seats were just booked. Choose different seats.");
+    }
+    throw error;
+  }
+
+  if (idempotencyKey) {
+    await storeIdempotencyKey(
+      idempotencyKey,
+      createAccessTokenHash(JSON.stringify(body)),
+      reference,
+      JSON.stringify({ booking: { reference } }),
+    );
+  }
+
+  const detail = await getBooking(reference, userId, accessToken);
+  return { ...detail, accessToken };
+}
+
 export async function createHotelBooking(
   userId: string | null,
   body: Record<string, unknown>,
@@ -476,11 +603,13 @@ export async function listBookings(
 export async function listAllBookings(status?: string): Promise<BookingDetail[]> {
   const rows = status
     ? await all<BookingRow>(
-        "SELECT * FROM bookings WHERE status = ? ORDER BY created_at DESC LIMIT 100",
+        "SELECT * FROM bookings WHERE status = ? AND (notes IS NULL OR notes <> ?) ORDER BY created_at DESC LIMIT 100",
         status,
+        ADMIN_SEAT_BLOCK_NOTE,
       )
     : await all<BookingRow>(
-        "SELECT * FROM bookings ORDER BY created_at DESC LIMIT 100",
+        "SELECT * FROM bookings WHERE (notes IS NULL OR notes <> ?) ORDER BY created_at DESC LIMIT 100",
+        ADMIN_SEAT_BLOCK_NOTE,
       );
 
   return await Promise.all(rows.map(async (row) => await buildBookingDetail(row)));
@@ -574,8 +703,9 @@ export async function cancelBooking(
       now,
       booking.id,
     );
-    // Free bus seats; hotel inventory is derived from booking status.
+    // Free bus and train seats; hotel inventory is derived from booking status.
     await run("DELETE FROM booking_seats WHERE booking_id = ?", booking.id);
+    await run("DELETE FROM train_booking_seats WHERE booking_id = ?", booking.id);
     await run(
       "UPDATE payments SET status = 'refunded', completed_at = ? WHERE booking_id = ? AND status = 'succeeded'",
       now,
@@ -653,6 +783,59 @@ async function buildBookingDetail(booking: BookingRow): Promise<BookingDetail> {
           busClass: first.bus_class,
           seats: seats.map((seat) => ({
             seatNumber: seat.seat_number,
+            passengerName: seat.passenger_name,
+            passengerPhone: seat.passenger_phone,
+            priceCents: seat.price_cents,
+          })),
+        }
+      : null;
+  }
+
+  if (booking.product_type === "train") {
+    const seats = await all<{
+      seat_number: number;
+      passenger_name: string;
+      passenger_phone: string | null;
+      price_cents: number;
+      travel_date: string;
+      depart_time: string;
+      duration_min: number;
+      train_class: string;
+      operator_name: string;
+      train_name: string | null;
+      train_number: string | null;
+      origin_name: string;
+      destination_name: string;
+    }>(
+      `SELECT tbs.seat_number, tbs.passenger_name, tbs.passenger_phone, tbs.price_cents, tbs.travel_date,
+              ts.depart_time, ts.duration_min, ts.train_class,
+              o.name AS operator_name, tr.name AS train_name, tr.train_number AS train_number,
+              os.name AS origin_name, ds.name AS destination_name
+         FROM train_booking_seats tbs
+         JOIN train_schedules ts ON ts.id = tbs.train_schedule_id
+         JOIN train_routes trr ON trr.id = ts.train_route_id
+         JOIN train_stations os ON os.id = trr.origin_station_id
+         JOIN train_stations ds ON ds.id = trr.destination_station_id
+         JOIN operators o ON o.id = ts.operator_id
+         LEFT JOIN trains tr ON tr.id = ts.train_id
+        WHERE tbs.booking_id = ?
+        ORDER BY tbs.seat_number`,
+      booking.id,
+    );
+
+    const first = seats[0];
+    detail.train = first
+      ? {
+          travelDate: first.travel_date,
+          departureAt: tripInstants(first.travel_date, first.depart_time, first.duration_min).departureAt,
+          arrivalAt: tripInstants(first.travel_date, first.depart_time, first.duration_min).arrivalAt,
+          operatorName: first.operator_name,
+          trainName: first.train_name,
+          trainNumber: first.train_number,
+          route: { from: first.origin_name, to: first.destination_name },
+          trainClass: first.train_class,
+          seats: seats.map((seat) => ({
+            seatNumber: Number(seat.seat_number),
             passengerName: seat.passenger_name,
             passengerPhone: seat.passenger_phone,
             priceCents: seat.price_cents,
@@ -768,7 +951,7 @@ type AdminBookingRow = {
   id: string;
   reference: string;
   user_id: string;
-  product_type: "bus" | "hotel";
+  product_type: "bus" | "hotel" | "train";
   status: "pending" | "confirmed" | "cancelled" | "expired";
   currency: string;
   total_cents: number;
@@ -874,13 +1057,13 @@ export async function listAdminBookings(
   page: number;
   pageSize: number;
 }> {
-  const conditions: string[] = [];
-  const params: SqlValue[] = [];
+  const conditions: string[] = ["(b.notes IS NULL OR b.notes <> ?)"];
+  const params: SqlValue[] = [ADMIN_SEAT_BLOCK_NOTE];
 
   if (filters.query) {
     const like = `%${filters.query.toLowerCase()}%`;
     conditions.push(
-      `LOWER(b.reference) LIKE ? OR LOWER(b.contact_name) LIKE ? OR LOWER(b.contact_phone) LIKE ? OR LOWER(b.contact_email) LIKE ?`,
+      `(LOWER(b.reference) LIKE ? OR LOWER(b.contact_name) LIKE ? OR LOWER(b.contact_phone) LIKE ? OR LOWER(b.contact_email) LIKE ?)`,
     );
     params.push(like, like, like, like);
   }
@@ -894,19 +1077,19 @@ export async function listAdminBookings(
   }
   if (filters.routeId) {
     conditions.push(
-      "bs.schedule_id IN (SELECT id FROM schedules WHERE route_id = ?)",
+      "(bs.schedule_id IN (SELECT id FROM schedules WHERE route_id = ?) OR tbs.train_schedule_id IN (SELECT id FROM train_schedules WHERE train_route_id = ?))",
     );
-    params.push(filters.routeId);
+    params.push(filters.routeId, filters.routeId);
   }
   if (filters.operatorId) {
     conditions.push(
-      "bs.schedule_id IN (SELECT id FROM schedules WHERE operator_id = ?)",
+      "(bs.schedule_id IN (SELECT id FROM schedules WHERE operator_id = ?) OR tbs.train_schedule_id IN (SELECT id FROM train_schedules WHERE operator_id = ?))",
     );
-    params.push(filters.operatorId);
+    params.push(filters.operatorId, filters.operatorId);
   }
   if (filters.travelDate) {
-    conditions.push("bs.travel_date = ?");
-    params.push(filters.travelDate);
+    conditions.push("(bs.travel_date = ? OR tbs.travel_date = ?)");
+    params.push(filters.travelDate, filters.travelDate);
   }
 
   const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
@@ -930,6 +1113,7 @@ export async function listAdminBookings(
   const countRow = await one<{ count: string }>(
     `SELECT COUNT(DISTINCT b.id) AS count FROM bookings b
      LEFT JOIN booking_seats bs ON bs.booking_id = b.id
+     LEFT JOIN train_booking_seats tbs ON tbs.booking_id = b.id
      LEFT JOIN payments bp ON bp.booking_id = b.id AND bp.created_at = (
        SELECT MAX(created_at) FROM payments WHERE booking_id = b.id
      )
@@ -944,16 +1128,25 @@ export async function listAdminBookings(
             b.expires_at, b.confirmed_at, b.cancelled_at, b.created_at, b.updated_at,
             bp.status AS payment_status,
             bp.created_at AS latest_payment_created_at,
-            MIN(bs.travel_date) AS travel_date,
-            MIN(sch.route_id) AS route_id,
-            MIN(rt.origin_city_id || ' → ' || rt.destination_city_id) AS route_name,
-            MIN(sch.operator_id) AS operator_id,
-            MIN(o.name) AS operator_name
+            COALESCE(MIN(bs.travel_date), MIN(tbs.travel_date)) AS travel_date,
+            COALESCE(MIN(sch.route_id), MIN(tsch.train_route_id)) AS route_id,
+            COALESCE(
+              MIN(rt.origin_city_id || ' → ' || rt.destination_city_id),
+              MIN(tos.name || ' → ' || tds.name)
+            ) AS route_name,
+            COALESCE(MIN(sch.operator_id), MIN(tsch.operator_id)) AS operator_id,
+            COALESCE(MIN(o.name), MIN(top.name)) AS operator_name
      FROM bookings b
      LEFT JOIN booking_seats bs ON bs.booking_id = b.id
      LEFT JOIN schedules sch ON sch.id = bs.schedule_id
      LEFT JOIN routes rt ON rt.id = sch.route_id
      LEFT JOIN operators o ON o.id = sch.operator_id
+     LEFT JOIN train_booking_seats tbs ON tbs.booking_id = b.id
+     LEFT JOIN train_schedules tsch ON tsch.id = tbs.train_schedule_id
+     LEFT JOIN train_routes trt ON trt.id = tsch.train_route_id
+     LEFT JOIN train_stations tos ON tos.id = trt.origin_station_id
+     LEFT JOIN train_stations tds ON tds.id = trt.destination_station_id
+     LEFT JOIN operators top ON top.id = tsch.operator_id
      LEFT JOIN payments bp ON bp.booking_id = b.id AND bp.created_at = (
        SELECT MAX(created_at) FROM payments WHERE booking_id = b.id
      )
@@ -1004,16 +1197,25 @@ export async function getAdminBooking(reference: string): Promise<{
             b.total_cents, b.contact_name, b.contact_phone, b.contact_email, b.notes,
             b.expires_at, b.confirmed_at, b.cancelled_at, b.created_at, b.updated_at,
             bp.status AS payment_status,
-            bs.travel_date,
-            sch.route_id,
-            rt.origin_city_id || ' → ' || rt.destination_city_id AS route_name,
-            sch.operator_id,
-            o.name AS operator_name
+            COALESCE(bs.travel_date, tbs.travel_date) AS travel_date,
+            COALESCE(sch.route_id, tsch.train_route_id) AS route_id,
+            COALESCE(
+              rt.origin_city_id || ' → ' || rt.destination_city_id,
+              tos.name || ' → ' || tds.name
+            ) AS route_name,
+            COALESCE(sch.operator_id, tsch.operator_id) AS operator_id,
+            COALESCE(o.name, top.name) AS operator_name
      FROM bookings b
      LEFT JOIN booking_seats bs ON bs.booking_id = b.id
      LEFT JOIN schedules sch ON sch.id = bs.schedule_id
      LEFT JOIN routes rt ON rt.id = sch.route_id
      LEFT JOIN operators o ON o.id = sch.operator_id
+     LEFT JOIN train_booking_seats tbs ON tbs.booking_id = b.id
+     LEFT JOIN train_schedules tsch ON tsch.id = tbs.train_schedule_id
+     LEFT JOIN train_routes trt ON trt.id = tsch.train_route_id
+     LEFT JOIN train_stations tos ON tos.id = trt.origin_station_id
+     LEFT JOIN train_stations tds ON tds.id = trt.destination_station_id
+     LEFT JOIN operators top ON top.id = tsch.operator_id
      LEFT JOIN payments bp ON bp.booking_id = b.id AND bp.created_at = (
        SELECT MAX(created_at) FROM payments WHERE booking_id = b.id
      )
@@ -1064,6 +1266,7 @@ export async function cancelAdminBooking(reference: string): Promise<{
       booking.id,
     );
     await run("DELETE FROM booking_seats WHERE booking_id = ?", booking.id);
+    await run("DELETE FROM train_booking_seats WHERE booking_id = ?", booking.id);
     await run(
       "UPDATE payments SET status = 'refunded', completed_at = ? WHERE booking_id = ? AND status = 'succeeded'",
       now,

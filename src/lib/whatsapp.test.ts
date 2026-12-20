@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildBusReservationMessage } from "./whatsapp";
+import { buildBusReservationMessage, buildTrainReservationMessage } from "./whatsapp";
 import type { BookingDetail } from "@/types/api";
 
 const booking = {
@@ -78,5 +78,57 @@ describe("bus reservation WhatsApp message", () => {
     expect(message).not.toContain("ID/Passport");
     expect(message).not.toContain("53168839");
     expect(message).not.toContain("Window seat please");
+  });
+});
+describe("train reservation WhatsApp message", () => {
+  const trainBooking = {
+    ...booking,
+    reference: "BP-TRAIN12345",
+    productType: "train",
+    totalCents: 300000,
+    bus: undefined,
+    train: {
+      travelDate: "2026-12-19",
+      departureAt: "2026-12-19T05:00:00.000Z",
+      arrivalAt: "2026-12-19T13:00:00.000Z",
+      operatorName: "Madaraka Express",
+      trainName: "Madaraka Express",
+      trainNumber: "SCR001",
+      route: { from: "Nairobi", to: "Mombasa" },
+      trainClass: "economy",
+      seats: [
+        { seatNumber: 4, passengerName: "Jane", passengerPhone: null, priceCents: 150000 },
+        { seatNumber: 3, passengerName: "John", passengerPhone: null, priceCents: 150000 },
+      ],
+    },
+  } as unknown as BookingDetail;
+
+  it("uses the same format as the bus message, addressed to the train service", () => {
+    expect(buildTrainReservationMessage(trainBooking)).toBe(
+      [
+        "Good day, Buupass Train Service.",
+        "",
+        "I would like to make a seat reservation. Please find my booking details below:",
+        "",
+        "Route: Nairobi to Mombasa",
+        "Train: Madaraka Express (SCR001)",
+        "Class: economy",
+        "Departure: 8:00 AM",
+        "Date: Saturday, 19 December 2026",
+        "Seat(s): 3, 4 (2 seats)",
+        "Passenger: John, Jane",
+        "Phone: 0728724296",
+        "Booking reference: BP-TRAIN12345",
+        "Amount Due: KES 3,000",
+        "",
+        "Kindly confirm availability and share payment instructions.",
+        "",
+        "Thank you.",
+      ].join("\n"),
+    );
+  });
+
+  it("never leaks notes", () => {
+    expect(buildTrainReservationMessage(trainBooking)).not.toContain("53168839");
   });
 });

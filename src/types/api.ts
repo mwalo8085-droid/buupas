@@ -60,6 +60,57 @@ export type Trip = {
 
 export type TripDetail = Trip & { bookedSeats: number[] };
 
+export type TrainStationOption = { id: string; code: string; name: string; fullName: string };
+
+export type TrainTrip = {
+  scheduleId: string;
+  operator: { id: string; name: string; rating: number; logoUrl: string | null };
+  train: { number: string | null; name: string | null } | null;
+  route: {
+    from: { id: string; code: string; name: string };
+    to: { id: string; code: string; name: string };
+    distanceKm: number | null;
+  };
+  travelDate: string;
+  departureAt: string;
+  arrivalAt: string;
+  durationMin: number;
+  priceCents: number;
+  currency: string;
+  trainClass: string;
+  amenities: string[];
+  totalSeats: number;
+  seatsAvailable: number;
+};
+
+export type TrainTripDetail = TrainTrip & { bookedSeats: number[] };
+
+export type TrainTripSearchResult = {
+  from: TrainStationOption | null;
+  to: TrainStationOption | null;
+  travelDate: string;
+  passengers: number;
+  trips: TrainTrip[];
+};
+
+export type SeatState = "available" | "blocked" | "booked" | "held";
+
+/** Admin view of one trip on one date: every seat with who is occupying it. */
+export type AdminSeatMap = {
+  scheduleId: string;
+  travelDate: string;
+  totalSeats: number;
+  seats: { seatNumber: number; state: SeatState }[];
+  summary: {
+    available: number;
+    blocked: number;
+    booked: number;
+    held: number;
+    occupied: number;
+    occupiedPercent: number;
+  };
+};
+
 export type TripSearchResult = {
   from: City | null;
   to: City | null;
@@ -234,6 +285,18 @@ export type BookingBusDetail = {
   seats: BookingSeat[];
 };
 
+export type BookingTrainDetail = {
+  travelDate: string;
+  departureAt: string;
+  arrivalAt: string;
+  operatorName: string;
+  trainName: string | null;
+  trainNumber: string | null;
+  route: { from: string; to: string };
+  trainClass: string;
+  seats: BookingSeat[];
+};
+
 export type BookingHotelDetail = {
   hotel: { slug: string; name: string; image: string; address: string; city: string };
   roomType: { id: string; name: string };
@@ -272,7 +335,7 @@ export type BookingDetail = {
    * response that creates a bus booking; the server stores just a hash of it.
    */
   accessToken?: string;
-  productType: "bus" | "hotel";
+  productType: "bus" | "hotel" | "train";
   status: "pending" | "confirmed" | "cancelled" | "expired";
   currency: string;
   totalCents: number;
@@ -284,6 +347,7 @@ export type BookingDetail = {
   confirmedAt: string | null;
   cancelledAt: string | null;
   bus?: BookingBusDetail | null;
+  train?: BookingTrainDetail | null;
   hotel?: BookingHotelDetail | null;
   payments: BookingPayment[];
 };

@@ -2786,5 +2786,16 @@ export async function deleteTrainSchedule(id: string): Promise<void> {
   const existing = await getTrainSchedule(id);
   if (!existing) throw notFound("Train schedule not found.");
 
+  const sold = await one<{ n: number }>(
+    "SELECT COUNT(*) AS n FROM train_booking_seats WHERE train_schedule_id = ?",
+    id,
+  );
+  if (Number(sold?.n ?? 0) > 0) {
+    throw conflict(
+      "schedule_has_bookings",
+      "This train schedule has active bookings. Cancel them first, or set the schedule to inactive instead.",
+    );
+  }
+
   await run("DELETE FROM train_schedules WHERE id = ?", id);
 }

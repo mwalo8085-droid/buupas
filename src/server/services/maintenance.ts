@@ -2,7 +2,7 @@ import { all, nowIso, run, transaction } from "../db";
 
 /**
  * Releases inventory held by bookings whose payment window has passed.
- * Bus seat reservations are deleted so the seats can be sold again; hotel
+ * Bus and train seat reservations are deleted so the seats can be sold again; hotel
  * availability is derived from booking status, so updating the status is enough.
  */
 export async function expireStaleBookings(): Promise<number> {
@@ -30,6 +30,7 @@ export async function expireStaleBookings(): Promise<number> {
         booking.id,
       );
       await run("DELETE FROM booking_seats WHERE booking_id = ?", booking.id);
+      await run("DELETE FROM train_booking_seats WHERE booking_id = ?", booking.id);
       await run(
         "UPDATE payments SET status = 'failed', failure_reason = ?, completed_at = ? WHERE booking_id = ? AND status = 'pending'",
         "Booking expired before payment was completed.",

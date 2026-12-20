@@ -5,7 +5,7 @@ import Link from "next/link";
 import { bookingApi, errorMessage, isApiError } from "@/lib/api";
 import { readBookingToken, saveBookingToken } from "@/lib/bookingAccess";
 import { formatDate, formatDateTime, formatMoney, formatTime } from "@/lib/format";
-import { buildBusReservationMessage } from "@/lib/whatsapp";
+import { buildBusReservationMessage, buildTrainReservationMessage } from "@/lib/whatsapp";
 import type { BookingDetail } from "@/types/api";
 
 function statusClass(status: BookingDetail["status"]) {
@@ -160,6 +160,29 @@ export default function BookingPayment({
                     ))}
                   </div>
                 </div>
+              ) : booking.train ? (
+                <div className="mt-4 space-y-3 text-[13px]">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-extrabold text-ink-strong">
+                      {booking.train.trainName ?? booking.train.operatorName}
+                      {booking.train.trainNumber ? ` · ${booking.train.trainNumber}` : ""}
+                    </span>
+                    <span className="font-semibold capitalize text-muted-txt">{booking.train.trainClass}</span>
+                  </div>
+                  <p className="text-[18px] font-extrabold text-ink-strong">
+                    {booking.train.route.from} → {booking.train.route.to}
+                  </p>
+                  <p className="font-semibold text-muted-txt">
+                    {formatDate(booking.train.travelDate)} · {formatTime(booking.train.departureAt)} – {formatTime(booking.train.arrivalAt)}
+                  </p>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {booking.train.seats.map((seat) => (
+                      <span key={seat.seatNumber} className="rounded-full bg-[#f8fafc] px-2.5 py-1 text-[11px] font-bold text-[#475569]">
+                        Seat {seat.seatNumber} · {seat.passengerName}
+                      </span>
+                    ))}
+                  </div>
+                </div>
               ) : booking.hotel ? (
                 <div className="mt-4 space-y-2 text-[13px]">
                   <p className="text-[18px] font-extrabold text-ink-strong">{booking.hotel.hotel.name}</p>
@@ -247,7 +270,9 @@ export default function BookingPayment({
                       const message =
                         booking.productType === "bus" && booking.bus
                           ? buildBusReservationMessage(booking)
-                          : `Hello, I'd like to pay for my booking ${booking.reference}. Amount: ${formatMoney(booking.totalCents, booking.currency)}`;
+                          : booking.productType === "train" && booking.train
+                            ? buildTrainReservationMessage(booking)
+                            : `Hello, I'd like to pay for my booking ${booking.reference}. Amount: ${formatMoney(booking.totalCents, booking.currency)}`;
 
                       window.location.href = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
                     }}

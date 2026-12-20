@@ -310,6 +310,28 @@ ALTER TABLE bookings ADD COLUMN IF NOT EXISTS access_token_hash TEXT;
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS confirmed_by TEXT;
 `;
 
+const TRAIN_BOOKINGS_MIGRATION = `
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS access_token_hash TEXT;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS confirmed_by TEXT;
+
+ALTER TABLE bookings DROP CONSTRAINT IF EXISTS bookings_product_type_check;
+ALTER TABLE bookings ADD CONSTRAINT bookings_product_type_check
+  CHECK (product_type IN ('bus', 'hotel', 'train'));
+
+CREATE TABLE IF NOT EXISTS train_booking_seats (
+  id TEXT PRIMARY KEY,
+  booking_id TEXT NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+  train_schedule_id TEXT NOT NULL REFERENCES train_schedules(id),
+  travel_date TEXT NOT NULL,
+  seat_number INTEGER NOT NULL,
+  passenger_name TEXT NOT NULL,
+  passenger_phone TEXT,
+  price_cents INTEGER NOT NULL,
+  UNIQUE (train_schedule_id, travel_date, seat_number)
+);
+CREATE INDEX IF NOT EXISTS idx_train_booking_seats_booking ON train_booking_seats(booking_id);
+`;
+
 export const MIGRATIONS: Migration[] = [
   {
     id: "0001_initial_schema",
@@ -320,5 +342,10 @@ export const MIGRATIONS: Migration[] = [
     id: "0002_booking_access_token_and_confirmed_by",
     description: "Add guest booking access token hash and confirming administrator columns.",
     sql: BOOKING_ACCESS_TOKEN_MIGRATION,
+  },
+  {
+    id: "0003_train_bookings",
+    description: "Allow train bookings and store their seats.",
+    sql: TRAIN_BOOKINGS_MIGRATION,
   },
 ];

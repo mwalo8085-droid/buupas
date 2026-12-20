@@ -47,7 +47,7 @@ const PRODUCTS: ProductItem[] = [
   {
     label: "Trains",
     Icon: TrainIcon,
-    href: "/trainsfrontend/index.html",
+    href: "/trains",
     external: false,
   },
   {

@@ -1,0 +1,43 @@
+BUUPASS v3: ADMIN SEAT BLOCKING + TRAIN BOOKING (WHATSAPP PAYMENT)
+
+BEFORE YOU DEPLOY (once)
+  Open Neon -> SQL Editor, paste the contents of add-train-bookings.sql, run it.
+  It is safe to run twice. Seat blocking needs NO database change; train booking does.
+  (It also adds the confirmed_by column, which "Confirm booking" in admin writes to.)
+
+1. ADMIN SEAT BLOCKING (buses)
+   Admin -> Schedules -> open a trip -> "Seat availability" panel.
+   - Pick a travel date, click seats to block/release them, press "Save seat changes".
+   - Or type a percentage and press "Fill randomly": seats are picked at random but spread
+     evenly front to back. Seats customers already booked count toward the percentage.
+     Pressing it again re-rolls the pattern.
+   - "Release all blocked seats" clears them.
+   Blocked seats show as taken on the customer seat map, are not counted as available, and
+   cannot be booked. They never appear in the admin Bookings list.
+
+2. TRAIN BOOKING
+   Customer: Trains tab -> /trains -> choose stations + date -> Select seats -> details ->
+   booking page -> "Pay via WhatsApp" (same flow as buses, message addressed to the train service).
+   Admin: train bookings appear in Admin -> Bookings; Confirm / Cancel work as for buses.
+   Trains only show if an ACTIVE train schedule exists for that route (Admin -> Trains -> Schedules).
+
+NEW / CHANGED FILES
+  add-train-bookings.sql                         run once in Neon
+  src/server/schema.ts                           migration 0003_train_bookings
+  src/server/services/seat-blocks.ts             NEW  seat blocking logic
+  src/server/services/train-trips.ts             NEW  train search + seat map
+  src/server/services/bookings.ts                train bookings; block bookings hidden from lists
+  src/server/services/maintenance.ts             expired train holds free their seats
+  src/server/services/bus.ts                     can't delete a train schedule that has bookings
+  src/app/api/v1/admin/schedules/[id]/seats/     NEW  admin seat API
+  src/app/api/v1/train-trips/, train-stations/, bookings/train/   NEW  public train API
+  src/app/trains/                                NEW  /trains and /trains/book/[scheduleId]
+  src/components/AdminSeatManager.tsx            NEW
+  src/components/Train*.tsx                      NEW
+  src/components/AdminScheduleDetails.tsx, BookingPayment.tsx, BusBooking.tsx,
+  ProductNav.tsx ("Trains" now opens /trains), src/lib/api.ts, src/lib/whatsapp.ts, src/types/api.ts
+  Tests: src/server/seat-blocks.test.ts, src/server/train-booking.test.ts, src/lib/whatsapp.test.ts
+
+NOT CHANGED ON PURPOSE
+  whatsapp-form-changes.patch (ID/passport box) was NOT applied: your whatsapp.test.ts says
+  ID/passport must never enter the message, which that patch contradicts.

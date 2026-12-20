@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { BusIcon, ArrowRightIcon, XIcon } from "@/components/icons";
+import AdminSeatManager from "@/components/AdminSeatManager";
 import { formatDuration, formatMoney, formatTime } from "@/lib/format";
 import type { Schedule } from "@/types/api";
 
@@ -87,6 +88,8 @@ export default function AdminScheduleDetails({ initialSchedule }: AdminScheduleD
             <p className="mt-2 text-[26px] font-extrabold text-[#111827]">{schedule.totalSeats} seats</p>
           </article>
         </div>
+
+        <AdminSeatManager scheduleId={schedule.id} />
 
         <section className="mt-8 overflow-hidden rounded-2xl border border-[#e9edf3] bg-white">
           <div className="flex items-start justify-between border-b border-[#f0f2f5] p-5 sm:flex-row sm:items-center sm:p-6">

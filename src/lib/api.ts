@@ -1,4 +1,5 @@
 ﻿import type {
+  AdminSeatMap,
   AdminBusRoute,
   AdminBooking,
   AdminBookingListResponse,
@@ -24,7 +25,10 @@
   TrainRoute,
   TrainSchedule,
   TrainStation,
+  TrainStationOption,
   TrainStatus,
+  TrainTripDetail,
+  TrainTripSearchResult,
   TripDetail,
   TripSearchResult,
 } from "@/types/api";
@@ -862,6 +866,30 @@ export type BusBookingInput = {
   notes?: string;
 };
 
+export type TrainBookingInput = BusBookingInput;
+
+export const trainTripApi = {
+  async stations(signal?: AbortSignal): Promise<TrainStationOption[]> {
+    const result = await apiRequest<{ stations: TrainStationOption[] }>("/train-stations", { signal });
+    return result.stations;
+  },
+
+  async search(
+    params: { from: string; to: string; date: string; passengers?: number },
+    signal?: AbortSignal,
+  ): Promise<TrainTripSearchResult> {
+    return apiRequest<TrainTripSearchResult>("/train-trips", { query: params, signal });
+  },
+
+  async getTrip(scheduleId: string, date: string, signal?: AbortSignal): Promise<TrainTripDetail> {
+    const result = await apiRequest<{ trip: TrainTripDetail }>(
+      `/train-trips/${encodeURIComponent(scheduleId)}`,
+      { query: { date }, signal },
+    );
+    return result.trip;
+  },
+};
+
 export type HotelBookingInput = {
   roomTypeId: string;
   checkIn: string;
@@ -876,6 +904,14 @@ export type HotelBookingInput = {
 export const bookingApi = {
   async createBus(input: BusBookingInput): Promise<BookingDetail> {
     const result = await apiRequest<{ booking: BookingDetail }>("/bookings/bus", {
+      method: "POST",
+      body: input,
+    });
+    return result.booking;
+  },
+
+  async createTrain(input: TrainBookingInput): Promise<BookingDetail> {
+    const result = await apiRequest<{ booking: BookingDetail }>("/bookings/train", {
       method: "POST",
       body: input,
     });
@@ -970,6 +1006,42 @@ export const adminBookingApi = {
       { method: "POST", signal },
     );
     return result.booking;
+  },
+};
+
+export const adminSeatApi = {
+  async get(scheduleId: string, date: string, signal?: AbortSignal): Promise<AdminSeatMap> {
+    const result = await apiRequest<{ seatMap: AdminSeatMap }>(
+      `/admin/schedules/${encodeURIComponent(scheduleId)}/seats`,
+      { query: { date }, signal },
+    );
+    return result.seatMap;
+  },
+
+  /** Blocks exactly these seats for the date (an empty list releases every admin block). */
+  async setBlocked(scheduleId: string, date: string, seats: number[]): Promise<AdminSeatMap> {
+    const result = await apiRequest<{ seatMap: AdminSeatMap }>(
+      `/admin/schedules/${encodeURIComponent(scheduleId)}/seats`,
+      { method: "PUT", body: { date, seats } },
+    );
+    return result.seatMap;
+  },
+
+  /** Fills the bus to `percent` full, spread out evenly; replaces earlier admin blocks. */
+  async fillPercent(scheduleId: string, date: string, percent: number): Promise<AdminSeatMap> {
+    const result = await apiRequest<{ seatMap: AdminSeatMap }>(
+      `/admin/schedules/${encodeURIComponent(scheduleId)}/seats`,
+      { method: "POST", body: { date, action: "percent", percent } },
+    );
+    return result.seatMap;
+  },
+
+  async clear(scheduleId: string, date: string): Promise<AdminSeatMap> {
+    const result = await apiRequest<{ seatMap: AdminSeatMap }>(
+      `/admin/schedules/${encodeURIComponent(scheduleId)}/seats`,
+      { method: "POST", body: { date, action: "clear" } },
+    );
+    return result.seatMap;
   },
 };
 

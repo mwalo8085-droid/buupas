@@ -331,7 +331,7 @@ export default function BusBooking({ scheduleId, travelDate }: { scheduleId: str
                     {submitting ? "Holding your seats…" : "Continue to payment"}
                   </button>
                   <p className="mt-3 text-center text-[11px] font-medium text-[#94a3b8]">
-                    Seats are held for 15 minutes. Payment is simulated in this environment.
+                    Seats are held for 15 minutes. You pay and confirm your seats through WhatsApp on the next page.
                   </p>
                 </section>
               </aside>
