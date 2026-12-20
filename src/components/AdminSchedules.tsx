@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRightIcon, BusIcon, SearchIcon, XIcon } from "@/components/icons";
 import AdminNewTrip from "@/components/AdminNewTrip";
-import { scheduleApi } from "@/lib/api";
+import AdminSeatManager from "@/components/AdminSeatManager";
+import { adminSeatApi, scheduleApi } from "@/lib/api";
 import { formatDuration, formatMoney, formatTime } from "@/lib/format";
 import type { Schedule } from "@/types/api";
 
@@ -50,6 +51,8 @@ export default function AdminSchedules({ initialSchedules }: AdminSchedulesProps
   const [newTripOpen, setNewTripOpen] = useState(false);
   const [deleteScheduleId, setDeleteScheduleId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [blockCounts, setBlockCounts] = useState<Record<string, number>>({});
+  const [seatsSchedule, setSeatsSchedule] = useState<Schedule | null>(null);
   const visible = useMemo(() => {
   let result = schedules.filter((schedule) => {
     const text = `${schedule.routeName} ${schedule.operatorName} ${schedule.busRegistrationNumber ?? ""}`.toLowerCase();
@@ -133,6 +136,22 @@ useEffect(() => {
   };
 }, [query, routeFilter, operatorFilter, busFilter, statusFilter, sortBy, sortDir]);
 
+useEffect(() => {
+  const controller = new AbortController();
+  adminSeatApi
+    .counts(controller.signal)
+    .then((counts) => {
+      if (!controller.signal.aborted) setBlockCounts(counts);
+    })
+    .catch(() => {
+      // The blocked-seat badges are optional; the list still works without them.
+    });
+  return () => controller.abort();
+}, []);
+
+const blockedSchedules = schedules.filter((s) => (blockCounts[s.id] ?? 0) > 0);
+const totalBlocked = schedules.reduce((sum, s) => sum + (blockCounts[s.id] ?? 0), 0);
+
 const handleToggleStatus = async (id: string, currentStatus: string) => {
   const next: "active" | "inactive" | "cancelled" =
     currentStatus === "active" ? "inactive" : "active";
@@ -201,7 +220,7 @@ return (
         </div>
       )}
 
-      <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
         <article className="rounded-2xl border border-[#e9edf3] bg-white p-5">
           <p className="text-[11px] font-bold text-[#94a3b8]">Total schedules</p>
           <p className="mt-2 text-[26px] font-extrabold text-[#111827]">{schedules.length}</p>
@@ -222,6 +241,41 @@ return (
           <p className="text-[11px] font-bold text-[#94a3b8]">Total capacity</p>
           <p className="mt-2 text-[26px] font-extrabold text-[#111827]">{totalSeats}</p>
         </article>
+        <article className="rounded-2xl border border-[#ddd6fe] bg-[#f5f3ff] p-5">
+          <p className="text-[11px] font-bold text-[#7c3aed]">Seats blocked daily</p>
+          <p className="mt-2 text-[26px] font-extrabold text-[#6d28d9]">{totalBlocked}</p>
+        </article>
+      </section>
+
+      <section className="mt-8 rounded-2xl border border-[#ddd6fe] bg-[#faf9ff] p-5 sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h2 className="text-[16px] font-extrabold text-[#111827]">Seat availability</h2>
+            <p className="mt-1 max-w-2xl text-[12px] leading-5 text-[#64748b]">
+              Make a bus look as full as it really is. Block seats on any schedule, either by clicking them or by
+              entering a percentage, and they show as taken on every day the trip runs. Press{" "}
+              <b className="text-[#6d28d9]">Seats</b> on a row below to start.
+            </p>
+          </div>
+          <span className="inline-flex shrink-0 items-center rounded-full bg-white px-3 py-1.5 text-[11px] font-extrabold text-[#6d28d9] ring-1 ring-[#ddd6fe]">
+            {blockedSchedules.length} schedule{blockedSchedules.length === 1 ? "" : "s"} with blocked seats
+          </span>
+        </div>
+        {blockedSchedules.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {blockedSchedules.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setSeatsSchedule(s)}
+                className="rounded-full bg-white px-3 py-1.5 text-[11px] font-bold text-[#475569] ring-1 ring-[#e2e8f0] hover:ring-[#7c3aed]"
+              >
+                {s.routeName} · {formatTime(`2000-01-01T${s.departTime}:00+03:00`)} ·{" "}
+                <span className="text-[#6d28d9]">{blockCounts[s.id]}/{s.totalSeats} blocked</span>
+              </button>
+            ))}
+          </div>
+        )}
       </section>
 
       <section className="mt-8 overflow-hidden rounded-2xl border border-[#e9edf3] bg-white">
@@ -350,6 +404,13 @@ return (
                   </td>
                   <td className="px-5 py-4">
                     <p className="font-extrabold text-[#111827]">{schedule.totalSeats}</p>
+                    {(blockCounts[schedule.id] ?? 0) > 0 ? (
+                      <p className="mt-0.5 text-[10px] font-bold text-[#6d28d9]">
+                        {blockCounts[schedule.id]} blocked ({Math.round((blockCounts[schedule.id] / schedule.totalSeats) * 100)}%)
+                      </p>
+                    ) : (
+                      <p className="mt-0.5 text-[10px] text-[#94a3b8]">none blocked</p>
+                    )}
                   </td>
                   <td className="px-5 py-4">
                     <span
@@ -358,7 +419,14 @@ return (
                       {schedule.status}
                     </span>
                   </td>
-                  <td className="px-5 py-4 text-right">
+                  <td className="whitespace-nowrap px-5 py-4 text-right">
+                    <button
+                      type="button"
+                      onClick={() => setSeatsSchedule(schedule)}
+                      className="mr-3 rounded-lg bg-[#f5f3ff] px-2.5 py-1 font-extrabold text-[#6d28d9] hover:bg-[#ede9fe]"
+                    >
+                      Seats
+                    </button>
                     <button
                       type="button"
                       onClick={() => setSelectedSchedule(schedule)}
@@ -387,6 +455,42 @@ return (
           </table>
         </div>
       </section>
+
+      {/* Seat availability slide-over */}
+      {seatsSchedule && (
+        <div className="fixed inset-0 z-30 flex justify-end bg-[#0f172a]/30" onClick={() => setSeatsSchedule(null)}>
+          <aside
+            key={seatsSchedule.id}
+            className="h-full w-full max-w-[520px] overflow-y-auto bg-white p-6 shadow-2xl sm:p-8"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="mb-5 flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#7c3aed]">Seat availability</p>
+                <h2 className="mt-1 text-[20px] font-extrabold text-[#111827]">{seatsSchedule.routeName}</h2>
+                <p className="mt-1 text-[12px] font-semibold text-[#64748b]">
+                  {seatsSchedule.operatorName} · departs {formatTime(`2000-01-01T${seatsSchedule.departTime}:00+03:00`)} daily
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close seat availability"
+                onClick={() => setSeatsSchedule(null)}
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#f1f5f9] text-[#64748b]"
+              >
+                <XIcon className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="mb-5 rounded-xl bg-[#f5f3ff] px-3 py-2.5 text-[12px] font-semibold leading-5 text-[#5b21b6]">
+              This trip runs every day, so blocked seats are taken on all days. Customers can still book the rest.
+            </p>
+            <AdminSeatManager
+              scheduleId={seatsSchedule.id}
+              onChange={(count) => setBlockCounts((current) => ({ ...current, [seatsSchedule.id]: count }))}
+            />
+          </aside>
+        </div>
+      )}
 
       {/* Schedule details slide-over */}
       {selectedSchedule && (

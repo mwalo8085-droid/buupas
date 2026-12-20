@@ -1,17 +1,21 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { maxSearchDate, todayValue } from "@/lib/format";
-import type { TrainStationOption } from "@/types/api";
+import type { TrainRouteOption } from "@/types/api";
 
+/**
+ * Like the bus search: the "To" list only holds stations that a train runs to from the chosen
+ * "From" station, so every combination a customer can pick has trains.
+ */
 export default function TrainSearchForm({
-  stations,
+  routes,
   initialFrom,
   initialTo,
   initialDate,
 }: {
-  stations: TrainStationOption[];
+  routes: TrainRouteOption[];
   initialFrom: string;
   initialTo: string;
   initialDate: string;
@@ -22,32 +26,63 @@ export default function TrainSearchForm({
   const [date, setDate] = useState(initialDate);
   const [error, setError] = useState("");
 
+  const origins = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const route of routes) seen.set(route.fromCode, route.fromName);
+    return [...seen].map(([code, name]) => ({ code, name }));
+  }, [routes]);
+
+  const destinations = useMemo(
+    () => routes.filter((route) => route.fromCode === from).map((route) => ({ code: route.toCode, name: route.toName })),
+    [routes, from],
+  );
+
+  const canSwap = Boolean(from && to && routes.some((route) => route.fromCode === to && route.toCode === from));
+
+  const chooseFrom = (code: string) => {
+    setFrom(code);
+    setError("");
+    const options = routes.filter((route) => route.fromCode === code);
+    // Keep the destination if it is still reachable; otherwise pick the only choice or clear it.
+    if (options.some((route) => route.toCode === to)) return;
+    setTo(options.length === 1 ? options[0].toCode : "");
+  };
+
+  const swap = () => {
+    if (!canSwap) return;
+    setFrom(to);
+    setTo(from);
+  };
+
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!from || !to) return setError("Choose where you are travelling from and to.");
-    if (from === to) return setError("Pick two different stations.");
+    if (!from) return setError("Choose where you are travelling from.");
+    if (!to) return setError("Choose where you are travelling to.");
     if (!date) return setError("Choose a travel date.");
     setError("");
     router.push(`/trains?${new URLSearchParams({ from, to, date }).toString()}`);
   };
 
-  const swap = () => {
-    setFrom(to);
-    setTo(from);
-  };
-
   const field =
-    "mt-1 h-12 w-full rounded-xl border border-line bg-white px-3 text-[15px] font-bold text-ink-strong outline-none focus:border-brand";
+    "mt-1 h-12 w-full rounded-xl border border-line bg-white px-3 text-[15px] font-bold text-ink-strong outline-none focus:border-brand disabled:bg-[#f8fafc] disabled:text-[#94a3b8]";
+
+  if (routes.length === 0) {
+    return (
+      <div className="rounded-2xl border border-line bg-white p-6 text-[14px] font-semibold text-muted-txt">
+        No train services are on sale yet. Please check back soon.
+      </div>
+    );
+  }
 
   return (
     <form onSubmit={submit} className="rounded-2xl border border-line bg-white p-5 shadow-sm">
       <div className="grid gap-3 md:grid-cols-[1fr_auto_1fr_200px_auto] md:items-end">
         <label className="text-[11px] font-bold uppercase tracking-[0.08em] text-muted-txt">
           From
-          <select value={from} onChange={(event) => setFrom(event.target.value)} className={field}>
-            <option value="">Select station</option>
-            {stations.map((station) => (
-              <option key={station.id} value={station.code}>
+          <select value={from} onChange={(event) => chooseFrom(event.target.value)} className={field}>
+            <option value="">Select departure station</option>
+            {origins.map((station) => (
+              <option key={station.code} value={station.code}>
                 {station.name} ({station.code})
               </option>
             ))}
@@ -56,17 +91,26 @@ export default function TrainSearchForm({
         <button
           type="button"
           onClick={swap}
+          disabled={!canSwap}
           aria-label="Swap stations"
-          className="hidden h-12 w-12 rounded-xl border border-line text-[18px] text-muted-txt hover:border-brand hover:text-brand md:block"
+          className="hidden h-12 w-12 rounded-xl border border-line text-[18px] text-muted-txt hover:border-brand hover:text-brand disabled:opacity-40 disabled:hover:border-line disabled:hover:text-muted-txt md:block"
         >
           ⇄
         </button>
         <label className="text-[11px] font-bold uppercase tracking-[0.08em] text-muted-txt">
           To
-          <select value={to} onChange={(event) => setTo(event.target.value)} className={field}>
-            <option value="">Select station</option>
-            {stations.map((station) => (
-              <option key={station.id} value={station.code}>
+          <select
+            value={to}
+            onChange={(event) => {
+              setTo(event.target.value);
+              setError("");
+            }}
+            disabled={!from}
+            className={field}
+          >
+            <option value="">{from ? "Select destination" : "Choose departure first"}</option>
+            {destinations.map((station) => (
+              <option key={station.code} value={station.code}>
                 {station.name} ({station.code})
               </option>
             ))}

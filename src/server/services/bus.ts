@@ -10,6 +10,7 @@ import {
   requiredString,
 } from "../validate";
 import { expireStaleBookings } from "./maintenance";
+import { ensureSeatBlocksTable } from "./seat-block-table";
 import type { BusStatus, OperatorStatus, TrainStatus } from "@/types/api";
 
 export type CityRow = {
@@ -49,8 +50,12 @@ const TRIP_SELECT = `
          rt.distance_km,
          oc.id AS origin_id, oc.name AS origin_name,
          dc.id AS destination_id, dc.name AS destination_name,
-         (SELECT COUNT(*) FROM booking_seats bs
-            WHERE bs.schedule_id = sch.id AND bs.travel_date = ?) AS booked_seats
+         (SELECT COUNT(*) FROM (
+            SELECT bs.seat_number FROM booking_seats bs
+             WHERE bs.schedule_id = sch.id AND bs.travel_date = ?
+            UNION
+            SELECT sb.seat_number FROM schedule_seat_blocks sb WHERE sb.schedule_id = sch.id
+          ) taken_seats) AS booked_seats
   FROM schedules sch
   JOIN routes rt ON rt.id = sch.route_id
   JOIN operators o ON o.id = sch.operator_id
@@ -265,6 +270,7 @@ export async function searchTrips(input: {
   }
 
   await expireStaleBookings();
+  await ensureSeatBlocksTable();
 
   const rows = await all<TripRow>(
     `${TRIP_SELECT}
@@ -290,17 +296,22 @@ export async function searchTrips(input: {
 export async function getTrip(scheduleId: string, date: string): Promise<Trip & { bookedSeats: number[] }> {
   const travelDate = await requireTravelDate(date);
   await expireStaleBookings();
+  await ensureSeatBlocksTable();
 
   const row = await one<TripRow>(`${TRIP_SELECT} WHERE sch.id = ? AND ${PUBLICLY_BOOKABLE}`, travelDate, scheduleId);
   if (!row) throw notFound("That bus trip does not exist.");
 
   const booked = await all<{ seat_number: number }>(
-    "SELECT seat_number FROM booking_seats WHERE schedule_id = ? AND travel_date = ? ORDER BY seat_number",
+    `SELECT seat_number FROM booking_seats WHERE schedule_id = ? AND travel_date = ?
+     UNION
+     SELECT seat_number FROM schedule_seat_blocks WHERE schedule_id = ?
+     ORDER BY seat_number`,
     scheduleId,
     travelDate,
+    scheduleId,
   );
 
-  return { ...(await toTrip(row, travelDate)), bookedSeats: booked.map((seat) => seat.seat_number) };
+  return { ...(await toTrip(row, travelDate)), bookedSeats: booked.map((seat) => Number(seat.seat_number)) };
 }
 
 export type ScheduleRow = {

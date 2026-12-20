@@ -1,43 +1,25 @@
-BUUPASS v3: ADMIN SEAT BLOCKING + TRAIN BOOKING (WHATSAPP PAYMENT)
+BUUPASS v4
 
-BEFORE YOU DEPLOY (once)
-  Open Neon -> SQL Editor, paste the contents of add-train-bookings.sql, run it.
-  It is safe to run twice. Seat blocking needs NO database change; train booking does.
-  (It also adds the confirmed_by column, which "Confirm booking" in admin writes to.)
+DATABASE (recommended): run database-update.sql once in Neon -> SQL Editor.
+  Safe to run twice. Train booking needs it. The seat-block table also creates itself on first use.
 
-1. ADMIN SEAT BLOCKING (buses)
-   Admin -> Schedules -> open a trip -> "Seat availability" panel.
-   - Pick a travel date, click seats to block/release them, press "Save seat changes".
-   - Or type a percentage and press "Fill randomly": seats are picked at random but spread
-     evenly front to back. Seats customers already booked count toward the percentage.
-     Pressing it again re-rolls the pattern.
-   - "Release all blocked seats" clears them.
-   Blocked seats show as taken on the customer seat map, are not counted as available, and
-   cannot be booked. They never appear in the admin Bookings list.
+1. SEAT AVAILABILITY (buses) is now on Admin -> Schedules
+   - New purple "Seat availability" panel above the table, a "Seats blocked daily" card, a
+     "Seats" column showing how many are blocked, and a "Seats" button on every row.
+   - The "Seats" button opens a side panel: type a percentage and press "Fill randomly"
+     (spread evenly front to back), or click seats yourself and press "Save seats".
+   - Schedules run daily, so blocked seats apply to EVERY day. There is no date picker.
+   - Blocked seats show as taken for customers and cannot be booked.
 
-2. TRAIN BOOKING
-   Customer: Trains tab -> /trains -> choose stations + date -> Select seats -> details ->
-   booking page -> "Pay via WhatsApp" (same flow as buses, message addressed to the train service).
-   Admin: train bookings appear in Admin -> Bookings; Confirm / Cancel work as for buses.
-   Trains only show if an ACTIVE train schedule exists for that route (Admin -> Trains -> Schedules).
+2. TRAIN SEARCH now works like bus search
+   - "From" lists only stations that have a train service; "To" lists only stations a train
+     runs to from the chosen "From". Swap works only when the reverse route exists.
+   - With nothing searched, the page lists every route you can book. If a link points at a
+     route with no service, it shows where trains from that station do go.
+   - A route appears once it has an ACTIVE schedule (Admin -> Trains -> Schedules).
 
-NEW / CHANGED FILES
-  add-train-bookings.sql                         run once in Neon
-  src/server/schema.ts                           migration 0003_train_bookings
-  src/server/services/seat-blocks.ts             NEW  seat blocking logic
-  src/server/services/train-trips.ts             NEW  train search + seat map
-  src/server/services/bookings.ts                train bookings; block bookings hidden from lists
-  src/server/services/maintenance.ts             expired train holds free their seats
-  src/server/services/bus.ts                     can't delete a train schedule that has bookings
-  src/app/api/v1/admin/schedules/[id]/seats/     NEW  admin seat API
-  src/app/api/v1/train-trips/, train-stations/, bookings/train/   NEW  public train API
-  src/app/trains/                                NEW  /trains and /trains/book/[scheduleId]
-  src/components/AdminSeatManager.tsx            NEW
-  src/components/Train*.tsx                      NEW
-  src/components/AdminScheduleDetails.tsx, BookingPayment.tsx, BusBooking.tsx,
-  ProductNav.tsx ("Trains" now opens /trains), src/lib/api.ts, src/lib/whatsapp.ts, src/types/api.ts
-  Tests: src/server/seat-blocks.test.ts, src/server/train-booking.test.ts, src/lib/whatsapp.test.ts
-
-NOT CHANGED ON PURPOSE
-  whatsapp-form-changes.patch (ID/passport box) was NOT applied: your whatsapp.test.ts says
-  ID/passport must never enter the message, which that patch contradicts.
+NEW IN THIS VERSION
+  database-update.sql, src/server/services/seat-block-table.ts, src/app/api/v1/admin/schedules/seat-blocks/
+CHANGED
+  AdminSchedules.tsx, AdminSeatManager.tsx, AdminScheduleDetails.tsx, TrainSearchForm.tsx, app/trains/page.tsx,
+  services/seat-blocks.ts, services/bus.ts, services/bookings.ts, services/train-trips.ts, schema.ts (migration 0004)

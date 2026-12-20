@@ -2,8 +2,8 @@ import Link from "next/link";
 import TrainHeader from "@/components/TrainHeader";
 import TrainSearchForm from "@/components/TrainSearchForm";
 import { clampSearchDate, formatDuration, formatMoney, formatTime } from "@/lib/format";
-import { listActiveTrainStations, searchTrainTrips } from "@/server/services/train-trips";
-import type { TrainStationOption, TrainTripSearchResult } from "@/types/api";
+import { listBookableTrainRoutes, searchTrainTrips } from "@/server/services/train-trips";
+import type { TrainRouteOption, TrainTripSearchResult } from "@/types/api";
 
 export const dynamic = "force-dynamic";
 
@@ -15,13 +15,17 @@ export default async function TrainsPage({ searchParams }: { searchParams: Promi
   const to = params.to?.trim() ?? "";
   const date = clampSearchDate(params.date?.trim());
 
-  let stations: TrainStationOption[] = [];
-  let stationsFailed = false;
+  let routes: TrainRouteOption[] = [];
+  let routesFailed = false;
   try {
-    stations = await listActiveTrainStations();
+    routes = await listBookableTrainRoutes();
   } catch {
-    stationsFailed = true;
+    routesFailed = true;
   }
+
+  const linkTo = (route: TrainRouteOption) =>
+    `/trains?${new URLSearchParams({ from: route.fromCode, to: route.toCode, date }).toString()}`;
+  const fromRoutes = routes.filter((route) => route.fromCode.toUpperCase() === from.toUpperCase());
 
   let result: TrainTripSearchResult | null = null;
   let searchFailed = false;
@@ -44,28 +48,61 @@ export default async function TrainsPage({ searchParams }: { searchParams: Promi
           </p>
 
           <TrainSearchForm
-            stations={stations}
-            initialFrom={result?.from?.code ?? from}
-            initialTo={result?.to?.code ?? to}
+            routes={routes}
+            initialFrom={routes.some((route) => route.fromCode === (result?.from?.code ?? from)) ? (result?.from?.code ?? from) : ""}
+            initialTo={routes.some((route) => route.toCode === (result?.to?.code ?? to) && route.fromCode === (result?.from?.code ?? from)) ? (result?.to?.code ?? to) : ""}
             initialDate={date}
           />
 
           <div className="mt-6 space-y-4">
-            {stationsFailed || searchFailed ? (
+            {routesFailed || searchFailed ? (
               <div className="rounded-2xl border border-line bg-white px-6 py-10 text-center text-[14px] text-muted-txt">
                 We could not load train times right now. Check the date (within the next 365 days) and try again.
               </div>
             ) : !result ? (
-              <div className="rounded-2xl border border-dashed border-line bg-white px-6 py-10 text-center text-[14px] text-muted-txt">
-                Pick your stations and date to see available trains.
-              </div>
-            ) : !result.from || !result.to ? (
-              <div className="rounded-2xl border border-line bg-white px-6 py-10 text-center text-[14px] text-muted-txt">
-                We could not find {result.from ? "the destination" : "the departure"} station. Choose one from the list.
-              </div>
+              routes.length > 0 && (
+                <div className="rounded-2xl border border-line bg-white p-5">
+                  <h2 className="text-[15px] font-extrabold text-ink-strong">Routes you can book</h2>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {routes.map((route) => (
+                      <Link
+                        key={`${route.fromCode}-${route.toCode}`}
+                        href={linkTo(route)}
+                        className="rounded-full border border-line px-3 py-1.5 text-[12px] font-bold text-[#334155] hover:border-brand hover:text-brand"
+                      >
+                        {route.fromName} → {route.toName} · from {formatMoney(route.fromPriceCents, route.currency)}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )
             ) : result.trips.length === 0 ? (
-              <div className="rounded-2xl border border-line bg-white px-6 py-10 text-center text-[14px] text-muted-txt">
-                No trains from {result.from.name} to {result.to.name} on this date. Try another day.
+              <div className="rounded-2xl border border-line bg-white px-6 py-8 text-center text-[14px] text-muted-txt">
+                {result.from && result.to && routes.some((route) => route.fromCode === result.from!.code && route.toCode === result.to!.code) ? (
+                  <p>All trains from {result.from.name} to {result.to.name} are full on this date. Try another day.</p>
+                ) : (
+                  <p>
+                    There is no train service{result.from && result.to ? ` from ${result.from.name} to ${result.to.name}` : " for those stations"}.
+                  </p>
+                )}
+                {fromRoutes.length > 0 && (
+                  <div className="mt-4">
+                    <p className="text-[12px] font-bold uppercase tracking-[0.08em]">
+                      Trains from {fromRoutes[0].fromName} go to
+                    </p>
+                    <div className="mt-2 flex flex-wrap justify-center gap-2">
+                      {fromRoutes.map((route) => (
+                        <Link
+                          key={route.toCode}
+                          href={linkTo(route)}
+                          className="rounded-full border border-line px-3 py-1.5 text-[12px] font-bold text-[#334155] hover:border-brand hover:text-brand"
+                        >
+                          {route.toName}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             ) : (
               result.trips.map((trip) => (

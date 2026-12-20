@@ -85,6 +85,16 @@ export type TrainTrip = {
 
 export type TrainTripDetail = TrainTrip & { bookedSeats: number[] };
 
+/** A station pair that has at least one active, bookable train schedule. */
+export type TrainRouteOption = {
+  fromCode: string;
+  fromName: string;
+  toCode: string;
+  toName: string;
+  fromPriceCents: number;
+  currency: string;
+};
+
 export type TrainTripSearchResult = {
   from: TrainStationOption | null;
   to: TrainStationOption | null;
@@ -93,22 +103,13 @@ export type TrainTripSearchResult = {
   trips: TrainTrip[];
 };
 
-export type SeatState = "available" | "blocked" | "booked" | "held";
-
-/** Admin view of one trip on one date: every seat with who is occupying it. */
+/** Seats an admin has blocked for a bus schedule; blocks apply to every day. */
 export type AdminSeatMap = {
   scheduleId: string;
-  travelDate: string;
   totalSeats: number;
-  seats: { seatNumber: number; state: SeatState }[];
-  summary: {
-    available: number;
-    blocked: number;
-    booked: number;
-    held: number;
-    occupied: number;
-    occupiedPercent: number;
-  };
+  seats: { seatNumber: number; blocked: boolean }[];
+  blockedCount: number;
+  blockedPercent: number;
 };
 
 export type TripSearchResult = {

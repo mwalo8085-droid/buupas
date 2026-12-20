@@ -89,7 +89,15 @@ export default function AdminScheduleDetails({ initialSchedule }: AdminScheduleD
           </article>
         </div>
 
-        <AdminSeatManager scheduleId={schedule.id} />
+        <section className="mt-8 overflow-hidden rounded-2xl border border-[#e9edf3] bg-white">
+          <div className="border-b border-[#f0f2f5] p-5 sm:p-6">
+            <h2 className="text-[16px] font-extrabold text-[#111827]">Seat availability</h2>
+            <p className="mt-1 text-[12px] text-[#94a3b8]">Blocked seats are taken on every day this trip runs.</p>
+          </div>
+          <div className="p-5 sm:p-6">
+            <AdminSeatManager scheduleId={schedule.id} />
+          </div>
+        </section>
 
         <section className="mt-8 overflow-hidden rounded-2xl border border-[#e9edf3] bg-white">
           <div className="flex items-start justify-between border-b border-[#f0f2f5] p-5 sm:flex-row sm:items-center sm:p-6">

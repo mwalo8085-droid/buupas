@@ -4,7 +4,7 @@ import { tripInstants } from "../time";
 import { parseJsonArray } from "../util";
 import { requireTravelDate } from "./bus";
 import { expireStaleBookings } from "./maintenance";
-import type { TrainStationOption, TrainTrip, TrainTripDetail } from "@/types/api";
+import type { TrainRouteOption, TrainStationOption, TrainTrip, TrainTripDetail } from "@/types/api";
 
 type StationRow = { id: string; code: string; name: string; full_name: string };
 
@@ -90,6 +90,41 @@ export async function listActiveTrainStations(): Promise<TrainStationOption[]> {
     "SELECT id, code, name, full_name FROM train_stations WHERE status = 'active' ORDER BY name",
   );
   return rows.map((row) => ({ id: row.id, code: row.code, name: row.name, fullName: row.full_name }));
+}
+
+/**
+ * Every station pair a customer can actually travel between right now: an active schedule on an
+ * active route with active stations and operator. The search form offers only these, so a
+ * customer can never pick a combination that has no train.
+ */
+export async function listBookableTrainRoutes(): Promise<TrainRouteOption[]> {
+  const rows = await all<{
+    from_code: string;
+    from_name: string;
+    to_code: string;
+    to_name: string;
+    min_price: number;
+    currency: string;
+  }>(
+    `SELECT os.code AS from_code, os.name AS from_name, ds.code AS to_code, ds.name AS to_name,
+            MIN(ts.price_cents) AS min_price, MIN(ts.currency) AS currency
+       FROM train_schedules ts
+       JOIN train_routes trr ON trr.id = ts.train_route_id
+       JOIN train_stations os ON os.id = trr.origin_station_id
+       JOIN train_stations ds ON ds.id = trr.destination_station_id
+       JOIN operators o ON o.id = ts.operator_id
+      WHERE ${TRAIN_BOOKABLE}
+      GROUP BY os.code, os.name, ds.code, ds.name
+      ORDER BY os.name, ds.name`,
+  );
+  return rows.map((row) => ({
+    fromCode: row.from_code,
+    fromName: row.from_name,
+    toCode: row.to_code,
+    toName: row.to_name,
+    fromPriceCents: Number(row.min_price),
+    currency: row.currency,
+  }));
 }
 
 /** Finds a station from an id, a code such as "NBO", or a name such as "Nairobi". */

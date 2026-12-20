@@ -1010,36 +1010,42 @@ export const adminBookingApi = {
 };
 
 export const adminSeatApi = {
-  async get(scheduleId: string, date: string, signal?: AbortSignal): Promise<AdminSeatMap> {
+  async get(scheduleId: string, signal?: AbortSignal): Promise<AdminSeatMap> {
     const result = await apiRequest<{ seatMap: AdminSeatMap }>(
       `/admin/schedules/${encodeURIComponent(scheduleId)}/seats`,
-      { query: { date }, signal },
+      { signal },
     );
     return result.seatMap;
   },
 
-  /** Blocks exactly these seats for the date (an empty list releases every admin block). */
-  async setBlocked(scheduleId: string, date: string, seats: number[]): Promise<AdminSeatMap> {
+  /** Number of blocked seats per schedule id (only schedules that have any). */
+  async counts(signal?: AbortSignal): Promise<Record<string, number>> {
+    const result = await apiRequest<{ counts: Record<string, number> }>("/admin/schedules/seat-blocks", { signal });
+    return result.counts;
+  },
+
+  /** Blocks exactly these seats on every day (an empty list releases them all). */
+  async setBlocked(scheduleId: string, seats: number[]): Promise<AdminSeatMap> {
     const result = await apiRequest<{ seatMap: AdminSeatMap }>(
       `/admin/schedules/${encodeURIComponent(scheduleId)}/seats`,
-      { method: "PUT", body: { date, seats } },
+      { method: "PUT", body: { seats } },
     );
     return result.seatMap;
   },
 
-  /** Fills the bus to `percent` full, spread out evenly; replaces earlier admin blocks. */
-  async fillPercent(scheduleId: string, date: string, percent: number): Promise<AdminSeatMap> {
+  /** Blocks `percent` of the seats, spread out evenly; replaces earlier blocks. */
+  async fillPercent(scheduleId: string, percent: number): Promise<AdminSeatMap> {
     const result = await apiRequest<{ seatMap: AdminSeatMap }>(
       `/admin/schedules/${encodeURIComponent(scheduleId)}/seats`,
-      { method: "POST", body: { date, action: "percent", percent } },
+      { method: "POST", body: { action: "percent", percent } },
     );
     return result.seatMap;
   },
 
-  async clear(scheduleId: string, date: string): Promise<AdminSeatMap> {
+  async clear(scheduleId: string): Promise<AdminSeatMap> {
     const result = await apiRequest<{ seatMap: AdminSeatMap }>(
       `/admin/schedules/${encodeURIComponent(scheduleId)}/seats`,
-      { method: "POST", body: { date, action: "clear" } },
+      { method: "POST", body: { action: "clear" } },
     );
     return result.seatMap;
   },

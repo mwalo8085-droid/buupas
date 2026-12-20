@@ -332,6 +332,16 @@ CREATE TABLE IF NOT EXISTS train_booking_seats (
 CREATE INDEX IF NOT EXISTS idx_train_booking_seats_booking ON train_booking_seats(booking_id);
 `;
 
+const SCHEDULE_SEAT_BLOCKS_MIGRATION = `
+CREATE TABLE IF NOT EXISTS schedule_seat_blocks (
+  schedule_id TEXT NOT NULL REFERENCES schedules(id) ON DELETE CASCADE,
+  seat_number INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (schedule_id, seat_number)
+);
+DELETE FROM bookings WHERE notes = '__admin_seat_block__';
+`;
+
 export const MIGRATIONS: Migration[] = [
   {
     id: "0001_initial_schema",
@@ -347,5 +357,10 @@ export const MIGRATIONS: Migration[] = [
     id: "0003_train_bookings",
     description: "Allow train bookings and store their seats.",
     sql: TRAIN_BOOKINGS_MIGRATION,
+  },
+  {
+    id: "0004_schedule_seat_blocks",
+    description: "Admin-blocked seats per bus schedule (apply to every day).",
+    sql: SCHEDULE_SEAT_BLOCKS_MIGRATION,
   },
 ];

@@ -21,7 +21,12 @@ import {
 } from "./services/bookings";
 import { createTrainSchedule, deleteTrainSchedule, listTrainRoutes } from "./services/bus";
 import { expireStaleBookings } from "./services/maintenance";
-import { getTrainTrip, listActiveTrainStations, searchTrainTrips } from "./services/train-trips";
+import {
+  getTrainTrip,
+  listActiveTrainStations,
+  listBookableTrainRoutes,
+  searchTrainTrips,
+} from "./services/train-trips";
 
 const travelDate = addDays(todayInNairobi(), 5);
 const contact = { name: "Jane Doe", phone: "0712345678", email: "jane@example.com" };
@@ -52,6 +57,19 @@ beforeAll(async () => {
     totalSeats: 40,
   });
   scheduleId = schedule.id;
+});
+
+describe("train search options", () => {
+  it("offers only station pairs that have a bookable schedule", async () => {
+    // Only Nairobi -> Mombasa has a schedule, so Athi River -> Kibwezi must not be offered.
+    const routes = await listBookableTrainRoutes();
+    expect(routes.map((route) => `${route.fromCode}-${route.toCode}`)).toEqual(["NBO-MBA"]);
+    expect(routes[0]).toMatchObject({ fromName: "Nairobi", toName: "Mombasa", fromPriceCents: 150000 });
+
+    await run("UPDATE train_schedules SET status = 'inactive' WHERE id = ?", scheduleId);
+    expect(await listBookableTrainRoutes()).toEqual([]);
+    await run("UPDATE train_schedules SET status = 'active' WHERE id = ?", scheduleId);
+  });
 });
 
 describe("train search", () => {

@@ -25,16 +25,9 @@ import { normalizePhone } from "../auth";
 import { getSchedule, requireTravelDate } from "./bus";
 import { countAvailableRooms, getRoomType, validateStay } from "./hotels";
 import { expireStaleBookings } from "./maintenance";
+import { blockedAmong } from "./seat-block-table";
 import { getBookableTrainSchedule } from "./train-trips";
 import type { BookingDetail } from "@/types/api";
-
-/**
- * Seats an administrator blocks (already sold offline, reserved, or filled to look busy) are stored
- * as one confirmed, zero-value booking per trip and date that carries this marker in `notes`.
- * That way every availability check, seat map and unique-seat guard treats them as taken without
- * any extra table. They are hidden from customer-facing and admin booking lists.
- */
-export const ADMIN_SEAT_BLOCK_NOTE = "__admin_seat_block__";
 
 const BUS_HOLD_MS = 15 * 60 * 1000;
 const HOTEL_HOLD_MS = 20 * 60 * 1000;
@@ -234,12 +227,13 @@ export async function createBusBooking(
     travelDate,
     ...seats.map((seat) => seat.seatNumber),
   );
-  if (taken.length > 0) {
+  const blocked = await blockedAmong(schedule.id, seats.map((seat) => seat.seatNumber));
+  if (taken.length > 0 || blocked.length > 0) {
     throw conflict(
       "seat_unavailable",
       "Some of the selected seats are already booked.",
       {
-        seats: taken.map((seat) => seat.seat_number),
+        seats: [...new Set([...taken.map((seat) => Number(seat.seat_number)), ...blocked])].sort((a, b) => a - b),
       },
     );
   }
@@ -274,12 +268,15 @@ SELECT seat_number FROM booking_seats
         travelDate,
         ...seats.map((seat) => seat.seatNumber),
       );
-      if (taken.length > 0) {
+      const nowBlocked = await blockedAmong(schedule.id, seats.map((seat) => seat.seatNumber));
+      if (taken.length > 0 || nowBlocked.length > 0) {
         throw conflict(
           "seat_unavailable",
           "Some of the selected seats were just booked. Choose different seats.",
           {
-            seats: taken.map((seat) => seat.seat_number),
+            seats: [...new Set([...taken.map((seat) => Number(seat.seat_number)), ...nowBlocked])].sort(
+              (a, b) => a - b,
+            ),
           },
         );
       }
@@ -603,13 +600,11 @@ export async function listBookings(
 export async function listAllBookings(status?: string): Promise<BookingDetail[]> {
   const rows = status
     ? await all<BookingRow>(
-        "SELECT * FROM bookings WHERE status = ? AND (notes IS NULL OR notes <> ?) ORDER BY created_at DESC LIMIT 100",
+        "SELECT * FROM bookings WHERE status = ? ORDER BY created_at DESC LIMIT 100",
         status,
-        ADMIN_SEAT_BLOCK_NOTE,
       )
     : await all<BookingRow>(
-        "SELECT * FROM bookings WHERE (notes IS NULL OR notes <> ?) ORDER BY created_at DESC LIMIT 100",
-        ADMIN_SEAT_BLOCK_NOTE,
+        "SELECT * FROM bookings ORDER BY created_at DESC LIMIT 100",
       );
 
   return await Promise.all(rows.map(async (row) => await buildBookingDetail(row)));
@@ -1057,8 +1052,8 @@ export async function listAdminBookings(
   page: number;
   pageSize: number;
 }> {
-  const conditions: string[] = ["(b.notes IS NULL OR b.notes <> ?)"];
-  const params: SqlValue[] = [ADMIN_SEAT_BLOCK_NOTE];
+  const conditions: string[] = [];
+  const params: SqlValue[] = [];
 
   if (filters.query) {
     const like = `%${filters.query.toLowerCase()}%`;
