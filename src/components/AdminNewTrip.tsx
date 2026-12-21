@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import CityNameInput from "@/components/CityNameInput";
 import { XIcon } from "@/components/icons";
 import { busApi, errorMessage, routeApi, scheduleApi } from "@/lib/api";
+import { resolveCity } from "@/lib/cities";
 import { formatMoney } from "@/lib/format";
 import type { AdminRoute, Bus, City, Operator, Schedule } from "@/types/api";
 
@@ -34,8 +36,8 @@ export default function AdminNewTrip({
   const [saving, setSaving] = useState(false);
 
   const [routeId, setRouteId] = useState("");
-  const [originCityId, setOriginCityId] = useState("");
-  const [destinationCityId, setDestinationCityId] = useState("");
+  const [originName, setOriginName] = useState("");
+  const [destinationName, setDestinationName] = useState("");
   const [routeDuration, setRouteDuration] = useState("");
   const [routePriceKes, setRoutePriceKes] = useState("");
   const [operatorId, setOperatorId] = useState("");
@@ -50,8 +52,9 @@ export default function AdminNewTrip({
     Promise.all([
       routeApi.list({ status: "active" }),
       busApi.listOperators({ status: "active" }),
-      busApi.listBuses({ status: "active" }),
-      busApi.cities("", 50),
+      // Buses and the city suggestions are optional: if either fails the form still works.
+      busApi.listBuses({ status: "active" }).catch((): Bus[] => []),
+      busApi.cities("", 500).catch((): City[] => []),
     ])
       .then(([routeList, operatorList, busList, cityList]) => {
         if (cancelled) return;
@@ -105,12 +108,22 @@ export default function AdminNewTrip({
       if (addingRoute) {
         const minutes = Number(routeDuration);
         const routePrice = Number(routePriceKes || priceKes);
-        if (!originCityId || !destinationCityId) throw new Error("Choose both the origin and destination city.");
-        if (originCityId === destinationCityId) throw new Error("Origin and destination must be different cities.");
+        if (!originName.trim() || !destinationName.trim()) throw new Error("Enter both the origin and destination city.");
+        if (originName.trim().toLowerCase() === destinationName.trim().toLowerCase()) {
+          throw new Error("Origin and destination must be different cities.");
+        }
         if (!Number.isInteger(minutes) || minutes < 1) throw new Error("Enter the journey time in minutes.");
+        // A city typed in that does not exist yet is added first.
+        const known = [...cities];
+        const origin = await resolveCity(known, originName);
+        if (origin.created) known.push(origin.city);
+        const destination = await resolveCity(known, destinationName);
+        if (destination.created) known.push(destination.city);
+        if (known.length !== cities.length) setCities(known);
+        if (origin.city.id === destination.city.id) throw new Error("Origin and destination must be different cities.");
         const route = await routeApi.create({
-          originCityId,
-          destinationCityId,
+          originCityId: origin.city.id,
+          destinationCityId: destination.city.id,
           durationMin: minutes,
           basePriceCents: Math.round(routePrice * 100),
         });
@@ -186,29 +199,16 @@ export default function AdminNewTrip({
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <p className={labelClass}>From</p>
-                    <select value={originCityId} onChange={(e) => setOriginCityId(e.target.value)} className={inputClass}>
-                      <option value="">Select city</option>
-                      {cities.map((city) => (
-                        <option key={city.id} value={city.id}>
-                          {city.name}
-                        </option>
-                      ))}
-                    </select>
+                    <CityNameInput value={originName} onChange={setOriginName} cities={cities} className={inputClass} />
                   </div>
                   <div>
                     <p className={labelClass}>To</p>
-                    <select
-                      value={destinationCityId}
-                      onChange={(e) => setDestinationCityId(e.target.value)}
+                    <CityNameInput
+                      value={destinationName}
+                      onChange={setDestinationName}
+                      cities={cities}
                       className={inputClass}
-                    >
-                      <option value="">Select city</option>
-                      {cities.map((city) => (
-                        <option key={city.id} value={city.id}>
-                          {city.name}
-                        </option>
-                      ))}
-                    </select>
+                    />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">

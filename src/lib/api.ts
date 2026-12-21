@@ -180,6 +180,11 @@ export const busApi = {
     return result.cities;
   },
 
+  /** Admin: add a city by name, or get the existing city with that name. */
+  async createCity(input: { name: string; county?: string }): Promise<{ city: City; created: boolean }> {
+    return apiRequest<{ city: City; created: boolean }>("/cities", { method: "POST", body: input });
+  },
+
   async routes(params: { origin?: string; destination?: string } = {}, signal?: AbortSignal): Promise<BusRoute[]> {
     const result = await apiRequest<{ routes: BusRoute[] }>("/bus/routes", {
       query: params,

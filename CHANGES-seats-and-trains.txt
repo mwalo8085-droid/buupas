@@ -1,7 +1,11 @@
 
-V5: TRAIN SCHEDULES CAN NOW BE CREATED IN ADMIN
-  Admin -> Trains -> Train schedules -> "Add schedule" opens a form (route, operator, train,
-  departure, journey time, arrival, fare, seats, class, status). Edit, Activate/Deactivate
-  and Delete are on each row. The Route column now shows "Nairobi -> Mombasa" (it showed an id)
-  and the route/operator/search filters on that page now work.
-  New: src/components/AdminTrainScheduleForm.tsx
+V6: NEW CITIES + "NEW TRIP" FIX
+  - Route management ("New route") and Schedules -> New trip -> "Add a new route": the origin and
+    destination are now text boxes with suggestions. Pick an existing city or type a new one;
+    new names are added automatically (no duplicates, "kisii town" becomes "Kisii Town").
+  - New trip showed "Something went wrong" and no routes because loading the bus list crashed on
+    the server (ambiguous "status" column). Fixed in listBuses, and the form no longer fails
+    entirely if the buses or city suggestions can't load.
+  - Also fixed search boxes that combined filters wrongly (missing brackets) in routes, buses,
+    operators.
+  New: src/components/CityNameInput.tsx, src/lib/cities.ts, src/server/cities.test.ts

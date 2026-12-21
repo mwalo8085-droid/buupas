@@ -77,12 +77,62 @@ export async function resolveCity(input: string): Promise<CityRow | undefined> {
   );
 }
 
+/** "kisii town" or "KISII TOWN" becomes "Kisii Town"; names typed with mixed case are kept as typed. */
+function tidyCityName(raw: string): string {
+  const name = raw.trim().replace(/\s+/g, " ");
+  if (name !== name.toLowerCase() && name !== name.toUpperCase()) return name;
+  return name.toLowerCase().replace(/(^|[\s'-])([a-z])/g, (_, lead: string, letter: string) => lead + letter.toUpperCase());
+}
+
+/**
+ * Adds a city an administrator typed in, or returns the one that already has that name
+ * (ignoring case and spacing), so the same town is never stored twice.
+ */
+export async function createCity(input: {
+  name?: unknown;
+  county?: unknown;
+  country?: unknown;
+}): Promise<{ city: CityRow; created: boolean }> {
+  const name = tidyCityName(requiredString({ name: input.name }, "name", { min: 2, max: 60 }));
+  if (!/\p{L}/u.test(name)) throw badRequest("A city name needs letters.", { field: "name" });
+  const county = optionalString({ county: input.county ?? undefined }, "county", { max: 60 }) ?? null;
+  const country = optionalString({ country: input.country ?? undefined }, "country", { max: 60 }) ?? "Kenya";
+
+  const existing = await one<CityRow>(
+    "SELECT id, name, county, country FROM cities WHERE LOWER(name) = LOWER(?) LIMIT 1",
+    name,
+  );
+  if (existing) return { city: existing, created: false };
+
+  const base =
+    name
+      .toLowerCase()
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "city";
+  let id = base;
+  for (let attempt = 2; await one("SELECT id FROM cities WHERE id = ?", id); attempt += 1) {
+    id = `${base}-${attempt}`;
+  }
+
+  await run(
+    "INSERT INTO cities (id, name, county, country, created_at, status) VALUES (?, ?, ?, ?, ?, 'active')",
+    id,
+    name,
+    county,
+    country,
+    new Date().toISOString(),
+  );
+  return { city: { id, name, county, country }, created: true };
+}
+
 export async function listCities(query: string, limit = 20): Promise<CityRow[]> {
   const term = query.trim().toLowerCase();
   if (!term) {
     return await all<CityRow>(
       "SELECT id, name, county, country FROM cities ORDER BY name LIMIT ?",
-      Math.min(Math.max(limit, 1), 50),
+      Math.min(Math.max(limit, 1), 500),
     );
   }
 
@@ -96,7 +146,7 @@ export async function listCities(query: string, limit = 20): Promise<CityRow[]> 
     like,
     like,
     term,
-    Math.min(Math.max(limit, 1), 50),
+    Math.min(Math.max(limit, 1), 500),
   );
 }
 
@@ -448,7 +498,7 @@ export async function listSchedules(filters: ScheduleFilters = {}): Promise<Sche
   if (filters.query) {
     const like = `%${filters.query.toLowerCase()}%`;
     conditions.push(
-      `LOWER(oc.name) LIKE ? OR LOWER(dc.name) LIKE ? OR LOWER(o.name) LIKE ?`,
+      `(LOWER(oc.name) LIKE ? OR LOWER(dc.name) LIKE ? OR LOWER(o.name) LIKE ?)`,
     );
     params.push(like, like, like);
   }
@@ -957,7 +1007,7 @@ export async function listBuses(filters: BusFilters = {}): Promise<Bus[]> {
   if (filters.query) {
     const like = `%${filters.query.toLowerCase()}%`;
     conditions.push(
-      `LOWER(b.registration_number) LIKE ? OR LOWER(b.name) LIKE ?`,
+      `(LOWER(b.registration_number) LIKE ? OR LOWER(b.name) LIKE ?)`,
     );
     params.push(like, like);
   }
@@ -966,11 +1016,11 @@ export async function listBuses(filters: BusFilters = {}): Promise<Bus[]> {
     params.push(filters.operatorId);
   }
   if (filters.status) {
-    conditions.push("status = ?");
+    conditions.push("b.status = ?");
     params.push(filters.status);
   }
   if (filters.busType) {
-    conditions.push("bus_type = ?");
+    conditions.push("b.bus_type = ?");
     params.push(filters.busType);
   }
 
@@ -1245,7 +1295,7 @@ export async function listRoutes(filters: RouteFilters = {}): Promise<Route[]> {
   if (filters.query) {
     const like = `%${filters.query.toLowerCase()}%`;
     conditions.push(
-      `LOWER(oc.name) LIKE ? OR LOWER(dc.name) LIKE ?`,
+      `(LOWER(oc.name) LIKE ? OR LOWER(dc.name) LIKE ?)`,
     );
     params.push(like, like);
   }
@@ -1640,7 +1690,7 @@ export async function listOperators(filters: OperatorFilters = {}): Promise<Oper
 
   if (filters.query) {
     const like = `%${filters.query.toLowerCase()}%`;
-    conditions.push("LOWER(name) LIKE ? OR LOWER(slug) LIKE ?");
+    conditions.push("(LOWER(name) LIKE ? OR LOWER(slug) LIKE ?)");
     params.push(like, like);
   }
   if (filters.status) {

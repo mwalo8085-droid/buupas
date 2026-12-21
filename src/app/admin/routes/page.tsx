@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function AdminBusRoutesPage() {
   const [routes, cities] = await Promise.all([
     listRoutes(),
-    listCities("", 50),
+    listCities("", 500),
   ]);
 
   return (

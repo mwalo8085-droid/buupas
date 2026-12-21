@@ -8,7 +8,9 @@ import {
   SearchIcon,
   XIcon,
 } from "@/components/icons";
+import CityNameInput from "@/components/CityNameInput";
 import { busApi } from "@/lib/api";
+import { findCityByName, resolveCity } from "@/lib/cities";
 import type { AdminBusRoute, City } from "@/types/api";
 
 type Props = {
@@ -17,8 +19,8 @@ type Props = {
 };
 
 type RouteForm = {
-  originCityId: string;
-  destinationCityId: string;
+  originName: string;
+  destinationName: string;
   distanceKm: string;
   durationMin: string;
   basePrice: string;
@@ -26,8 +28,8 @@ type RouteForm = {
 };
 
 const EMPTY_FORM: RouteForm = {
-  originCityId: "",
-  destinationCityId: "",
+  originName: "",
+  destinationName: "",
   distanceKm: "",
   durationMin: "",
   basePrice: "",
@@ -59,8 +61,9 @@ function statusTone(status: string) {
 
 export default function AdminBusRoutes({
   initialRoutes,
-  cities,
+  cities: initialCities,
 }: Props) {
+  const [cities, setCities] = useState(initialCities);
   const [routes, setRoutes] = useState(initialRoutes);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -130,8 +133,8 @@ export default function AdminBusRoutes({
   function openEditForm(route: AdminBusRoute) {
     setEditRoute(route);
     setForm({
-      originCityId: route.originId,
-      destinationCityId: route.destinationId,
+      originName: route.originName,
+      destinationName: route.destinationName,
       distanceKm: route.distanceKm?.toString() ?? "",
       durationMin: route.durationMin.toString(),
       basePrice: (route.basePriceCents / 100).toString(),
@@ -150,12 +153,12 @@ export default function AdminBusRoutes({
     const durationMinutes = Number(form.durationMin);
     const priceCents = Math.round(Number(form.basePrice) * 100);
 
-    if (!form.originCityId || !form.destinationCityId) {
-      setError("Select both origin and destination cities.");
+    if (!form.originName.trim() || !form.destinationName.trim()) {
+      setError("Enter both the origin and destination city.");
       return;
     }
 
-    if (form.originCityId === form.destinationCityId) {
+    if (form.originName.trim().toLowerCase() === form.destinationName.trim().toLowerCase()) {
       setError("Origin and destination must be different.");
       return;
     }
@@ -185,10 +188,22 @@ export default function AdminBusRoutes({
     setError(null);
 
     try {
+      // Cities typed in that do not exist yet are added first, one after the other.
+      const known = [...cities];
+      const origin = await resolveCity(known, form.originName);
+      if (origin.created) known.push(origin.city);
+      const destination = await resolveCity(known, form.destinationName);
+      if (destination.created) known.push(destination.city);
+      if (known.length !== cities.length) setCities(known);
+      if (origin.city.id === destination.city.id) {
+        setError("Origin and destination must be different.");
+        return;
+      }
+
       if (editRoute) {
         const updated = await busApi.updateRoute(editRoute.id, {
-          originCityId: form.originCityId,
-          destinationCityId: form.destinationCityId,
+          originCityId: origin.city.id,
+          destinationCityId: destination.city.id,
           distanceKm: distance ?? null,
           durationMin: durationMinutes,
           basePriceCents: priceCents,
@@ -203,8 +218,8 @@ export default function AdminBusRoutes({
         );
       } else {
         const created = await busApi.createRoute({
-          originCityId: form.originCityId,
-          destinationCityId: form.destinationCityId,
+          originCityId: origin.city.id,
+          destinationCityId: destination.city.id,
           distanceKm: distance,
           durationMin: durationMinutes,
           basePriceCents: priceCents,
@@ -571,64 +586,34 @@ export default function AdminBusRoutes({
               </button>
             </div>
 
-            {sortedCities.length < 2 && (
-              <p className="mt-6 rounded-xl bg-[#fef3c7] p-3 text-[12px] font-semibold text-[#92400e]">
-                At least two cities must exist before creating a route.
-              </p>
-            )}
-
             <form onSubmit={handleSubmit}>
               <div className="mt-7 space-y-4 text-[13px]">
                 <div>
                   <label className="text-[10px] font-extrabold uppercase tracking-wider text-[#94a3b8]">
                     Origin city
                   </label>
-                  <select
-                    value={form.originCityId}
-                    onChange={(event) =>
-                      setForm((previous) => ({
-                        ...previous,
-                        originCityId: event.target.value,
-                      }))
-                    }
+                  <CityNameInput
+                    value={form.originName}
+                    onChange={(value) => setForm((previous) => ({ ...previous, originName: value }))}
+                    cities={cities}
+                    placeholder="Type or choose the origin"
                     className="mt-1 block w-full rounded-lg border border-[#e2e8f0] bg-white px-3 py-3 text-[12px] font-semibold outline-none focus:border-[#cf2264]"
                     required
-                  >
-                    <option value="">Select origin</option>
-                    {sortedCities.map((city) => (
-                      <option key={city.id} value={city.id}>
-                        {city.name}
-                        {city.county ? `, ${city.county}` : ""}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </div>
 
                 <div>
                   <label className="text-[10px] font-extrabold uppercase tracking-wider text-[#94a3b8]">
                     Destination city
                   </label>
-                  <select
-                    value={form.destinationCityId}
-                    onChange={(event) =>
-                      setForm((previous) => ({
-                        ...previous,
-                        destinationCityId: event.target.value,
-                      }))
-                    }
+                  <CityNameInput
+                    value={form.destinationName}
+                    onChange={(value) => setForm((previous) => ({ ...previous, destinationName: value }))}
+                    cities={cities}
+                    placeholder="Type or choose the destination"
                     className="mt-1 block w-full rounded-lg border border-[#e2e8f0] bg-white px-3 py-3 text-[12px] font-semibold outline-none focus:border-[#cf2264]"
                     required
-                  >
-                    <option value="">Select destination</option>
-                    {sortedCities
-                      .filter((city) => city.id !== form.originCityId)
-                      .map((city) => (
-                        <option key={city.id} value={city.id}>
-                          {city.name}
-                          {city.county ? `, ${city.county}` : ""}
-                        </option>
-                      ))}
-                  </select>
+                  />
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
