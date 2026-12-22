@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { clampSearchDate, maxSearchDate, todayValue } from "@/lib/format";
 import CityPickerDialog from "@/components/CityPickerDialog";
+import { busApi } from "@/lib/api";
+import type { BusRoute } from "@/types/api";
 import ProductNav from "@/components/ProductNav";
 import {
   CalendarIcon,
@@ -74,9 +76,24 @@ export default function BusesBookingDock({ children, className }: BusesBookingDo
     return new Date(date.getFullYear(), date.getMonth(), 1, 12);
   });
   const [activeCityField, setActiveCityField] = useState<"from" | "to" | null>(null);
+  // Active routes the admin has set up; the city picker offers exactly these.
+  const [routes, setRoutes] = useState<BusRoute[] | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const datePickerRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
+
+  useEffect(() => {
+    const controller = new AbortController();
+    busApi
+      .routes({}, controller.signal)
+      .then((list) => {
+        if (!controller.signal.aborted) setRoutes(list);
+      })
+      .catch(() => {
+        // The picker falls back to a built-in list of cities if routes cannot be loaded.
+      });
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     const onScroll = () => {
@@ -454,9 +471,20 @@ export default function BusesBookingDock({ children, className }: BusesBookingDo
         {activeCityField && (
           <CityPickerDialog
             field={activeCityField}
+            routes={routes}
+            from={from}
             onClose={() => setActiveCityField(null)}
             onSelect={(city) => {
-              if (activeCityField === "from") setFrom(city);
+              if (activeCityField === "from") {
+                setFrom(city);
+                // Drop a destination the chosen departure city has no bus to.
+                const reachable = routes?.some(
+                  (route) =>
+                    route.origin.name.toLowerCase() === city.toLowerCase() &&
+                    route.destination.name.toLowerCase() === to.trim().toLowerCase(),
+                );
+                if (routes && routes.length > 0 && to && !reachable) setTo("");
+              }
               if (activeCityField === "to") setTo(city);
               setActiveCityField(null);
             }}

@@ -1,11 +1,9 @@
 
-V6: NEW CITIES + "NEW TRIP" FIX
-  - Route management ("New route") and Schedules -> New trip -> "Add a new route": the origin and
-    destination are now text boxes with suggestions. Pick an existing city or type a new one;
-    new names are added automatically (no duplicates, "kisii town" becomes "Kisii Town").
-  - New trip showed "Something went wrong" and no routes because loading the bus list crashed on
-    the server (ambiguous "status" column). Fixed in listBuses, and the form no longer fails
-    entirely if the buses or city suggestions can't load.
-  - Also fixed search boxes that combined filters wrongly (missing brackets) in routes, buses,
-    operators.
-  New: src/components/CityNameInput.tsx, src/lib/cities.ts, src/server/cities.test.ts
+V7: HOMEPAGE BUS SEARCH USES YOUR ROUTES
+  The From/To city picker on the homepage was a fixed list of 15 cities, so routes added in admin
+  never appeared. It now lists the active bus routes from the database:
+  - "From" = cities with an active route leaving them (shows how many destinations).
+  - "To" = only the places buses go to from the chosen From (shows "from KES ...").
+  - Changing From clears a To that has no bus from there.
+  - Deactivated routes disappear from the public list. Falls back to the old list if routes can't load.
+  Changed: CityPickerDialog.tsx, BusesBookingDock.tsx, services/bus.ts (searchRoutes), admin/page.tsx

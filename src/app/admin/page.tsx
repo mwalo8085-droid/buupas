@@ -68,7 +68,7 @@ function StatIcon({
 export default async function AdminPage() {
   const bookings: BookingDetail[] = await listAllBookings();
   const customers = await listAllUsers();
-  const routes = await searchRoutes({});
+  const routes = await searchRoutes({ includeInactive: true });
   const hotels = await searchHotels({ rooms: 1, adults: 1, children: 0 });
 
   const confirmed = bookings.filter((booking) => booking.status === "confirmed");

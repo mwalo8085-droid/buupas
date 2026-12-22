@@ -153,6 +153,8 @@ export async function listCities(query: string, limit = 20): Promise<CityRow[]> 
 export async function searchRoutes(input: {
   origin?: string;
   destination?: string;
+  /** Admin screens pass true; the public site only ever lists active routes. */
+  includeInactive?: boolean;
 }): Promise<{
   id: string;
   origin: CityRow;
@@ -169,6 +171,7 @@ export async function searchRoutes(input: {
 
   const conditions: string[] = [];
   const params: (string | number)[] = [];
+  if (!input.includeInactive) conditions.push("r.status = 'active'");
   if (origin) {
     conditions.push("r.origin_city_id = ?");
     params.push(origin.id);

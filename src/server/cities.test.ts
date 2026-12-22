@@ -6,7 +6,7 @@ process.env.DATABASE_URL = "postgres://test:test@localhost/test";
 import { resetTestDatabase } from "../test/pg-shim";
 import { createPool } from "./db";
 import { runMigrations } from "./migrate";
-import { createCity, createRoute, listBuses, listCities, listOperators, listRoutes } from "./services/bus";
+import { createCity, createRoute, listBuses, listCities, listOperators, listRoutes, searchRoutes, updateRoute } from "./services/bus";
 
 beforeAll(async () => {
   await resetTestDatabase();
@@ -58,6 +58,27 @@ describe("createCity", () => {
     });
     expect(route.originName).toBe("Kitale");
     expect((await listRoutes({ status: "active" })).some((item) => item.id === route.id)).toBe(true);
+  });
+});
+
+describe("routes offered to customers on the homepage", () => {
+  it("lists a newly added route straight away, and hides it when deactivated", async () => {
+    const from = (await createCity({ name: "Garissa" })).city;
+    const to = (await createCity({ name: "Wajir" })).city;
+    const route = await createRoute({
+      originCityId: from.id,
+      destinationCityId: to.id,
+      durationMin: 240,
+      basePriceCents: 150000,
+    });
+
+    const visible = await searchRoutes({});
+    expect(visible.some((item) => item.id === route.id && item.destination.name === "Wajir")).toBe(true);
+    expect((await searchRoutes({ origin: "Garissa" })).map((item) => item.destination.name)).toEqual(["Wajir"]);
+
+    await updateRoute(route.id, { status: "inactive" });
+    expect((await searchRoutes({})).some((item) => item.id === route.id)).toBe(false);
+    expect((await searchRoutes({ includeInactive: true })).some((item) => item.id === route.id)).toBe(true);
   });
 });
 

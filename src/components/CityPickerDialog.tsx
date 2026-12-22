@@ -1,33 +1,29 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { SearchIcon, XIcon } from "@/components/icons";
+import { formatMoney } from "@/lib/format";
+import type { BusRoute } from "@/types/api";
 
-const CITIES = [
-  { name: "Nairobi", county: "Nairobi County" },
-  { name: "Mombasa", county: "Kenya Coast" },
-  { name: "Kisumu", county: "Lake Victoria" },
-  { name: "Nakuru", county: "Rift Valley" },
-  { name: "Eldoret", county: "Rift Valley" },
-  { name: "Kitale", county: "Rift Valley" },
-  { name: "Diani", county: "Kenya South Coast" },
-  { name: "Busia", county: "Western Kenya" },
-  { name: "Malaba", county: "Kenya–Uganda border" },
-  { name: "Kampala", county: "Uganda" },
-  { name: "Naivasha", county: "Rift Valley" },
-  { name: "Thika", county: "Kiambu County" },
-  { name: "Nyeri", county: "Nyeri County" },
-  { name: "Meru", county: "Meru County" },
-  { name: "Kakamega", county: "Western Kenya" },
-];
+// Shown only if the routes cannot be loaded, so the search box still works.
+const FALLBACK_CITIES = [
+  "Nairobi", "Mombasa", "Kisumu", "Nakuru", "Eldoret", "Kitale", "Diani", "Busia",
+  "Malaba", "Kampala", "Naivasha", "Thika", "Nyeri", "Meru", "Kakamega",
+].map((name) => ({ name, note: "" }));
 
 interface CityPickerDialogProps {
   field: "from" | "to";
+  /** Active bus routes from the server; null while loading or if they could not be loaded. */
+  routes: BusRoute[] | null;
+  /** The departure city already chosen, used to list only the places buses go to from there. */
+  from: string;
   onClose: () => void;
   onSelect: (city: string) => void;
 }
 
-export default function CityPickerDialog({ field, onClose, onSelect }: CityPickerDialogProps) {
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+export default function CityPickerDialog({ field, routes, from, onClose, onSelect }: CityPickerDialogProps) {
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -42,12 +38,45 @@ export default function CityPickerDialog({ field, onClose, onSelect }: CityPicke
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [field, onClose]);
 
+  const { options, subtitle, usingRoutes } = useMemo(() => {
+    if (!routes || routes.length === 0) {
+      return { options: FALLBACK_CITIES, subtitle: "Kenya and nearby routes", usingRoutes: false };
+    }
+
+    if (field === "from") {
+      const counts = new Map<string, number>();
+      for (const route of routes) counts.set(route.origin.name, (counts.get(route.origin.name) ?? 0) + 1);
+      return {
+        options: [...counts]
+          .map(([name, count]) => ({ name, note: `${count} destination${count === 1 ? "" : "s"}` }))
+          .sort((a, b) => a.name.localeCompare(b.name)),
+        subtitle: "Cities our buses leave from",
+        usingRoutes: true,
+      };
+    }
+
+    const fromKnown = from.trim() !== "" && routes.some((route) => same(route.origin.name, from));
+    const reachable = fromKnown ? routes.filter((route) => same(route.origin.name, from)) : routes;
+    const cheapest = new Map<string, number | null>();
+    for (const route of reachable) {
+      const name = route.destination.name;
+      const price = route.fromPriceCents;
+      const current = cheapest.get(name);
+      if (current === undefined) cheapest.set(name, price);
+      else if (price !== null && (current === null || price < current)) cheapest.set(name, price);
+    }
+    const currency = reachable[0]?.currency ?? "KES";
+    return {
+      options: [...cheapest]
+        .map(([name, price]) => ({ name, note: price === null ? "" : `from ${formatMoney(price, currency)}` }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+      subtitle: fromKnown ? `Where our buses go from ${from.trim()}` : "Cities our buses travel to",
+      usingRoutes: true,
+    };
+  }, [routes, field, from]);
+
   const normalizedQuery = query.trim().toLowerCase();
-  const filteredCities = CITIES.filter(
-    (city) =>
-      city.name.toLowerCase().includes(normalizedQuery) ||
-      city.county.toLowerCase().includes(normalizedQuery),
-  );
+  const filtered = options.filter((city) => city.name.toLowerCase().includes(normalizedQuery));
 
   return (
     <div
@@ -67,7 +96,7 @@ export default function CityPickerDialog({ field, onClose, onSelect }: CityPicke
             <h2 id="city-picker-title" className="text-[18px] font-extrabold text-[#0f172a]">
               {field === "from" ? "Choose departure city" : "Choose destination"}
             </h2>
-            <p className="mt-1 text-[13px] text-[#64748b]">Kenya and nearby routes</p>
+            <p className="mt-1 text-[13px] text-[#64748b]">{subtitle}</p>
           </div>
           <button
             type="button"
@@ -82,20 +111,20 @@ export default function CityPickerDialog({ field, onClose, onSelect }: CityPicke
         <div className="p-4 pb-2">
           <label className="flex h-11 items-center gap-2.5 rounded-lg border border-[#dbe2ea] px-3 text-[#64748b] focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15">
             <SearchIcon className="h-4 w-4 shrink-0" />
-            <span className="sr-only">Search cities or regions</span>
+            <span className="sr-only">Search cities</span>
             <input
               ref={searchRef}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search city or region"
+              placeholder="Search city"
               className="w-full bg-transparent text-[14px] text-[#0f172a] outline-none placeholder:text-[#94a3b8]"
             />
           </label>
         </div>
 
         <div className="min-h-0 overflow-y-auto px-2 pb-3" role="listbox" aria-label="Cities">
-          {filteredCities.length > 0 ? (
-            filteredCities.map((city) => (
+          {filtered.length > 0 ? (
+            filtered.map((city) => (
               <button
                 key={city.name}
                 type="button"
@@ -105,11 +134,13 @@ export default function CityPickerDialog({ field, onClose, onSelect }: CityPicke
                 className="flex min-h-12 w-full items-center justify-between gap-4 rounded-lg px-3 text-left transition-colors hover:bg-[#f8fafc] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
               >
                 <span className="text-[14px] font-bold text-[#1e293b]">{city.name}</span>
-                <span className="text-right text-[12px] font-medium text-[#64748b]">{city.county}</span>
+                <span className="text-right text-[12px] font-medium text-[#64748b]">{city.note}</span>
               </button>
             ))
           ) : (
-            <p className="px-3 py-8 text-center text-[14px] text-[#64748b]">No matching cities</p>
+            <p className="px-3 py-8 text-center text-[14px] text-[#64748b]">
+              {usingRoutes && !query.trim() ? "No routes yet." : "No matching cities"}
+            </p>
           )}
         </div>
       </section>
