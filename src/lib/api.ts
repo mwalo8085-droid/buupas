@@ -4,6 +4,8 @@
   MpesaPaymentStatus,
   PaymentSettingsView,
   PublicPaymentConfig,
+  TestPromptResult,
+  TestPromptStatus,
   AdminBusRoute,
   AdminBooking,
   AdminBookingListResponse,
@@ -1033,6 +1035,7 @@ export type PaymentSettingsInput = {
   accountId?: string;
   channelId?: string;
   clearFinoq?: boolean;
+  useCallback?: boolean;
 };
 
 export const adminPaymentApi = {
@@ -1047,6 +1050,23 @@ export const adminPaymentApi = {
       body: input,
     });
     return result.settings;
+  },
+
+  /** Sends a real prompt for a small amount (no booking) and returns FinoQ's raw answer. */
+  async sendTestPrompt(input: PaymentSettingsInput & { phone: string; amount: number; includeCallback: boolean }): Promise<TestPromptResult> {
+    const result = await apiRequest<{ result: TestPromptResult }>("/admin/payments/settings/test-prompt", {
+      method: "POST",
+      body: input,
+    });
+    return result.result;
+  },
+
+  async checkTestPrompt(input: PaymentSettingsInput & { reference: string }): Promise<TestPromptStatus> {
+    const result = await apiRequest<{ status: TestPromptStatus }>("/admin/payments/settings/test-prompt/status", {
+      method: "POST",
+      body: input,
+    });
+    return result.status;
   },
 
   /** Checks typed-in credentials (blank fields use the saved ones). Saves nothing. */

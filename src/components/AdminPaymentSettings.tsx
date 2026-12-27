@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRightIcon } from "@/components/icons";
 import { adminPaymentApi, errorMessage } from "@/lib/api";
-import type { FinoqTestResult, PaymentMethod, PaymentSettingsView } from "@/types/api";
+import type { FinoqTestResult, PaymentMethod, PaymentSettingsView, TestPromptResult, TestPromptStatus } from "@/types/api";
 
 const input =
   "mt-1 h-11 w-full rounded-xl border border-[#e2e8f0] bg-white px-3 text-[13px] font-semibold text-[#111827] outline-none focus:border-[#cf2264] disabled:bg-[#f8fafc]";
@@ -26,6 +26,14 @@ export default function AdminPaymentSettings({ initial }: { initial: PaymentSett
   const [accountId, setAccountId] = useState(initial.finoq.accountId);
   const [channelId, setChannelId] = useState(initial.finoq.channelId);
 
+  const [useCallback, setUseCallback] = useState(initial.finoq.useCallback);
+  const [promptPhone, setPromptPhone] = useState("");
+  const [promptAmount, setPromptAmount] = useState("10");
+  const [promptCallback, setPromptCallback] = useState(initial.finoq.useCallback);
+  const [promptSending, setPromptSending] = useState(false);
+  const [promptResult, setPromptResult] = useState<TestPromptResult | null>(null);
+  const [promptStatus, setPromptStatus] = useState<TestPromptStatus | null>(null);
+  const [promptWatching, setPromptWatching] = useState(false);
   const [test, setTest] = useState<FinoqTestResult | null>(null);
   const [testing, setTesting] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -42,6 +50,67 @@ export default function AdminPaymentSettings({ initial }: { initial: PaymentSett
     accountId: accountId || undefined,
     channelId: channelId || undefined,
   });
+
+  const reference = promptResult?.accepted ? promptResult.reference : null;
+  useEffect(() => {
+    if (!promptWatching || !reference) return;
+    let stopped = false;
+    const startedAt = Date.now();
+    const body = {
+      reference,
+      username: username || undefined,
+      password: password || undefined,
+      secret: secret || undefined,
+      accountId: accountId || undefined,
+      channelId: channelId || undefined,
+    };
+    const check = async () => {
+      try {
+        const status = await adminPaymentApi.checkTestPrompt(body);
+        if (stopped) return;
+        setPromptStatus(status);
+        if (status.verdict === "SUCCESS" || status.verdict === "FAILED" || Date.now() - startedAt > 150_000) {
+          stopped = true;
+          setPromptWatching(false);
+        }
+      } catch {
+        if (!stopped && Date.now() - startedAt > 150_000) {
+          stopped = true;
+          setPromptWatching(false);
+        }
+      }
+    };
+    const timer = window.setInterval(check, 4000);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+    };
+    // The credential fields are read once when watching starts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [promptWatching, reference]);
+
+  const sendPrompt = async () => {
+    if (promptSending) return;
+    setPromptSending(true);
+    setPromptResult(null);
+    setPromptStatus(null);
+    setPromptWatching(false);
+    setError("");
+    try {
+      const result = await adminPaymentApi.sendTestPrompt({
+        ...credentialFields(),
+        phone: promptPhone,
+        amount: Number(promptAmount),
+        includeCallback: promptCallback,
+      });
+      setPromptResult(result);
+      if (result.accepted) setPromptWatching(true);
+    } catch (cause) {
+      setError(errorMessage(cause, "The test prompt could not be sent."));
+    } finally {
+      setPromptSending(false);
+    }
+  };
 
   const runTest = async () => {
     if (testing) return;
@@ -69,12 +138,13 @@ export default function AdminPaymentSettings({ initial }: { initial: PaymentSett
     setError("");
     setNotice("");
     try {
-      const next = await adminPaymentApi.save({ method, whatsappNumber, ...credentialFields() });
+      const next = await adminPaymentApi.save({ method, whatsappNumber, useCallback, ...credentialFields() });
       setSaved(next);
       setMethod(next.method);
       setWhatsappNumber(next.whatsappNumber);
       setAccountId(next.finoq.accountId);
       setChannelId(next.finoq.channelId);
+      setUseCallback(next.finoq.useCallback);
       setUsername("");
       setPassword("");
       setSecret("");
@@ -286,6 +356,20 @@ export default function AdminPaymentSettings({ initial }: { initial: PaymentSett
             </label>
           </div>
 
+          <label className="mt-5 flex items-start gap-3 rounded-xl border border-[#e2e8f0] p-3 text-[12px] text-[#475569]">
+            <input
+              type="checkbox"
+              checked={useCallback}
+              onChange={(event) => setUseCallback(event.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-[#cf2264]"
+            />
+            <span>
+              <b className="text-[#111827]">Send FinoQ a callback address</b> (recommended). FinoQ tells the site the moment a
+              payment finishes. Turn this off only if FinoQ refuses payments that include it; the site then checks
+              FinoQ for the result instead, which can take longer.
+            </span>
+          </label>
+
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <button
               type="button"
@@ -341,6 +425,93 @@ export default function AdminPaymentSettings({ initial }: { initial: PaymentSett
                   </table>
                 </div>
               )}
+            </div>
+          )}
+        </section>
+
+        <section className="mt-6 rounded-2xl border border-[#e9edf3] bg-white p-5 sm:p-6">
+          <h2 className="text-[16px] font-extrabold text-[#111827]">Send a test prompt</h2>
+          <p className="mt-1 max-w-2xl text-[12px] text-[#94a3b8]">
+            Sends a <b>real</b> M-Pesa prompt to a phone you control, with no booking involved, and shows exactly what FinoQ
+            answers. If you enter the PIN, that amount is charged. Uses the values typed above, or the saved ones.
+          </p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_140px]">
+            <label className={label}>
+              Phone number
+              <input
+                inputMode="tel"
+                value={promptPhone}
+                onChange={(event) => setPromptPhone(event.target.value)}
+                placeholder="0712345678"
+                className={input}
+              />
+            </label>
+            <label className={label}>
+              Amount (KES)
+              <input
+                inputMode="numeric"
+                value={promptAmount}
+                onChange={(event) => setPromptAmount(event.target.value.replace(/\D/g, ""))}
+                className={input}
+              />
+            </label>
+          </div>
+          <label className="mt-3 flex items-center gap-2 text-[12px] font-semibold text-[#475569]">
+            <input
+              type="checkbox"
+              checked={promptCallback}
+              onChange={(event) => setPromptCallback(event.target.checked)}
+              className="h-4 w-4 accent-[#cf2264]"
+            />
+            Include the callback address (as a real booking does)
+          </label>
+          <div className="mt-4">
+            <button
+              type="button"
+              onClick={sendPrompt}
+              disabled={promptSending || !promptPhone.trim() || !promptAmount}
+              className="h-11 rounded-xl bg-[#22c55e] px-5 text-[12px] font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {promptSending ? "Sending…" : `Send KES ${promptAmount || "…"} test prompt`}
+            </button>
+          </div>
+
+          {promptResult && (
+            <div className={`mt-4 rounded-xl border p-4 ${promptResult.accepted ? "border-[#bbf7d0] bg-[#f0fdf4]" : "border-[#fecaca] bg-[#fef2f2]"}`}>
+              <p className={`text-[13px] font-extrabold ${promptResult.accepted ? "text-[#15803d]" : "text-[#b91c1c]"}`}>
+                {promptResult.message}
+                {promptResult.httpStatus ? ` (HTTP ${promptResult.httpStatus})` : ""}
+              </p>
+              {promptResult.accepted && (
+                <div className="mt-2 text-[12px] text-[#166534]">
+                  {promptStatus?.verdict === "SUCCESS" ? (
+                    <p className="font-extrabold">
+                      Payment confirmed{promptStatus.receipt ? ` (M-Pesa receipt ${promptStatus.receipt})` : ""}. This works.
+                    </p>
+                  ) : promptStatus?.verdict === "FAILED" ? (
+                    <p className="font-extrabold text-[#b91c1c]">The prompt was cancelled or failed on the phone.</p>
+                  ) : promptWatching ? (
+                    <p>Enter your PIN on the phone. Waiting for FinoQ to report the result…</p>
+                  ) : (
+                    <p>No final result was reported within 2.5 minutes. If the money moved, FinoQ&apos;s lookups are lagging.</p>
+                  )}
+                  {promptStatus && (
+                    <ul className="mt-2 list-disc pl-5 font-mono text-[11px]">
+                      {promptStatus.sources.map((source) => (
+                        <li key={source.label}>
+                          {source.label}: {source.outcome}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+              <details className="mt-3 text-[11px] text-[#475569]">
+                <summary className="cursor-pointer font-bold">What was sent, and what FinoQ answered</summary>
+                <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-words rounded-lg bg-white p-3 font-mono">
+{JSON.stringify({ sent: promptResult.requestSent, answer: promptResult.answer }, null, 2)}
+                </pre>
+              </details>
             </div>
           )}
         </section>

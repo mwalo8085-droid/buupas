@@ -35,6 +35,7 @@ const KEY = {
   authPair: "finoq_auth_pair",
   testedAt: "finoq_tested_at",
   lastError: "finoq_last_error",
+  useCallback: "finoq_use_callback",
 } as const;
 
 type AuthPair = "password" | "secret";
@@ -117,6 +118,8 @@ export type PaymentSettingsView = {
     unreadable: boolean;
     /** The last time FinoQ refused to start a payment, with its own explanation (for the admin). */
     lastError: { at: string; message: string } | null;
+    /** Whether payments carry a callback address for FinoQ to report back to (default yes). */
+    useCallback: boolean;
   };
 };
 
@@ -127,7 +130,7 @@ function hint(username: string): string | null {
 
 /** Never contains a password or secret: only whether one is saved. */
 export async function getPaymentSettingsView(): Promise<PaymentSettingsView> {
-  const raw = await getSettings([KEY.method, KEY.whatsapp, KEY.lastError]);
+  const raw = await getSettings([KEY.method, KEY.whatsapp, KEY.lastError, KEY.useCallback]);
   const finoq = await readFinoq();
   let lastError: { at: string; message: string } | null = null;
   try {
@@ -151,6 +154,7 @@ export async function getPaymentSettingsView(): Promise<PaymentSettingsView> {
       lastTestedAt: finoq.testedAt,
       unreadable: finoq.unreadable,
       lastError,
+      useCallback: raw[KEY.useCallback] !== "false",
     },
   };
 }
@@ -360,6 +364,10 @@ export async function savePaymentSettings(input: Record<string, unknown>): Promi
     testedAt = null;
   }
 
+  if (input.useCallback !== undefined) {
+    if (typeof input.useCallback !== "boolean") throw badRequest('"useCallback" must be true or false.', { field: "useCallback" });
+    await setSetting(KEY.useCallback, input.useCallback ? "true" : "false");
+  }
   await setSetting(KEY.method, method);
   await setSetting(KEY.whatsapp, whatsappNumber);
   if (clearFinoq) {
@@ -379,7 +387,7 @@ export async function savePaymentSettings(input: Record<string, unknown>): Promi
 }
 
 /** Tests the typed-in values, falling back to the saved ones for anything left blank. */
-export async function testPaymentSettings(input: Record<string, unknown>): Promise<FinoqTestResult> {
+async function typedOrSavedCredentials(input: Record<string, unknown>): Promise<{ creds: FinoqCredentials; pair: AuthPair | null }> {
   const stored = await readFinoq();
   const creds: FinoqCredentials = {
     username: optionalText(input, "username", 200) ?? stored.creds.username,
@@ -388,7 +396,93 @@ export async function testPaymentSettings(input: Record<string, unknown>): Promi
     accountId: optionalId(input, "accountId") ?? stored.creds.accountId,
     channelId: optionalId(input, "channelId") ?? stored.creds.channelId,
   };
-  return await testFinoq(creds);
+  return { creds, pair: JSON.stringify(creds) === JSON.stringify(stored.creds) ? stored.authPair : null };
+}
+
+export async function testPaymentSettings(input: Record<string, unknown>): Promise<FinoqTestResult> {
+  return await testFinoq((await typedOrSavedCredentials(input)).creds);
+}
+
+export type TestPromptResult = {
+  accepted: boolean;
+  httpStatus: number | null;
+  message: string;
+  reference: string | null;
+  /** Exactly what was sent to FinoQ (the signed token in the callback address is shortened). */
+  requestSent: Record<string, unknown>;
+  /** FinoQ's own answer, unedited. */
+  answer: unknown;
+};
+
+/**
+ * Sends a real M-Pesa prompt for a small amount, with no booking involved, and reports exactly what
+ * FinoQ answered. Lets an administrator find out what FinoQ accepts before customers pay.
+ */
+export async function sendTestPrompt(input: Record<string, unknown>, origin: string): Promise<TestPromptResult> {
+  const phone = normaliseKenyanPhone(input.phone);
+  const amount = Number(input.amount);
+  if (!Number.isInteger(amount) || amount < 1 || amount > 500) {
+    throw badRequest("Enter a test amount between KES 1 and KES 500.", { field: "amount" });
+  }
+  const { creds, pair } = await typedOrSavedCredentials(input);
+  if (!creds.username || !(creds.password || creds.secret) || !creds.channelId || !creds.accountId) {
+    throw badRequest("Enter the username, password, account ID and channel ID first (Test connection fills in the rest).");
+  }
+  const settings = await getSettings([KEY.useCallback]);
+  const includeCallback = typeof input.includeCallback === "boolean" ? input.includeCallback : settings[KEY.useCallback] !== "false";
+
+  const externalReference = newId();
+  const body: Record<string, unknown> = {
+    amount,
+    phone_number: phone,
+    provider: "m-pesa",
+    channel_id: Number(creds.channelId),
+    account_id: Number(creds.accountId),
+    external_reference: externalReference,
+  };
+  if (includeCallback) body.callback_url = callbackUrlFor(origin, externalReference);
+  const requestSent = {
+    ...body,
+    ...(includeCallback ? { callback_url: String(body.callback_url).replace(/&t=[0-9a-f]{64}/, "&t=…") } : {}),
+  };
+
+  let answer: FinoqAnswer | null = null;
+  const pairs: (AuthPair | null)[] = pair ? [pair] : creds.password && creds.secret ? ["password", "secret"] : [null];
+  try {
+    for (const candidate of pairs) {
+      answer = await finoqCall(creds, candidate, "POST", "/api/v2/payments", body);
+      if (answer.status !== 401) break;
+    }
+  } catch {
+    return { accepted: false, httpStatus: null, message: "Could not reach FinoQ.", reference: null, requestSent, answer: null };
+  }
+  const data = (answer?.data ?? {}) as Record<string, unknown>;
+  const reference = typeof data.reference === "string" ? data.reference : null;
+  const accepted = Boolean(answer && (answer.status === 200 || answer.status === 201) && data.success !== false && reference);
+  console.error(`[finoq] test prompt ${accepted ? "accepted" : "refused"} (HTTP ${answer?.status}): ${errorText(answer?.data)}`);
+  return {
+    accepted,
+    httpStatus: answer?.status ?? null,
+    message: accepted ? "FinoQ accepted the request. Check the phone." : `FinoQ refused it: ${errorText(answer?.data)}`,
+    reference,
+    requestSent,
+    answer: answer?.data ?? null,
+  };
+}
+
+export type TestPromptStatus = {
+  verdict: Verdict;
+  receipt: string | null;
+  sources: { label: string; outcome: string }[];
+};
+
+/** Where a test prompt stands, with what each of FinoQ's lookups said. */
+export async function checkTestPrompt(input: Record<string, unknown>): Promise<TestPromptStatus> {
+  const reference = optionalText(input, "reference", 100);
+  if (!reference) throw badRequest('"reference" is required.', { field: "reference" });
+  const { creds, pair } = await typedOrSavedCredentials(input);
+  const { verdict, payload, notes } = await lookUpOutcome({ creds, pair }, reference);
+  return { verdict, receipt: verdict === "SUCCESS" ? readReceipt(payload) : null, sources: notes };
 }
 
 // ----------------------------------------------------------------------------- reading FinoQ answers
@@ -521,12 +615,12 @@ export function callbackUrlFor(origin: string, paymentId: string): string {
   return `${origin.replace(/\/$/, "")}/api/v1/finoq/callback?p=${encodeURIComponent(paymentId)}&t=${token}`;
 }
 
-async function activeFinoq(): Promise<{ creds: FinoqCredentials; pair: AuthPair | null } | null> {
-  const raw = await getSettings([KEY.method]);
+async function activeFinoq(): Promise<{ creds: FinoqCredentials; pair: AuthPair | null; useCallback: boolean } | null> {
+  const raw = await getSettings([KEY.method, KEY.useCallback]);
   if (raw[KEY.method] !== "finoq") return null;
   const stored = await readFinoq();
   if (!finoqConfigured(stored.creds)) return null;
-  return { creds: stored.creds, pair: stored.authPair };
+  return { creds: stored.creds, pair: stored.authPair, useCallback: raw[KEY.useCallback] !== "false" };
 }
 
 /** Sends the M-Pesa prompt to the customer's phone and records a pending payment. */
@@ -619,7 +713,7 @@ export async function startMpesaPayment(input: {
       channel_id: Number(gateway.creds.channelId),
       account_id: Number(gateway.creds.accountId),
       external_reference: paymentId,
-      callback_url: callbackUrlFor(input.origin, paymentId),
+      ...(gateway.useCallback ? { callback_url: callbackUrlFor(input.origin, paymentId) } : {}),
     });
   } catch {
     return await fail("Could not reach the payment gateway.", 502, "We could not reach M-Pesa. Please try again in a moment.");
@@ -704,7 +798,9 @@ export async function settlePayment(
 async function lookUpOutcome(
   gateway: { creds: FinoqCredentials; pair: AuthPair | null },
   reference: string,
-): Promise<{ verdict: Verdict; payload: unknown }> {
+): Promise<{ verdict: Verdict; payload: unknown; notes: { label: string; outcome: string }[] }> {
+  const labels = ["POST /api/global/transaction-status", "GET /api/v2/transaction-status", "GET /api/v2/transactions"];
+  const notes: { label: string; outcome: string }[] = [];
   const attempts: (() => Promise<FinoqAnswer>)[] = [
     () => finoqCall(gateway.creds, gateway.pair, "POST", "/api/global/transaction-status", { request_id: reference }),
     () => finoqCall(gateway.creds, gateway.pair, "GET", `/api/v2/transaction-status?reference=${encodeURIComponent(reference)}`),
@@ -718,18 +814,26 @@ async function lookUpOutcome(
     try {
       answer = await attempts[index]();
     } catch {
+      notes.push({ label: labels[index], outcome: "could not reach FinoQ" });
       continue;
     }
-    if (answer.status !== 200) continue;
+    if (answer.status !== 200) {
+      notes.push({ label: labels[index], outcome: `HTTP ${answer.status}` });
+      continue;
+    }
     // The transaction list is only useful for the row that is ours.
     const scope = index === 2 ? findRecord(answer.data, reference) : answer.data;
-    if (scope === null) continue;
+    if (scope === null) {
+      notes.push({ label: labels[index], outcome: "reference not in the latest 30 transactions" });
+      continue;
+    }
     const verdict = classifyOutcome(scope);
+    notes.push({ label: labels[index], outcome: verdict });
     // FinoQ's status lookup can lag behind the dashboard, so the best answer from any source wins.
     if (rank[verdict] > rank[best.verdict]) best = { verdict, payload: scope };
     if (verdict === "SUCCESS") break;
   }
-  return best;
+  return { ...best, notes };
 }
 
 async function applyOutcome(payment: PaymentRow, verdict: Verdict, payload: unknown): Promise<void> {

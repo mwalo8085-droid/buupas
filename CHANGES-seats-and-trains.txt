@@ -47,3 +47,12 @@ V10: SEE WHY FINOQ REFUSED A PAYMENT
   When FinoQ refuses to start a payment, Admin -> Payment setup now shows a red box with FinoQ's own
   explanation (customers still see a plain message), and the same text is written to the Vercel logs
   as "[finoq] could not start payment ...". The box clears after the next successful prompt.
+
+V11: TEST PROMPT + CALLBACK SWITCH (Admin -> Payment setup)
+  - "Send a test prompt": enter a phone and an amount (KES 1-500). It sends a REAL M-Pesa prompt, with no
+    booking, and shows exactly what was sent and what FinoQ answered, word for word. If it is accepted it
+    keeps checking and tells you when the payment is confirmed, listing what each FinoQ lookup said.
+    You can send it with or without the callback address to find out which one FinoQ accepts.
+  - "Send FinoQ a callback address" switch (on by default). If FinoQ refuses payments that carry the
+    callback address (HTTP 403 "You are not permitted to perform request"), turn it off and save: the
+    site then leaves it out and confirms payments by asking FinoQ for the result instead.

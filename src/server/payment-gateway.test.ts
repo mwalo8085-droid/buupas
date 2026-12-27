@@ -22,7 +22,9 @@ import {
   getPaymentConfig,
   getPaymentSettingsView,
   handleFinoqCallback,
+  checkTestPrompt,
   savePaymentSettings,
+  sendTestPrompt,
   startMpesaPayment,
   testPaymentSettings,
 } from "./services/payment-gateway";
@@ -43,6 +45,8 @@ const finoq = {
   paymentsBody: { success: true, status: "QUEUED", reference: "REF-1", CheckoutRequestID: "29119" } as unknown,
   globalStatus: { ResultCode: "-1", ResultDesc: "The transaction is still under processing" } as unknown,
   transactions: { transactions: [] as unknown[] } as unknown,
+  /** Simulates an account that FinoQ only lets send payments without a callback address. */
+  rejectCallback: false,
 };
 
 const basic = (user: string, pass: string) => "Basic " + Buffer.from(`${user}:${pass}`).toString("base64");
@@ -75,7 +79,12 @@ beforeAll(async () => {
         ],
       });
     }
-    if (url.pathname === "/api/v2/payments") return reply(finoq.paymentsStatus, finoq.paymentsBody);
+    if (url.pathname === "/api/v2/payments") {
+      if (finoq.rejectCallback && call.body?.callback_url) {
+        return reply(403, { error_code: "forbidden", error_message: "You are not permitted to perform request" });
+      }
+      return reply(finoq.paymentsStatus, finoq.paymentsBody);
+    }
     if (url.pathname === "/api/global/transaction-status") return reply(200, finoq.globalStatus);
     if (url.pathname === "/api/v2/transactions") return reply(200, finoq.transactions);
     return reply(404, {});
@@ -118,6 +127,7 @@ beforeEach(() => {
   finoq.paymentsBody = { success: true, status: "QUEUED", reference: "REF-1", CheckoutRequestID: "29119" };
   finoq.globalStatus = { ResultCode: "-1", ResultDesc: "The transaction is still under processing" };
   finoq.transactions = { transactions: [] };
+  finoq.rejectCallback = false;
 });
 
 describe("secure storage", () => {
@@ -583,5 +593,81 @@ describe("HTTP routes", () => {
       ctx(booking.reference),
     );
     expect(noId.status).toBe(400);
+  });
+});
+
+describe("test prompt from the settings page", () => {
+  const typed = { username: "apiuser", password: "apipass", accountId: "63", channelId: "8949" };
+
+  it("sends a small real prompt with the callback address, and reports FinoQ's answer", async () => {
+    calls.length = 0;
+    const result = await sendTestPrompt({ ...typed, phone: "+254712345678", amount: 10, includeCallback: true }, ORIGIN);
+    expect(result).toMatchObject({ accepted: true, httpStatus: 201, reference: "REF-1" });
+    const sent = calls.find((call) => call.url === "/api/v2/payments");
+    expect(sent?.body).toMatchObject({ amount: 10, phone_number: "0712345678", provider: "m-pesa", channel_id: 8949, account_id: 63 });
+    expect(String(sent?.body?.callback_url)).toContain("/api/v1/finoq/callback?p=");
+    // The token is shortened in what the admin sees, but it really was sent.
+    expect(String(result.requestSent.callback_url)).toMatch(/&t=…$/);
+    expect(JSON.stringify(result)).not.toContain("apipass");
+  });
+
+  it("can send without the callback address", async () => {
+    calls.length = 0;
+    await sendTestPrompt({ ...typed, phone: "0712345678", amount: 10, includeCallback: false }, ORIGIN);
+    expect(calls.find((call) => call.url === "/api/v2/payments")?.body).not.toHaveProperty("callback_url");
+  });
+
+  it("shows FinoQ's refusal word for word, so the cause can be found", async () => {
+    finoq.rejectCallback = true;
+    const withCallback = await sendTestPrompt({ ...typed, phone: "0712345678", amount: 10, includeCallback: true }, ORIGIN);
+    expect(withCallback).toMatchObject({ accepted: false, httpStatus: 403, reference: null });
+    expect(withCallback.message).toContain("You are not permitted to perform request");
+    expect(withCallback.answer).toMatchObject({ error_code: "forbidden" });
+
+    const without = await sendTestPrompt({ ...typed, phone: "0712345678", amount: 10, includeCallback: false }, ORIGIN);
+    expect(without.accepted).toBe(true);
+  });
+
+  it("validates the phone and amount and needs credentials", async () => {
+    await expect(sendTestPrompt({ ...typed, phone: "123", amount: 10 }, ORIGIN)).rejects.toMatchObject({ status: 400 });
+    await expect(sendTestPrompt({ ...typed, phone: "0712345678", amount: 0 }, ORIGIN)).rejects.toMatchObject({ status: 400 });
+    await expect(sendTestPrompt({ ...typed, phone: "0712345678", amount: 100000 }, ORIGIN)).rejects.toMatchObject({ status: 400 });
+    await savePaymentSettings({ method: "whatsapp", clearFinoq: true });
+    await expect(sendTestPrompt({ phone: "0712345678", amount: 10 }, ORIGIN)).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("reports what each of FinoQ's lookups says about the test payment", async () => {
+    finoq.globalStatus = { ResultCode: "-1", ResultDesc: "The transaction is still under processing" };
+    finoq.transactions = { transactions: [{ reference: "REF-1", provider_reference: "ULQMN75Q2D", amount: 10, status: "success" }] };
+    const status = await checkTestPrompt({ ...typed, reference: "REF-1" });
+    expect(status).toMatchObject({ verdict: "SUCCESS", receipt: "ULQMN75Q2D" });
+    expect(status.sources.map((source) => source.outcome)).toEqual(["PENDING", "HTTP 404", "SUCCESS"]);
+    await expect(checkTestPrompt({ ...typed })).rejects.toMatchObject({ status: 400 });
+  });
+});
+
+describe("callback address switch for real bookings", () => {
+  it("leaves the callback address out when the admin turns it off, and the booking still confirms by checking FinoQ", async () => {
+    await savePaymentSettings({ ...creds, method: "finoq", useCallback: false });
+    expect((await getPaymentSettingsView()).finoq.useCallback).toBe(false);
+    const booking = await newBooking();
+    calls.length = 0;
+    const { paymentId } = await startFor(booking);
+    expect(calls.find((call) => call.url === "/api/v2/payments")?.body).not.toHaveProperty("callback_url");
+
+    finoq.globalStatus = { ResultCode: "0", ResultDesc: "The service request is processed successfully." };
+    const status = await getMpesaPaymentStatus({ reference: booking.reference, userId: null, accessToken: booking.accessToken ?? null, paymentId });
+    expect(status).toMatchObject({ status: "succeeded", bookingStatus: "confirmed" });
+  });
+
+  it("works with a callback FinoQ refuses once the switch is off, and fails clearly while it is on", async () => {
+    finoq.rejectCallback = true;
+    await savePaymentSettings({ useCallback: true });
+    await expect(startFor(await newBooking())).rejects.toMatchObject({ code: "payment_gateway_error" });
+    expect((await getPaymentSettingsView()).finoq.lastError?.message).toContain("HTTP 403");
+
+    await savePaymentSettings({ useCallback: false });
+    await expect(startFor(await newBooking())).resolves.toMatchObject({ status: "pending" });
+    await savePaymentSettings({ useCallback: true });
   });
 });

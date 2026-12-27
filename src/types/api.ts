@@ -551,6 +551,7 @@ export type PaymentSettingsView = {
     lastTestedAt: string | null;
     unreadable: boolean;
     lastError: { at: string; message: string } | null;
+    useCallback: boolean;
   };
 };
 
@@ -577,4 +578,19 @@ export type MpesaPaymentStatus = {
   status: "pending" | "succeeded" | "failed";
   failureReason: string | null;
   bookingStatus: string;
+};
+
+export type TestPromptResult = {
+  accepted: boolean;
+  httpStatus: number | null;
+  message: string;
+  reference: string | null;
+  requestSent: Record<string, unknown>;
+  answer: unknown;
+};
+
+export type TestPromptStatus = {
+  verdict: "SUCCESS" | "FAILED" | "PENDING" | "UNKNOWN";
+  receipt: string | null;
+  sources: { label: string; outcome: string }[];
 };
