@@ -1,5 +1,9 @@
 ﻿import type {
   AdminSeatMap,
+  FinoqTestResult,
+  MpesaPaymentStatus,
+  PaymentSettingsView,
+  PublicPaymentConfig,
   AdminBusRoute,
   AdminBooking,
   AdminBookingListResponse,
@@ -1011,6 +1015,65 @@ export const adminBookingApi = {
       { method: "POST", signal },
     );
     return result.booking;
+  },
+};
+
+export const paymentConfigApi = {
+  async get(signal?: AbortSignal): Promise<PublicPaymentConfig> {
+    return apiRequest<PublicPaymentConfig>("/payments/config", { signal });
+  },
+};
+
+export type PaymentSettingsInput = {
+  method?: "whatsapp" | "finoq";
+  whatsappNumber?: string;
+  username?: string;
+  password?: string;
+  secret?: string;
+  accountId?: string;
+  channelId?: string;
+  clearFinoq?: boolean;
+};
+
+export const adminPaymentApi = {
+  async get(signal?: AbortSignal): Promise<PaymentSettingsView> {
+    const result = await apiRequest<{ settings: PaymentSettingsView }>("/admin/payments/settings", { signal });
+    return result.settings;
+  },
+
+  async save(input: PaymentSettingsInput): Promise<PaymentSettingsView> {
+    const result = await apiRequest<{ settings: PaymentSettingsView }>("/admin/payments/settings", {
+      method: "PUT",
+      body: input,
+    });
+    return result.settings;
+  },
+
+  /** Checks typed-in credentials (blank fields use the saved ones). Saves nothing. */
+  async test(input: PaymentSettingsInput): Promise<FinoqTestResult> {
+    const result = await apiRequest<{ result: FinoqTestResult }>("/admin/payments/settings/test", {
+      method: "POST",
+      body: input,
+    });
+    return result.result;
+  },
+};
+
+export const mpesaApi = {
+  async start(reference: string, phone: string, accessToken?: string): Promise<{ paymentId: string }> {
+    const result = await apiRequest<{ payment: { paymentId: string } }>(
+      `/bookings/${encodeURIComponent(reference)}/mpesa`,
+      { method: "POST", body: { phone }, accessToken },
+    );
+    return result.payment;
+  },
+
+  async status(reference: string, paymentId: string, accessToken?: string, signal?: AbortSignal): Promise<MpesaPaymentStatus> {
+    const result = await apiRequest<{ payment: MpesaPaymentStatus }>(
+      `/bookings/${encodeURIComponent(reference)}/mpesa`,
+      { query: { paymentId }, accessToken, signal },
+    );
+    return result.payment;
   },
 };
 

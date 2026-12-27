@@ -7,3 +7,38 @@ V7: HOMEPAGE BUS SEARCH USES YOUR ROUTES
   - Changing From clears a To that has no bus from there.
   - Deactivated routes disappear from the public list. Falls back to the old list if routes can't load.
   Changed: CityPickerDialog.tsx, BusesBookingDock.tsx, services/bus.ts (searchRoutes), admin/page.tsx
+
+V9: ADMIN-MANAGED PAYMENTS (FINOQ M-PESA PROMPT OR WHATSAPP)
+  Admin -> Payment setup (also linked from the admin overview menu) is where you choose how customers pay:
+    - WhatsApp (as before). The WhatsApp number can now be set here instead of on the server.
+    - M-Pesa prompt through FinoQ: the customer gets a PIN prompt on their phone and the booking
+      confirms by itself.
+  Nothing is set in environment variables. No database change is needed (uses existing tables).
+
+  Setting up FinoQ:
+    1. Admin -> Payment setup. Enter the API username and password (and the API secret if you have one;
+       it is only tried if the password is rejected).
+    2. Press "Test connection". It logs in, lists your channels and finds your Account ID by itself.
+       Press "Use this" on the channel customers should pay into.
+    3. Choose "M-Pesa prompt (FinoQ)" and press "Save settings". Saving with FinoQ selected re-tests the
+       connection and refuses to switch if it fails, so customers never see a broken payment screen.
+    To go back, choose WhatsApp and save. "Remove saved credentials" wipes them.
+
+  How it is protected:
+    - Passwords/secrets are encrypted (AES-256-GCM) before they are stored and are never sent back to the
+      browser (the page only shows whether one is saved).
+    - The encryption key is derived from your DATABASE_URL (or SETTINGS_ENCRYPTION_KEY if you set one).
+      If the database password changes, saved credentials become unreadable and you simply re-enter them.
+    - FinoQ's payment-finished callback uses an address with a signed token issued per payment, so it
+      cannot be forged. The site also checks FinoQ directly (several lookups) when a callback is late,
+      because FinoQ's status lookup can say "still processing" after the payment has settled.
+    - Prompts are rate-limited (45s between prompts, 6 per booking). Seats are held at least 10 minutes
+      after a prompt. An underpayment never confirms a booking. Money that arrives after a booking
+      expired is recorded on the payment with a note so you can refund it.
+  Callbacks need your public https address. On Vercel this is detected automatically; set
+  NEXT_PUBLIC_SITE_URL only if your domain is unusual.
+
+  New files: src/server/services/secure-settings.ts, payment-gateway.ts, origin.ts, payment-gateway.test.ts,
+  src/components/AdminPaymentSettings.tsx, MpesaPayPanel.tsx, src/app/admin/settings/payments/,
+  src/app/api/v1/admin/payments/, payments/config/, bookings/[reference]/mpesa/, finoq/callback/
+  Changed: BookingPayment.tsx, lib/api.ts, types/api.ts, admin/page.tsx

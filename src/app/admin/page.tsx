@@ -28,6 +28,7 @@ const navigation = [
   { label: "Trains", href: "/admin/trains" },
   { label: "Hotels", href: "/admin/hotels" },
   { label: "Customers", href: "/admin/customers" },
+  { label: "Payment setup", href: "/admin/settings/payments" },
 ];
 
 function productLabel(booking: BookingDetail) {

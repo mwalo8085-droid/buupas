@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { bookingApi, errorMessage, isApiError } from "@/lib/api";
+import { bookingApi, errorMessage, isApiError, paymentConfigApi } from "@/lib/api";
 import { readBookingToken, saveBookingToken } from "@/lib/bookingAccess";
 import { formatDate, formatDateTime, formatMoney, formatTime } from "@/lib/format";
+import MpesaPayPanel from "@/components/MpesaPayPanel";
 import { buildBusReservationMessage, buildTrainReservationMessage } from "@/lib/whatsapp";
-import type { BookingDetail } from "@/types/api";
+import type { BookingDetail, PublicPaymentConfig } from "@/types/api";
 
 function statusClass(status: BookingDetail["status"]) {
   if (status === "confirmed") return "bg-[#dcfce7] text-[#15803d]";
@@ -34,6 +35,8 @@ export default function BookingPayment({
   const [whatsappNumber, setWhatsappNumber] = useState(
     () => process.env.NEXT_PUBLIC_PAYMENT_WHATSAPP_NUMBER ?? "",
   );
+  // How customers pay is chosen by the admin: WhatsApp, or an M-Pesa prompt. Null until loaded.
+  const [paymentConfig, setPaymentConfig] = useState<PublicPaymentConfig | null>(null);
   // Guests have no account, so the booking is opened with a secret token that comes either
   // from the link (?t=...) or from this browser's storage (saved when the booking was made).
   const tokenRef = useRef<string | undefined>(tokenFromLink);
@@ -67,6 +70,30 @@ export default function BookingPayment({
     return () => controller.abort();
   }, [reference, tokenFromLink]);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    paymentConfigApi
+      .get(controller.signal)
+      .then((config) => {
+        if (controller.signal.aborted) return;
+        setPaymentConfig(config);
+        if (config.whatsappNumber) setWhatsappNumber(config.whatsappNumber);
+      })
+      .catch(() => {
+        // If the setting cannot be loaded, behave as before: WhatsApp with the built-in number.
+        if (!controller.signal.aborted) setPaymentConfig({ method: "whatsapp", whatsappNumber: "" });
+      });
+    return () => controller.abort();
+  }, []);
+
+  const refreshBooking = useCallback(async () => {
+    try {
+      setBooking(await bookingApi.get(reference, undefined, tokenRef.current));
+    } catch {
+      // The next visit to the page will show the latest state.
+    }
+  }, [reference]);
+
   const cancelBooking = async () => {
     if (!booking || busy) return;
     if (!window.confirm("Cancel this booking? Held seats will be released.")) return;
@@ -82,7 +109,10 @@ export default function BookingPayment({
     }
   };
 
-  const showWhatsappPayment = booking?.status === "pending" && whatsappNumber;
+  const mpesaPayment = booking?.status === "pending" && paymentConfig?.method === "finoq";
+  const showWhatsappPayment =
+    booking?.status === "pending" && paymentConfig !== null && paymentConfig.method === "whatsapp" && whatsappNumber;
+  const loadingPaymentOptions = booking?.status === "pending" && paymentConfig === null;
 
   if (loading) {
     return (
@@ -123,7 +153,9 @@ export default function BookingPayment({
             </h1>
             <p className="mt-1 text-[13px] font-semibold text-muted-txt">
               {booking.status === "pending"
-                ? showWhatsappPayment
+                ? mpesaPayment
+                  ? `Pay with M-Pesa before ${booking.expiresAt ? formatDateTime(booking.expiresAt) : "the hold expires"}.`
+                  : showWhatsappPayment
                   ? `Pay via WhatsApp: message ${whatsappNumber} with your booking reference ${booking.reference}.`
                   : `Complete payment before ${booking.expiresAt ? formatDateTime(booking.expiresAt) : "the hold expires"}.`
                 : booking.status === "confirmed"
@@ -252,7 +284,19 @@ export default function BookingPayment({
                 </span>
               </div>
 
-              {showWhatsappPayment ? (
+              {loadingPaymentOptions ? (
+                <p className="mt-4 rounded-xl bg-[#f1f5f9] px-3 py-3 text-[12px] font-semibold text-[#64748b]">
+                  Loading payment options…
+                </p>
+              ) : mpesaPayment ? (
+                <MpesaPayPanel
+                  reference={booking.reference}
+                  accessToken={tokenFromLink || readBookingToken(reference)}
+                  defaultPhone={booking.contact.phone}
+                  amountLabel={formatMoney(booking.totalCents, booking.currency)}
+                  onPaid={refreshBooking}
+                />
+              ) : showWhatsappPayment ? (
                 <div className="mt-4 space-y-3 rounded-xl border border-[#2dd4bf] bg-[#ecfdf5] p-3">
                   <p className="text-[12px] font-semibold text-[#065f46]">
                     Pay via WhatsApp. Message <b className="font-mono">{whatsappNumber}</b> with your booking reference:{" "}

@@ -531,3 +531,49 @@ export type AdminRoute = {
   status: "active" | "inactive";
   scheduleCount: number;
 };
+
+export type PaymentMethod = "whatsapp" | "finoq";
+
+export type PublicPaymentConfig = { method: PaymentMethod; whatsappNumber: string };
+
+export type PaymentSettingsView = {
+  method: PaymentMethod;
+  whatsappNumber: string;
+  whatsappFallback: string;
+  finoq: {
+    configured: boolean;
+    usernameHint: string | null;
+    hasPassword: boolean;
+    hasSecret: boolean;
+    accountId: string;
+    channelId: string;
+    authPair: "password" | "secret" | null;
+    lastTestedAt: string | null;
+    unreadable: boolean;
+  };
+};
+
+export type FinoqChannel = {
+  id: string;
+  type: string;
+  shortCode: string;
+  accountNumber: string;
+  active: boolean;
+  description: string;
+};
+
+export type FinoqTestResult = {
+  ok: boolean;
+  message: string;
+  authPair: "password" | "secret" | null;
+  channels: FinoqChannel[];
+  detectedAccountId: string | null;
+  channelOk: boolean;
+};
+
+export type MpesaPaymentStatus = {
+  paymentId: string;
+  status: "pending" | "succeeded" | "failed";
+  failureReason: string | null;
+  bookingStatus: string;
+};
