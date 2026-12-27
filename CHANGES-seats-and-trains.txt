@@ -42,3 +42,8 @@ V9: ADMIN-MANAGED PAYMENTS (FINOQ M-PESA PROMPT OR WHATSAPP)
   src/components/AdminPaymentSettings.tsx, MpesaPayPanel.tsx, src/app/admin/settings/payments/,
   src/app/api/v1/admin/payments/, payments/config/, bookings/[reference]/mpesa/, finoq/callback/
   Changed: BookingPayment.tsx, lib/api.ts, types/api.ts, admin/page.tsx
+
+V10: SEE WHY FINOQ REFUSED A PAYMENT
+  When FinoQ refuses to start a payment, Admin -> Payment setup now shows a red box with FinoQ's own
+  explanation (customers still see a plain message), and the same text is written to the Vercel logs
+  as "[finoq] could not start payment ...". The box clears after the next successful prompt.

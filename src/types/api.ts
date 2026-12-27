@@ -550,6 +550,7 @@ export type PaymentSettingsView = {
     authPair: "password" | "secret" | null;
     lastTestedAt: string | null;
     unreadable: boolean;
+    lastError: { at: string; message: string } | null;
   };
 };
 

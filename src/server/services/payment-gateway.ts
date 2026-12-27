@@ -34,6 +34,7 @@ const KEY = {
   channelId: "finoq_channel_id",
   authPair: "finoq_auth_pair",
   testedAt: "finoq_tested_at",
+  lastError: "finoq_last_error",
 } as const;
 
 type AuthPair = "password" | "secret";
@@ -114,6 +115,8 @@ export type PaymentSettingsView = {
     lastTestedAt: string | null;
     /** True when saved credentials cannot be decrypted (the server's secret changed). */
     unreadable: boolean;
+    /** The last time FinoQ refused to start a payment, with its own explanation (for the admin). */
+    lastError: { at: string; message: string } | null;
   };
 };
 
@@ -124,8 +127,15 @@ function hint(username: string): string | null {
 
 /** Never contains a password or secret: only whether one is saved. */
 export async function getPaymentSettingsView(): Promise<PaymentSettingsView> {
-  const raw = await getSettings([KEY.method, KEY.whatsapp]);
+  const raw = await getSettings([KEY.method, KEY.whatsapp, KEY.lastError]);
   const finoq = await readFinoq();
+  let lastError: { at: string; message: string } | null = null;
+  try {
+    const parsed = raw[KEY.lastError] ? JSON.parse(raw[KEY.lastError]) : null;
+    if (parsed && typeof parsed.at === "string" && typeof parsed.message === "string") lastError = parsed;
+  } catch {
+    // Ignore an unreadable note.
+  }
   return {
     method: raw[KEY.method] === "finoq" ? "finoq" : "whatsapp",
     whatsappNumber: digits(raw[KEY.whatsapp]),
@@ -140,6 +150,7 @@ export async function getPaymentSettingsView(): Promise<PaymentSettingsView> {
       authPair: finoq.authPair,
       lastTestedAt: finoq.testedAt,
       unreadable: finoq.unreadable,
+      lastError,
     },
   };
 }
@@ -583,6 +594,13 @@ export async function startMpesaPayment(input: {
   });
 
   const fail = async (reason: string, status: number, message: string): Promise<never> => {
+    // The customer gets a plain sentence; the administrator (and the server log) gets FinoQ's own words.
+    console.error(`[finoq] could not start payment ${paymentId}: ${reason}`);
+    try {
+      await setSetting(KEY.lastError, JSON.stringify({ at: nowIso(), message: reason.slice(0, 400) }));
+    } catch {
+      // Never let bookkeeping hide the real error from the customer.
+    }
     await run(
       "UPDATE payments SET status = 'failed', failure_reason = ?, completed_at = ? WHERE id = ? AND status = 'pending'",
       reason.slice(0, 300),
@@ -626,6 +644,7 @@ export async function startMpesaPayment(input: {
   }
 
   await run("UPDATE payments SET provider_ref = ? WHERE id = ?", reference, paymentId);
+  await deleteSettings([KEY.lastError]);
   return { paymentId, status: "pending" };
 }
 

@@ -325,6 +325,14 @@ describe("the M-Pesa prompt", () => {
     );
     expect(row?.status).toBe("failed");
     expect(row?.failure_reason).toContain("channel is not active");
+
+    // The administrator is shown FinoQ's own words, and the note clears after the next success.
+    const view = await getPaymentSettingsView();
+    expect(view.finoq.lastError?.message).toContain("channel is not active");
+    finoq.paymentsStatus = 201;
+    finoq.paymentsBody = { success: true, status: "QUEUED", reference: "REF-OK" };
+    await startFor(await newBooking());
+    expect((await getPaymentSettingsView()).finoq.lastError).toBeNull();
   });
 
   it("explains a too-small amount and a gateway outage to the customer", async () => {

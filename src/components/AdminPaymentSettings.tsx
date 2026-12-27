@@ -216,6 +216,15 @@ export default function AdminPaymentSettings({ initial }: { initial: PaymentSett
             )}
           </div>
 
+          {finoq.lastError && (
+            <div role="alert" className="mt-4 rounded-xl border border-[#fecaca] bg-[#fef2f2] px-3 py-2.5 text-[12px] text-[#991b1b]">
+              <p className="font-extrabold">
+                FinoQ refused the last payment attempt{formatWhen(finoq.lastError.at) ? ` (${formatWhen(finoq.lastError.at)})` : ""}
+              </p>
+              <p className="mt-1 break-words font-mono text-[11px]">{finoq.lastError.message}</p>
+            </div>
+          )}
+
           {finoq.unreadable && (
             <p className="mt-4 rounded-xl bg-[#fffbeb] px-3 py-2.5 text-[12px] font-semibold text-[#b45309]">
               The saved credentials could not be read (the server&apos;s secret changed). Enter them again and save.
