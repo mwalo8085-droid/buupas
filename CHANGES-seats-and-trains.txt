@@ -56,3 +56,9 @@ V11: TEST PROMPT + CALLBACK SWITCH (Admin -> Payment setup)
   - "Send FinoQ a callback address" switch (on by default). If FinoQ refuses payments that carry the
     callback address (HTTP 403 "You are not permitted to perform request"), turn it off and save: the
     site then leaves it out and confirms payments by asking FinoQ for the result instead.
+
+V12: WRONG ACCOUNT ID IS NOW CAUGHT
+  FinoQ answers "role_forbidden / You are not permitted to perform request" when the API key has no role in
+  the Account ID sent with a payment. "Test connection" now checks the Account ID against FinoQ and tells you
+  if it is refused (and when it is the same number as the Channel ID, which is almost always a mistake).
+  Switching to FinoQ is blocked until the Account ID is accepted. A refused test prompt explains the cause.

@@ -277,7 +277,26 @@ export async function testFinoq(creds: FinoqCredentials): Promise<FinoqTestResul
   const channel = result.channels.find((item) => item.id === creds.channelId);
   result.channelOk = Boolean(channel?.active);
 
-  if (!creds.channelId) {
+  // Does FinoQ let this API key act for this account at all? (A wrong Account ID shows up here, with
+  // the same "role_forbidden" refusal that a payment would get.)
+  let accountRefusal: string | null = null;
+  if (accountId) {
+    try {
+      const check = await finoqCall(creds, result.authPair, "GET", `/api/global/accounts/${encodeURIComponent(accountId)}/balance`);
+      if (check.status === 401 || check.status === 403 || check.status === 404) {
+        accountRefusal =
+          `FinoQ will not let this API key use Account ID ${accountId} (${errorText(check.data)}). ` +
+          "Use the number from the Account column next to your API key in FinoQ" +
+          (accountId === creds.channelId ? ". It is the same number as your Channel ID, which is almost certainly a mistake." : ".");
+      }
+    } catch {
+      // Could not check; the payment itself will tell.
+    }
+  }
+
+  if (accountRefusal) {
+    result.message = accountRefusal;
+  } else if (!creds.channelId) {
     result.message = "Logged in. Choose which channel customers should pay into.";
   } else if (!channel) {
     result.message = `Logged in, but channel ${creds.channelId} is not on this account. Pick one from the list.`;
@@ -463,11 +482,23 @@ export async function sendTestPrompt(input: Record<string, unknown>, origin: str
   return {
     accepted,
     httpStatus: answer?.status ?? null,
-    message: accepted ? "FinoQ accepted the request. Check the phone." : `FinoQ refused it: ${errorText(answer?.data)}`,
+    message: accepted
+      ? "FinoQ accepted the request. Check the phone."
+      : `FinoQ refused it: ${errorText(answer?.data)}${roleHint(answer?.data, creds)}`,
     reference,
     requestSent,
     answer: answer?.data ?? null,
   };
+}
+
+function roleHint(data: unknown, creds: FinoqCredentials): string {
+  const code = data && typeof data === "object" ? String((data as Record<string, unknown>).error_code ?? "") : "";
+  if (code !== "role_forbidden") return "";
+  return (
+    ". FinoQ is saying this API key has no permission to take payments for the Account ID used" +
+    (creds.accountId === creds.channelId ? " (and the Account ID is the same number as the Channel ID, which is almost certainly wrong)" : "") +
+    ". Check the Account ID first; if it is right, ask FinoQ to allow this API key to collect payments."
+  );
 }
 
 export type TestPromptStatus = {

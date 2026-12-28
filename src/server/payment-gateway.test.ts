@@ -79,7 +79,17 @@ beforeAll(async () => {
         ],
       });
     }
+    const balance = /^\/api\/global\/accounts\/(\d+)\/balance$/.exec(url.pathname);
+    if (balance) {
+      // Only the real account (63) may be used by this API key.
+      return balance[1] === "63"
+        ? reply(200, { balance: 100, currency: "KES" })
+        : reply(403, { error_code: "role_forbidden", error_message: "You are not permitted to perform request" });
+    }
     if (url.pathname === "/api/v2/payments") {
+      if (call.body?.account_id !== 63) {
+        return reply(403, { error_code: "role_forbidden", error_message: "You are not permitted to perform request", status_code: 403 });
+      }
       if (finoq.rejectCallback && call.body?.callback_url) {
         return reply(403, { error_code: "forbidden", error_message: "You are not permitted to perform request" });
       }
@@ -669,5 +679,29 @@ describe("callback address switch for real bookings", () => {
     await savePaymentSettings({ useCallback: false });
     await expect(startFor(await newBooking())).resolves.toMatchObject({ status: "pending" });
     await savePaymentSettings({ useCallback: true });
+  });
+});
+
+describe("a wrong Account ID", () => {
+  const wrong = { username: "apiuser", password: "apipass", accountId: "8949", channelId: "8949" };
+
+  it("is caught by Test connection and blocks switching to FinoQ", async () => {
+    const result = await testPaymentSettings(wrong);
+    expect(result.ok).toBe(false);
+    expect(result.message).toContain("will not let this API key use Account ID 8949");
+    expect(result.message).toContain("same number as your Channel ID");
+    await expect(savePaymentSettings({ ...wrong, method: "finoq" })).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("is explained when a test prompt is refused with role_forbidden", async () => {
+    const result = await sendTestPrompt({ ...wrong, phone: "0712345678", amount: 10 }, ORIGIN);
+    expect(result).toMatchObject({ accepted: false, httpStatus: 403 });
+    expect(result.message).toContain("no permission to take payments");
+    expect(result.message).toContain("same number as the Channel ID");
+    expect(result.answer).toMatchObject({ error_code: "role_forbidden" });
+  });
+
+  it("passes with the real Account ID", async () => {
+    expect((await testPaymentSettings({ ...wrong, accountId: "63" })).ok).toBe(true);
   });
 });
