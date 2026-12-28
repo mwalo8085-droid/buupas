@@ -62,3 +62,10 @@ V12: WRONG ACCOUNT ID IS NOW CAUGHT
   the Account ID sent with a payment. "Test connection" now checks the Account ID against FinoQ and tells you
   if it is refused (and when it is the same number as the Channel ID, which is almost always a mistake).
   Switching to FinoQ is blocked until the Account ID is accepted. A refused test prompt explains the cause.
+
+V13: HONEST PAYMENT ERRORS
+  - The customer message "amount too small" is now shown only for genuinely small amounts (under KES 100).
+    FinoQ uses words like "insufficient" and "cost" for other problems, e.g. its fee cannot be taken.
+  - Admin -> Payment setup shows FinoQ's exact words plus a plain-language pointer (wrong Account ID, fee
+    cannot be covered / top up the FinoQ balance, amount too small).
+  - Test connection now shows what FinoQ reports for your account (its balance).

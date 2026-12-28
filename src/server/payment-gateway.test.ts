@@ -240,6 +240,7 @@ describe("choosing how customers pay", () => {
     expect(result.channels.map((channel) => channel.id)).toEqual(["8949", "1389"]);
     expect(result.channels[0]).toMatchObject({ shortCode: "654321", active: true });
     expect(result.detectedAccountId).toBe("63");
+    expect(result.accountInfo).toContain("100");
     expect(result.ok).toBe(false);
     expect(result.message).toContain("Choose which channel");
     expect((await getPaymentSettingsView()).finoq.configured).toBe(false);
@@ -355,10 +356,27 @@ describe("the M-Pesa prompt", () => {
     expect((await getPaymentSettingsView()).finoq.lastError).toBeNull();
   });
 
-  it("explains a too-small amount and a gateway outage to the customer", async () => {
+  it("calls an amount too small only when it really is small, and never for a normal fare", async () => {
     finoq.paymentsStatus = 400;
     finoq.paymentsBody = { error_message: "the transaction amount is insufficient as it wont cater for cost: (4.62)" };
-    await expect(startFor(await newBooking())).rejects.toMatchObject({ message: "This amount is too small to pay by M-Pesa." });
+
+    const tiny = await newBooking();
+    await run("UPDATE bookings SET total_cents = 500 WHERE reference = ?", tiny.reference);
+    await expect(startFor(tiny)).rejects.toMatchObject({ message: "This amount is too small to pay by M-Pesa." });
+
+    // The same words for a KES 2,100 fare mean something else (for example the fee cannot be covered).
+    const normal = await newBooking();
+    await run("UPDATE bookings SET total_cents = 210000 WHERE reference = ?", normal.reference);
+    await expect(startFor(normal)).rejects.toMatchObject({
+      status: 409,
+      message: expect.stringContaining("could not start the M-Pesa prompt"),
+    });
+    const error = (await getPaymentSettingsView()).finoq.lastError?.message ?? "";
+    expect(error).toContain("insufficient");
+    expect(error).toContain("balance of your FinoQ account");
+  });
+
+  it("explains a gateway outage to the customer", async () => {
     finoq.paymentsStatus = 500;
     finoq.paymentsBody = { error_code: "sql_failed", error_message: "Failed to perform request. Please try again" };
     await expect(startFor(await newBooking())).rejects.toMatchObject({ status: 502 });

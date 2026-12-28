@@ -571,6 +571,7 @@ export type FinoqTestResult = {
   channels: FinoqChannel[];
   detectedAccountId: string | null;
   channelOk: boolean;
+  accountInfo: string | null;
 };
 
 export type MpesaPaymentStatus = {

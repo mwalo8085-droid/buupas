@@ -219,6 +219,8 @@ export type FinoqTestResult = {
   /** The account id found on the channels, when the administrator did not enter one. */
   detectedAccountId: string | null;
   channelOk: boolean;
+  /** What FinoQ reports for the account (its balance), as it answered, when the account check ran. */
+  accountInfo: string | null;
 };
 
 /** Logs in with the given credentials and checks the channel. Nothing is saved. */
@@ -230,6 +232,7 @@ export async function testFinoq(creds: FinoqCredentials): Promise<FinoqTestResul
     channels: [],
     detectedAccountId: null,
     channelOk: false,
+    accountInfo: null,
   };
   if (!creds.username || !(creds.password || creds.secret)) {
     result.message = "Enter the API username and password first.";
@@ -283,6 +286,7 @@ export async function testFinoq(creds: FinoqCredentials): Promise<FinoqTestResul
   if (accountId) {
     try {
       const check = await finoqCall(creds, result.authPair, "GET", `/api/global/accounts/${encodeURIComponent(accountId)}/balance`);
+      if (check.status === 200) result.accountInfo = JSON.stringify(check.data).slice(0, 200);
       if (check.status === 401 || check.status === 403 || check.status === 404) {
         accountRefusal =
           `FinoQ will not let this API key use Account ID ${accountId} (${errorText(check.data)}). ` +
@@ -484,21 +488,34 @@ export async function sendTestPrompt(input: Record<string, unknown>, origin: str
     httpStatus: answer?.status ?? null,
     message: accepted
       ? "FinoQ accepted the request. Check the phone."
-      : `FinoQ refused it: ${errorText(answer?.data)}${roleHint(answer?.data, creds)}`,
+      : `FinoQ refused it: ${errorText(answer?.data)}${gatewayHint(answer?.data, amount, creds)}`,
     reference,
     requestSent,
     answer: answer?.data ?? null,
   };
 }
 
-function roleHint(data: unknown, creds: FinoqCredentials): string {
+/** A plain-language pointer for the administrator, added to FinoQ's own words. */
+function gatewayHint(data: unknown, amount: number, creds: FinoqCredentials): string {
   const code = data && typeof data === "object" ? String((data as Record<string, unknown>).error_code ?? "") : "";
-  if (code !== "role_forbidden") return "";
-  return (
-    ". FinoQ is saying this API key has no permission to take payments for the Account ID used" +
-    (creds.accountId === creds.channelId ? " (and the Account ID is the same number as the Channel ID, which is almost certainly wrong)" : "") +
-    ". Check the Account ID first; if it is right, ask FinoQ to allow this API key to collect payments."
-  );
+  const text = errorText(data).toLowerCase();
+  if (code === "role_forbidden") {
+    return (
+      " — This API key has no permission to take payments for the Account ID used" +
+      (creds.accountId === creds.channelId ? " (the Account ID is the same number as the Channel ID, which is almost certainly wrong)" : "") +
+      ". Check the Account ID first; if it is right, ask FinoQ to allow this key to collect payments."
+    );
+  }
+  if (/cater for cost/.test(text) && amount < 100) {
+    return ` — KES ${amount} is too small to cover FinoQ's fee. Try a higher amount.`;
+  }
+  if (/insufficient|balance|wallet|cost/.test(text)) {
+    return (
+      " — FinoQ may be unable to take its transaction fee: check the balance of your FinoQ account (wallet) in the" +
+      " FinoQ dashboard and top it up. Test connection shows the balance FinoQ reports."
+    );
+  }
+  return "";
 }
 
 export type TestPromptStatus = {
@@ -753,12 +770,13 @@ export async function startMpesaPayment(input: {
   const data = (answer.data ?? {}) as Record<string, unknown>;
   if (answer.status !== 200 && answer.status !== 201) {
     const text = errorText(answer.data);
-    const lower = text.toLowerCase();
-    if (lower.includes("insufficient") || lower.includes("cost")) {
-      return await fail(text, 409, "This amount is too small to pay by M-Pesa.");
+    const hint = gatewayHint(answer.data, amount, gateway.creds);
+    // Only call an amount "too small" when it really is small; the same words are used for other problems.
+    if (amount < 100 && /cater for cost|too small|minimum/i.test(text)) {
+      return await fail(`FinoQ HTTP ${answer.status}: ${text}${hint}`, 409, "This amount is too small to pay by M-Pesa.");
     }
     return await fail(
-      `FinoQ HTTP ${answer.status}: ${text}`,
+      `FinoQ HTTP ${answer.status}: ${text}${hint}`,
       answer.status >= 500 ? 502 : 409,
       "We could not start the M-Pesa prompt. Please try again, or contact us if it keeps happening.",
     );

@@ -385,6 +385,13 @@ export default function AdminPaymentSettings({ initial }: { initial: PaymentSett
           {test && (
             <div className={`mt-4 rounded-xl border p-4 ${test.ok ? "border-[#bbf7d0] bg-[#f0fdf4]" : "border-[#fde68a] bg-[#fffbeb]"}`}>
               <p className={`text-[13px] font-extrabold ${test.ok ? "text-[#15803d]" : "text-[#b45309]"}`}>{test.message}</p>
+              {test.accountInfo && (
+                <p className="mt-1 break-words text-[12px] text-[#64748b]">
+                  FinoQ reports for your account: <span className="font-mono">{test.accountInfo}</span>
+                  <br />
+                  FinoQ takes a fee on every payment. If that balance is empty or very low, top it up before testing payments.
+                </p>
+              )}
               {test.authPair === "secret" && (
                 <p className="mt-1 text-[12px] text-[#64748b]">Your API secret is what FinoQ accepts as the password.</p>
               )}
